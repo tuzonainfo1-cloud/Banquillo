@@ -1,6 +1,6 @@
 /* ================================================================
-   AMPLIACIÓN FM27 — Inicio mejorado, Cantera con nacionalidades,
-   Torneos con estadísticas individuales (goleadores, asistentes, etc.)
+   AMPLIACIÓN FM27 — Inicio mejorado y Estadísticas de liga
+   (Sin nacionalidades en cantera)
    ================================================================ */
 (function(){
   "use strict";
@@ -8,27 +8,8 @@
   var LS_KEY = "fm27_ampliacion_v1";
   var data = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
   if(!data.stats) data.stats = { goleadores:{}, asistentes:{}, porteros:{}, tarjetas:{}, mvp:{} };
-  if(!data.nacionalidades) data.nacionalidades = {};
 
   function saveData(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); }catch(e){} }
-
-  // --- Nacionalidades ---
-  var NACIONALIDADES = [
-    { pais:"España", flag:"🇪🇸" }, { pais:"Francia", flag:"🇫🇷" }, { pais:"Brasil", flag:"🇧🇷" },
-    { pais:"Argentina", flag:"🇦🇷" }, { pais:"Inglaterra", flag:"🇬🇧" }, { pais:"Alemania", flag:"🇩🇪" },
-    { pais:"Italia", flag:"🇮🇹" }, { pais:"Portugal", flag:"🇵🇹" }, { pais:"Países Bajos", flag:"🇳🇱" },
-    { pais:"Bélgica", flag:"🇧🇪" }, { pais:"Croacia", flag:"🇭🇷" }, { pais:"Uruguay", flag:"🇺🇾" },
-    { pais:"Colombia", flag:"🇨🇴" }, { pais:"México", flag:"🇲🇽" }, { pais:"Marruecos", flag:"🇲🇦" },
-    { pais:"Japón", flag:"🇯🇵" }, { pais:"Corea del Sur", flag:"🇰🇷" }, { pais:"Senegal", flag:"🇸🇳" }
-  ];
-  function randomNac(){ return NACIONALIDADES[Math.floor(Math.random()*NACIONALIDADES.length)]; }
-  function getNac(nombre){
-    if(!data.nacionalidades[nombre]){
-      data.nacionalidades[nombre] = randomNac();
-      saveData();
-    }
-    return data.nacionalidades[nombre];
-  }
 
   // --- Utilidades ---
   function getState(){
@@ -78,26 +59,6 @@
     }
     #cdm-panel .cdm-btn:hover { background: rgba(56,189,248,.2); border-color: #38bdf8; }
     #cdm-panel .cdm-btn.green { background: linear-gradient(135deg,#22c55e,#16a34a); color: #04150a; border-color: transparent; }
-
-    /* Cantera con nacionalidades */
-    .nac-flag { font-size: 15px; margin-right: 4px; vertical-align: -1px; }
-    #cantera-toolbar {
-      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
-    }
-    #cantera-toolbar select, #cantera-toolbar input {
-      background: #1a2740; border: 1px solid #2c3d5c; color: #f1f5f9;
-      border-radius: 10px; padding: 8px 10px; font-size: 13px; font-weight: 700;
-    }
-    .academy-card { position: relative; }
-    .academy-card .ac-nac {
-      display: inline-block; font-size: 11px; color: #cbd5e1; background: rgba(255,255,255,.07);
-      padding: 2px 7px; border-radius: 8px; margin-top: 3px;
-    }
-    .academy-card .ac-pos {
-      display: inline-block; font-size: 10.5px; font-weight: 900;
-      background: rgba(56,189,248,.15); color: #38bdf8; padding: 2px 6px; border-radius: 6px;
-      margin-left: 4px;
-    }
 
     /* Estadísticas de liga */
     #stats-league-wrap { margin-top: 10px; }
@@ -154,124 +115,11 @@
       '</div>';
   }
 
-  // --- 2. Mejorar Cantera ---
-  function enhanceCantera(){
-    var pane = document.getElementById("pane-cantera");
-    if(!pane || document.getElementById("cantera-toolbar")) return;
-
-    var card = pane.querySelector(".card");
-    if(!card) return;
-
-    var tb = document.createElement("div");
-    tb.id = "cantera-toolbar";
-    tb.innerHTML =
-      '<select id="ct-filtro-nac"><option value="">Todas las nacionalidades</option></select>' +
-      '<select id="ct-filtro-pos"><option value="">Todas las posiciones</option><option>POR</option><option>DEF</option><option>MED</option><option>DEL</option></select>' +
-      '<button class="cdm-btn" onclick="window.FM_Amp.ojeadorAvanzado()">🔎 Ojeador avanzado</button>';
-    card.appendChild(tb);
-
-    var selNac = document.getElementById("ct-filtro-nac");
-    for(var i=0;i<NACIONALIDADES.length;i++){
-      var opt = document.createElement("option");
-      opt.value = NACIONALIDADES[i].pais;
-      opt.textContent = NACIONALIDADES[i].flag + " " + NACIONALIDADES[i].pais;
-      selNac.appendChild(opt);
-    }
-    selNac.addEventListener("change", decorateCantera);
-    document.getElementById("ct-filtro-pos").addEventListener("change", decorateCantera);
-
-    decorateCantera();
-  }
-
-  function decorateCantera(){
-    var cont = document.getElementById("academy-container");
-    if(!cont) return;
-    var cards = cont.querySelectorAll(".academy-card");
-    var filtroNac = document.getElementById("ct-filtro-nac") ? document.getElementById("ct-filtro-nac").value : "";
-    var filtroPos = document.getElementById("ct-filtro-pos") ? document.getElementById("ct-filtro-pos").value : "";
-
-    cards.forEach(function(card){
-      var nombreEl = card.querySelector(".p-name");
-      if(!nombreEl) return;
-      var nombre = nombreEl.textContent.trim();
-      var nac = getNac(nombre);
-
-      // Insertar bandera si no está ya
-      if(!card.querySelector(".ac-nac")){
-        var posEl = card.querySelector(".ovr");
-        var pos = posEl ? (posEl.getAttribute("data-pos") || posEl.textContent.replace(/[^A-Z]/g,"")) : "";
-        var meta = document.createElement("div");
-        meta.className = "ac-nac";
-        meta.innerHTML = '<span class="nac-flag">' + nac.flag + '</span>' + nac.pais +
-          (pos ? '<span class="ac-pos">' + pos + '</span>' : '');
-        nombreEl.parentNode.insertBefore(meta, nombreEl.nextSibling);
-      }
-
-      // Filtrado
-      var visible = true;
-      if(filtroNac && nac.pais !== filtroNac) visible = false;
-      if(filtroPos){
-        var posEl2 = card.querySelector(".ovr");
-        var pos2 = posEl2 ? (posEl2.getAttribute("data-pos") || "") : "";
-        if(pos2 !== filtroPos) visible = false;
-      }
-      card.style.display = visible ? "" : "none";
-    });
-  }
-
-  function ojeadorAvanzado(){
-    var st = getState();
-    if(!st){ toastA("Sin partida activa"); return; }
-    var cost = 0.35;
-    var budget = (typeof st.budget === "number") ? st.budget : ((st.club && st.club.budget) || 0);
-    if(budget < cost){ toastA("❌ Necesitas al menos " + cost + " M€ para el ojeador."); return; }
-
-    var cont = document.getElementById("academy-container");
-    if(!cont) return;
-
-    // Generar juvenil con potencial alto
-    var nac = randomNac();
-    var posiciones = ["POR","DEF","MED","DEL"];
-    var pos = posiciones[Math.floor(Math.random()*posiciones.length)];
-    var ovr = 60 + Math.floor(Math.random()*12);
-    var pot = ovr + 12 + Math.floor(Math.random()*14);
-    var nombre = "J. " + ["Álvarez","Mendoza","Kovač","Tanaka","Diarra","Costa","Silva","Pérez","Ríos","Vega"][Math.floor(Math.random()*10)];
-    var card = document.createElement("div");
-    card.className = "card academy-card";
-    card.innerHTML =
-      '<div class="ovr" data-pos="' + pos + '"><b>' + ovr + '</b><span>' + pos + '</span></div>' +
-      '<div class="p-name">' + nombre + '</div>' +
-      '<div class="ac-nac"><span class="nac-flag">' + nac.flag + '</span>' + nac.pais + '<span class="ac-pos">' + pos + '</span></div>' +
-      '<div class="pot-bar" style="margin-top:8px;font-size:11px;color:#94a3b8">Potencial estimado: <b style="color:#4ade80">' + pot + '</b></div>' +
-      '<button class="btn btn-blue" style="min-height:38px;font-size:12px;margin-top:8px" onclick="window.FM_Amp.ficharJuvenil(this,\'' + nombre + '\',' + ovr + ',\'' + pos + '\',\'' + nac.pais + '\')">Fichar (0,35 M€)</button>';
-    cont.appendChild(card);
-
-    // Restar presupuesto
-    if(typeof st.budget === "number") st.budget -= cost;
-    else if(st.club && typeof st.club.budget === "number") st.club.budget -= cost;
-    safeSave();
-    toastA("🔎 Ojeador encontró un juvenil de " + nac.pais);
-  }
-
-  function ficharJuvenil(btn, nombre, ovr, pos, pais){
-    var st = getState();
-    if(!st){ return; }
-    var ya = (st.youth || []).some(function(p){ return p.name === nombre; });
-    if(ya){ toastA("Ya está en tu cantera"); return; }
-    if(!st.youth) st.youth = [];
-    st.youth.push({ name: nombre, pos: pos, ovr: ovr, potential: ovr + 15, age: 16, nationality: pais });
-    btn.disabled = true;
-    btn.textContent = "✓ Fichado";
-    safeSave();
-    toastA("✅ " + nombre + " fichado para la cantera");
-  }
-
-  // --- 3. Estadísticas de liga en Torneos ---
+  // --- 2. Estadísticas de liga en Torneos ---
   function addStatsTab(){
     var pane = document.getElementById("pane-torneos");
     if(!pane || document.getElementById("torneos-estadisticas")) return;
 
-    // Buscar la barra de subtabs de torneos
     var subnav = document.getElementById("torneos-subnav");
     if(subnav){
       var btn = document.createElement("button");
@@ -291,7 +139,6 @@
       subnav.appendChild(btn);
     }
 
-    // Crear contenedor de estadísticas
     var div = document.createElement("div");
     div.id = "torneos-estadisticas";
     div.style.display = "none";
@@ -303,7 +150,6 @@
       '<div class="card stats-card"><div class="card-title">🟨 Tarjetas</div><div id="st-tarjetas"></div></div>';
     pane.appendChild(div);
 
-    // Gancho para actualizar cuando se juega un partido
     document.addEventListener("click", function(e){
       if(e.target && e.target.closest && e.target.closest("#btn-play, #btn-sim, #btn-pause, .live-controls .btn")){
         setTimeout(generarStatsAleatorias, 1500);
@@ -315,14 +161,11 @@
     var st = getState();
     if(!st) return;
 
-    // Generar/actualizar goles y asistencias según la jornada
-    var jornada = st.round || st.matchday || 1;
     var jugadores = (st.squad || []).concat(st.youth || []);
     if(jugadores.length === 0) return;
 
     if(!data.stats) data.stats = { goleadores:{}, asistentes:{}, porteros:{}, tarjetas:{}, mvp:{} };
 
-    // Añadir goles aleatorios a delanteros/medios
     for(var i=0;i<2;i++){
       var j = jugadores[Math.floor(Math.random()*jugadores.length)];
       if(!j || !j.name) continue;
@@ -334,7 +177,6 @@
       }
     }
 
-    // Porteros: menos goles encajados
     var porteros = jugadores.filter(function(j){ return j.pos === "POR"; });
     for(var p=0;p<porteros.length;p++){
       var por = porteros[p];
@@ -344,7 +186,6 @@
       data.stats.porteros[por.name].goles += Math.floor(Math.random()*2);
     }
 
-    // Tarjetas
     if(Math.random() < 0.4){
       var jt = jugadores[Math.floor(Math.random()*jugadores.length)];
       if(jt && jt.name){
@@ -352,7 +193,6 @@
       }
     }
 
-    // MVP
     var jugadoresConGoles = Object.keys(data.stats.goleadores);
     if(jugadoresConGoles.length > 0){
       var mvpName = jugadoresConGoles[Math.floor(Math.random()*jugadoresConGoles.length)];
@@ -365,9 +205,6 @@
 
   function renderStats(){
     if(!data.stats) data.stats = { goleadores:{}, asistentes:{}, porteros:{}, tarjetas:{}, mvp:{} };
-    var jugadores = [];
-    var st = getState() || {};
-    jugadores = (st.squad || []).concat(st.youth || []);
 
     function tablaStats(obj, isPortero){
       var arr = [];
@@ -411,14 +248,9 @@
   // --- Init ---
   function init(){
     addCommandCenter();
-    enhanceCantera();
     addStatsTab();
-    // Decorar cantera cuando cambie
-    setTimeout(decorateCantera, 1000);
-    setTimeout(decorateCantera, 2500);
-    setInterval(decorateCantera, 4000);
     setInterval(renderCommandCenter, 6000);
-    console.log("🚀 Módulo Ampliación FM27 cargado: Centro de Mando, Cantera con nacionalidades y Estadísticas de liga.");
+    console.log("🚀 Módulo Ampliación FM27 v2 cargado (sin nacionalidades).");
   }
 
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
@@ -430,8 +262,6 @@
     },
     abrirPeriodico: function(){
       if(window.FM_Eventos && window.FM_Eventos.abrirPeriodico) window.FM_Eventos.abrirPeriodico();
-    },
-    ojeadorAvanzado: ojeadorAvanzado,
-    ficharJuvenil: ficharJuvenil
+    }
   };
 })();
