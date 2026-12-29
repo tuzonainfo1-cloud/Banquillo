@@ -2906,7 +2906,8 @@ function renderHeader(){
   const gameDayDate=new Date(state.year,7,15+(Math.min(state.round,38)-1)*7);
   gameDayDate.setDate(gameDayDate.getDate()+((6-gameDayDate.getDay()+7)%7));
   gameDayDate.setDate(gameDayDate.getDate()-(5-Math.min(fmDay,5)));
-  $("ui-date").textContent=gameDayDate.toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"});
+  const dateNode=$("ui-date");
+  if(dateNode)dateNode.textContent=gameDayDate.toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"});
   $("ui-conf-tag").textContent="Conf. "+Math.round(state.confidence)+"%";
   $("ui-conf-tag").title="Confianza de la directiva: "+Math.round(state.confidence)+"%";
   const b=$("ui-budget");
@@ -2916,9 +2917,12 @@ function renderHeader(){
   $("dot-cantera").style.display=state.academy.some(p=>p.ovr>=youthReady)?"block":"none";
   $("dot-cantera").textContent=state.academy.filter(p=>p.ovr>=youthReady).length||"";
   const injuredCount=(state.squad||[]).filter(p=>Number(p.inj)>0).length;
-  $("dot-plantilla").style.display=injuredCount?"block":"none";
-  $("dot-plantilla").textContent=injuredCount||"";
-  $("dot-plantilla").title=injuredCount?injuredCount+" jugador(es) lesionado(s)":"";
+  const injuryDot=$("dot-plantilla");
+  if(injuryDot){
+    injuryDot.style.display=injuredCount?"block":"none";
+    injuryDot.textContent=injuredCount||"";
+    injuryDot.title=injuredCount?injuredCount+" jugador(es) lesionado(s)":"";
+  }
   const newOffers=(state.offers||[]).filter(o=>!o.seen).length;
   $("dot-mercado").style.display=newOffers?"block":"none";
   $("dot-mercado").textContent=newOffers||"";
@@ -3833,7 +3837,24 @@ function renderClub(){
 }
 
 function renderAll(){
-  renderHeader();renderInicio();renderPlantilla();renderCantera();renderMercado();renderTorneos();renderClub();
+  /* Un fallo en una sección no debe dejar toda la interfaz vacía. */
+  const sections=[
+    ["cabecera",renderHeader],["inicio",renderInicio],["plantilla",renderPlantilla],
+    ["cantera",renderCantera],["mercado",renderMercado],["torneos",renderTorneos],["club",renderClub]
+  ];
+  sections.forEach(([name,fn])=>{
+    try{fn()}catch(err){
+      console.error("Banquillo: error al dibujar "+name,err);
+      const pane=document.querySelector('[aria-label="'+name.charAt(0).toUpperCase()+name.slice(1)+'"]');
+      if(pane&&name!=="cabecera"&&!pane.dataset.renderError){
+        pane.dataset.renderError="1";
+        const warning=document.createElement("div");
+        warning.className="card";
+        warning.textContent="No se ha podido cargar este apartado. Recarga la página para volver a intentarlo.";
+        pane.prepend(warning);
+      }
+    }
+  });
 }
 
 /* ---------- Acciones: táctica, plantilla, entrenamiento ---------- */
