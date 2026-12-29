@@ -42,7 +42,7 @@ var DEC=[
  ["Red de ojeadores","El director deportivo pide presupuesto para viajar.",["Aprobar",{m:-.4,scout:1}],["Posponer",{}]],
  ["Concentración anticipada","El cuerpo técnico propone dormir en hotel.",["Concentrar",{m:-.12,cond:2,moral:-1}],["Cada uno en casa",{moral:1}]],
  ["Capitanía en el vestuario","Dos veteranos creen que merecen llevar el brazalete esta temporada.",["Respaldar al capitán actual",{moral:2,conf:1}],["Abrir una votación interna",{moral:1,fans:1}],["Elegir al jugador en mejor forma",{forma:.12,moral:-1}]],
- ["Un juvenil pide paso","Un canterano destaca en los entrenamientos y pide minutos con el primer equipo.",["Darle una oportunidad",{moral:3,forma:.12}],["Cederlo para que juegue",{moral:1}],["Esperar al momento adecuado",{conf:1}]],
+ ["Un juvenil pide paso","Un canterano destaca en los entrenamientos y pide minutos con el primer equipo.",["Darle una oportunidad",{moral:3,forma:.12}],["Mantenerlo en el filial",{moral:1}],["Esperar al momento adecuado",{conf:1}]],
  ["Queja por los horarios","La plantilla considera demasiado exigente el horario de entrenamientos.",["Ajustar los horarios",{moral:2,cond:2}],["Mantener la disciplina",{conf:1,moral:-1}]],
  ["La peña organiza un desplazamiento","Los aficionados preparan un viaje para apoyar al equipo fuera de casa.",["Ayudar con los autobuses",{m:-.12,fans:4,moral:1}],["Agradecer el apoyo",{fans:2}],["No intervenir",{fans:-1}]],
  ["Informe del rival","El analista detecta una debilidad en el próximo adversario.",["Preparar una sesión específica",{m:-.08,forma:.14}],["Mantener el plan habitual",{conf:1}]],
