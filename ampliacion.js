@@ -64,6 +64,7 @@ function ensure(){
     d=state.fm5={week:0,day:0,plan:PLAN.slice(),int:"media",log:[],dec:[],news:[],fa:{},phys:0,
       obj:null,youth:0,capOk:0,weeks:0,last:null,gala:0};
   }
+  if(!Array.isArray(d.weekly))d.weekly=[];
   if(!Array.isArray(d.plan)||d.plan.length!==5)d.plan=PLAN.slice();
   d.plan=d.plan.map(function(k){return SES[k]?k:"tactica"});
   if(!INT[d.int])d.int="media";
@@ -103,6 +104,12 @@ function effectText(e){
 
 /* ---------- Semana ---------- */
 function newWeek(d){
+  if(d.week&&d.week!==weekNow()&&d.log.length){
+    var oldRound=d.week%100,oldYear=Math.floor(d.week/100);
+    var oldNews=d.news.filter(function(n){return num(n.round)===oldRound});
+    d.weekly.unshift({round:oldRound,year:oldYear,log:d.log.slice(),news:oldNews});
+    d.weekly=d.weekly.slice(0,12);
+  }
   d.week=weekNow();d.day=0;d.log=[];d.phys=0;d.dec=[];
   if(state.round>38)return;
   /* descanso natural entre jornadas y forma que se enfría sin trabajo */
@@ -396,23 +403,26 @@ function renderTraining(d){
     (d.log.length?'<div class="card-title" style="margin-top:12px">Informe de la semana</div>'+d.log.map(function(l){return '<div class="w-item">'+esc(String(l))+'</div>'}).join(""):"");
   el.innerHTML=h;
 }
-function renderTicker(d){
+function renderTicker(){
   var bar=document.getElementById("fm-diario");
-  if(!bar){
-    bar=document.createElement("button");bar.id="fm-diario";bar.type="button";
-    bar.innerHTML='<b>DIARIO</b><span class="t"><span></span></span>';
-    bar.onclick=openPaper;
-    document.body.appendChild(bar);
-  }
-  var nav=document.querySelector(".bottom-nav");
-  bar.style.bottom=(nav&&getComputedStyle(nav).display!=="none"?nav.offsetHeight:0)+"px";
-  var txt=d.news.slice(0,6).map(function(n){return n.tag+": "+n.title}).join("   •   ")||"Sin noticias todavía.";
-  var s=bar.querySelector(".t span");if(s.textContent!==txt)s.textContent=txt;
+  if(bar)bar.remove();
 }
 function openPaper(){
   var d=ensure();
+  var reports=(d.weekly||[]).map(function(w){
+    var headlines=(w.news||[]).map(function(n){return '<div class="w-item"><small>'+esc(String(n.tag))+'</small><b>'+esc(String(n.title))+'</b><small>'+esc(String(n.body))+'</small></div>'}).join("");
+    return '<section class="card" style="margin:10px 0"><div class="card-title">Resumen semanal · J'+w.round+' · '+w.year+'</div>'+
+      (w.log||[]).map(function(l){return '<div class="w-item">'+esc(String(l))+'</div>'}).join("")+
+      (headlines?'<div class="card-title" style="margin-top:8px">Noticias importantes</div>'+headlines:'<p class="card-sub">Sin titulares destacados esta semana.</p>')+'</section>';
+  }).join("");
+  var current=(d.news||[]).filter(function(n){return num(n.round)===num(state.round)}).map(function(n){
+    return '<div class="w-item"><small>'+esc(String(n.tag))+' · Jornada '+(num(n.round)||1)+'</small><b>'+esc(String(n.title))+'</b><small>'+esc(String(n.body))+'</small></div>';
+  }).join("");
   openModal('<h2 id="modal-title" style="font-family:Georgia,serif">El Banquillo Diario</h2>'+
-    (d.news.length?d.news.map(function(n){return '<div class="w-item"><small>'+esc(String(n.tag))+' · Jornada '+(num(n.round)||1)+'</small><b>'+esc(String(n.title))+'</b><small>'+esc(String(n.body))+'</small></div>'}).join(""):"<p>Sin noticias todavía.</p>")+
+    '<p class="card-sub">Noticias destacadas y resúmenes de cada semana del club.</p>'+
+    (reports||'<p class="empty">El primer resumen semanal aparecerá al completar la próxima jornada.</p>')+
+    '<section class="card" style="margin:10px 0"><div class="card-title">Noticias de esta semana</div>'+
+    (current||'<p class="card-sub">Todavía no hay noticias nuevas esta semana.</p>')+'</section>'+
     '<button class="btn btn-ghost" onclick="closeModal()">Cerrar</button>');
 }
 function renderStats(){
@@ -425,13 +435,10 @@ function renderStats(){
 }
 function placeHomeSections(){
   var side=document.querySelector("#pane-inicio .home-side");
-  var center=document.getElementById("home-center");
   var news=document.getElementById("home-news");
-  if(!side||!center||!news)return;
+  if(!side||!news)return;
   var cards=["home-stats","home-board","home-finance"].map(function(id){return document.getElementById(id)}).filter(Boolean);
-  var wide=window.matchMedia&&window.matchMedia("(min-width:1180px)").matches;
-  if(wide)cards.forEach(function(el){center.appendChild(el)});
-  else cards.forEach(function(el){side.insertBefore(el,news)});
+  cards.forEach(function(el){side.insertBefore(el,news)});
 }
 function render(){
   var d=ensure();if(!d)return;
