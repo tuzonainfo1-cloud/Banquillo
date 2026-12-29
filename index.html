@@ -1520,6 +1520,7 @@ const NATIONAL_LEAGUE_WEIGHTS={
 function nationalityForLeague(league,clubName,academy){
  const weights=(NATIONAL_LEAGUE_WEIGHTS[league]||NATIONAL_LEAGUE_WEIGHTS["Liga Española"]).slice();
  const home=({"Liga Española":"España","Premier League":"Inglaterra","Serie A":"Italia","Bundesliga":"Alemania"})[league]||"España";
+ for(let i=0;i<8;i++)weights.push(home);
  const extra=academy?12:0;
  for(let i=0;i<extra;i++)weights.push(home);
  if(clubName==="Athletic Club"&&league==="Liga Española")for(let i=0;i<8;i++)weights.push("España");
@@ -1530,9 +1531,10 @@ function nameForNationality(nationality){
  return pick(pool.first)+" "+pick(pool.last);
 }
 function nationalityFromName(name){
- const surname=String(name||"").trim().split(/\s+/).slice(-1)[0];
- const matches=Object.keys(NATIONAL_NAMES).filter(country=>NATIONAL_NAMES[country].last.includes(surname));
- return matches.length===1?matches[0]:null;
+ const full=String(name||"").trim();
+ const matches=Object.keys(NATIONAL_NAMES).filter(country=>NATIONAL_NAMES[country].last.some(surname=>full===surname||full.endsWith(" "+surname)));
+ const unique=[...new Set(matches)];
+ return unique.length===1?unique[0]:null;
 }
 
 function makePlayer(name,pos,ovr,age,pot,nationality){
