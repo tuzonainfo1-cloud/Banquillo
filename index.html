@@ -859,7 +859,7 @@ details.fold>summary::-webkit-details-marker{display:none}
   .team-pick-str b{font-size:16px;display:inline}
   .modal .btn{min-height:50px}
 }
-\n.national-flag{display:inline-block;width:24px;height:16px;vertical-align:-3px;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.24);flex:none}\n</style>
+\n.national-flag{display:inline-block;width:18px;height:12px;vertical-align:-2px;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.20);flex:none}\n.season-calendar-wrap{margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}\n.season-calendar-title{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:13px}\n.season-calendar-title span{font-size:11px;color:var(--muted)}\n.season-calendar-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}\n.season-fixture{display:grid;grid-template-columns:38px 52px minmax(0,1fr) auto;align-items:center;gap:7px;width:100%;padding:8px 9px;border:1px solid var(--border);border-radius:9px;background:var(--surface2);color:var(--text);text-align:left;cursor:pointer;font:inherit;min-width:0}\n.season-fixture.current{border-color:var(--blue);background:var(--club-soft);box-shadow:inset 3px 0 0 var(--blue)}\n.sf-round{font-size:11px;font-weight:900;color:var(--blue)}.sf-date{font-size:10px;color:var(--muted)}.sf-opponent{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sf-score{font-size:10px;white-space:nowrap}.sf-score.win{color:var(--green)}.sf-score.loss{color:var(--red)}.sf-score.draw{color:var(--muted)}\n@media(max-width:700px){.season-calendar-grid{grid-template-columns:1fr}.season-fixture{grid-template-columns:34px 48px minmax(0,1fr) auto;padding:8px 7px}.sf-opponent{font-size:11px}}\n</style>
 </head>
 <body>
 
@@ -1178,6 +1178,10 @@ details.fold>summary::-webkit-details-marker{display:none}
         </label>
       </div>
       <div id="fixture-list" style="margin-top:8px"></div>
+      <div class="season-calendar-wrap">
+        <div class="season-calendar-title"><strong>Calendario completo de temporada</strong><span>38 jornadas · fechas, rivales y resultados</span></div>
+        <div id="season-calendar" class="season-calendar-grid"></div>
+      </div>
     </div>
     </div>
 
@@ -1464,6 +1468,8 @@ function nationalityFlag(country){
     "Brasil":'<rect width="30" height="20" fill="#009b3a"/><path d="M15 2L27 10 15 18 3 10Z" fill="#ffdf00"/><circle cx="15" cy="10" r="4.3" fill="#002776"/>',
     "Uruguay":'<rect width="30" height="20" fill="#fff"/><path d="M0 4h30M0 8h30M0 12h30M0 16h30" stroke="#0038a8" stroke-width="2"/><circle cx="5" cy="3" r="2" fill="#fcd116"/>',
     "Marruecos":'<rect width="30" height="20" fill="#c1272d"/><path d="M15 4l1.5 4.2 4.5 0-3.6 2.6 1.4 4.2-3.8-2.6-3.8 2.6 1.4-4.2L9 8.2h4.5z" fill="none" stroke="#006233" stroke-width="1"/>',
+    "Egipto":'<rect width="30" height="6.67" fill="#ce1126"/><rect y="6.67" width="30" height="6.66" fill="#fff"/><rect y="13.33" width="30" height="6.67" fill="#000"/><rect x="13" y="8" width="4" height="4" rx=".7" fill="#c09300"/>',
+    "Gales":'<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#00a550"/><path d="M4 10l5-4 3 2 4-4 3 4 5 2-4 3 2 4-6-2-4 2-3-3-5 1 2-4z" fill="#d3071b"/>',
     "Senegal":'<rect width="10" height="20" fill="#00853f"/><rect x="10" width="10" height="20" fill="#fdef42"/><rect x="20" width="10" height="20" fill="#e31b23"/><path d="M15 6l1.2 3.1 3.3.1-2.6 2 1 3.2-2.9-1.9-2.8 1.9 1-3.2-2.7-2 3.4-.1z" fill="#00853f"/>',
     "Nigeria":'<rect width="10" height="20" fill="#008751"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#008751"/>',
     "Ghana":'<rect width="30" height="6.67" fill="#ce1126"/><rect y="6.67" width="30" height="6.66" fill="#fcd116"/><rect y="13.33" width="30" height="6.67" fill="#006b3f"/><path d="M15 7l1.2 2.3 2.5.4-1.8 1.8.4 2.5-2.3-1.2-2.3 1.2.4-2.5-1.8-1.8 2.5-.4z" fill="#111"/>',
@@ -1476,36 +1482,79 @@ function nationalityFlag(country){
     "Croacia":'<rect width="30" height="6.67" fill="#ff0000"/><rect y="6.67" width="30" height="6.66" fill="#fff"/><rect y="13.33" width="30" height="6.67" fill="#171796"/><path d="M11 7h8v6h-8z" fill="#f5f5f5" stroke="#d00" stroke-width=".6"/>'
   };
   const art=flags[country]||'<rect width="30" height="20" fill="#6b7280"/><circle cx="15" cy="10" r="5" fill="#fff"/>';
-  return '<svg class="national-flag" role="img" aria-label="'+String(country||"Nacionalidad")+'" viewBox="0 0 30 20" width="24" height="16" xmlns="http://www.w3.org/2000/svg">'+art+'<rect x=".4" y=".4" width="29.2" height="19.2" rx="1.5" fill="none" stroke="rgba(0,0,0,.3)" stroke-width=".8"/></svg>';
+  return '<svg class="national-flag" role="img" aria-label="'+String(country||"Nacionalidad")+'" viewBox="0 0 30 20" width="18" height="12" xmlns="http://www.w3.org/2000/svg">'+art+'<rect x=".4" y=".4" width="29.2" height="19.2" rx="1.5" fill="none" stroke="rgba(0,0,0,.3)" stroke-width=".8"/></svg>';
 }
-function nationalityForLeague(league){
-  const pools={
-    "Liga Española":["España","España","España","España","Argentina","Brasil","Francia","Portugal","Uruguay","Marruecos","Senegal","Nigeria","Países Bajos"],
-    "Premier League":["Inglaterra","Inglaterra","Inglaterra","Francia","Brasil","Portugal","España","Países Bajos","Nigeria","Ghana","Escocia","Irlanda"],
-    "Serie A":["Italia","Italia","Italia","Francia","Argentina","Brasil","Portugal","Países Bajos","Serbia","Croacia","Nigeria"],
-    "Bundesliga":["Alemania","Alemania","Alemania","Francia","Austria","Suiza","Países Bajos","Dinamarca","Japón","Turquía"]
-  };
-  return pick(pools[league]||["España","Portugal","Francia","Argentina","Brasil","Marruecos"]);
+const NATIONAL_NAMES={
+  "España":{first:["Alejandro","Daniel","Pablo","Álvaro","Adrián","Marcos","Sergio","Javier","Hugo","Iker","Diego","Mario","Mateo","Nicolás","Raúl","David","Iván","Bruno","Héctor","Gonzalo"],last:["García","Fernández","López","Martínez","Sánchez","Pérez","Gómez","Ruiz","Hernández","Díaz","Moreno","Muñoz","Álvarez","Romero","Alonso","Navarro","Torres","Ramos","Serrano","Molina","Delgado","Castro"]},
+  "Inglaterra":{first:["Harry","Jack","Oliver","George","Charlie","Thomas","James","William","Henry","Ethan","Liam","Mason","Alfie","Jacob","Oscar","Freddie","Arthur","Theo"],last:["Smith","Johnson","Brown","Taylor","Wilson","Davies","Evans","Thomas","Roberts","Walker","Wright","Thompson","White","Hughes","Edwards","Green","Hall","Wood","Harris","Clarke"]},
+  "Escocia":{first:["Callum","Scott","Liam","Ewan","Finlay","Andrew","Lewis","Dylan","Fraser","Alistair","Ross","Jamie"],last:["McGregor","Robertson","Campbell","Murray","Stewart","Thomson","MacLeod","Fraser","Gordon","Ferguson","McLean","Wallace"]},
+  "Gales":{first:["Rhys","Dylan","Gareth","Ethan","Morgan","Owain","Lloyd","Cai","Ieuan","Gethin"],last:["Jones","Williams","Davies","Evans","Thomas","Roberts","Price","Lewis","Hughes","Griffiths","Pritchard","Vaughan"]},
+  "Irlanda":{first:["Sean","Cian","Conor","Eoin","Ronan","Patrick","Finn","Aidan","Declan","Shane"],last:["Murphy","Kelly","Byrne","Ryan","O'Brien","Walsh","O'Sullivan","Doyle","McCarthy","Gallagher","Kennedy","Lynch"]},
+  "Francia":{first:["Lucas","Hugo","Louis","Jules","Enzo","Mathis","Gabriel","Raphaël","Nathan","Théo","Antoine","Yanis","Maxime","Baptiste"],last:["Martin","Bernard","Dubois","Thomas","Robert","Richard","Petit","Durand","Leroy","Moreau","Simon","Laurent","Michel","Garcia","David"]},
+  "Portugal":{first:["João","Diogo","Tiago","Gonçalo","Francisco","Afonso","Rafael","Miguel","Duarte","Pedro","Nuno","André"],last:["Silva","Santos","Ferreira","Pereira","Oliveira","Costa","Rodrigues","Martins","Sousa","Fernandes","Lopes","Gomes","Ribeiro","Carvalho"]},
+  "Italia":{first:["Lorenzo","Matteo","Alessandro","Leonardo","Andrea","Francesco","Luca","Riccardo","Davide","Tommaso","Federico","Gabriele"],last:["Rossi","Russo","Ferrari","Esposito","Bianchi","Romano","Colombo","Ricci","Marino","Greco","Bruno","Gallo","Conti","De Luca","Mancini"]},
+  "Alemania":{first:["Leon","Lukas","Finn","Paul","Jonas","Felix","Maximilian","Noah","Elias","Ben","Niklas","Florian"],last:["Müller","Schmidt","Schneider","Fischer","Weber","Meyer","Wagner","Becker","Hoffmann","Schulz","Koch","Bauer","Richter","Klein","Wolf"]},
+  "Países Bajos":{first:["Daan","Sem","Luuk","Lars","Thijs","Jesse","Bram","Milan","Mees","Finn","Sven","Jurre"],last:["de Jong","Jansen","de Vries","van den Berg","Bakker","Visser","Smit","Meijer","de Boer","Mulder","Bos","Vos","Peters"]},
+  "Argentina":{first:["Mateo","Thiago","Lautaro","Joaquín","Franco","Nicolás","Santiago","Tomás","Facundo","Agustín","Valentín","Benjamín"],last:["González","Rodríguez","Gómez","Fernández","López","Díaz","Martínez","Pérez","Romero","Sosa","Álvarez","Torres","Acosta","Benítez"]},
+  "Brasil":{first:["João","Gabriel","Pedro","Lucas","Matheus","Vinícius","Rafael","Enzo","Bruno","Caio","Gustavo","Felipe"],last:["Silva","Santos","Oliveira","Souza","Pereira","Costa","Rodrigues","Almeida","Nascimento","Lima","Carvalho","Ferreira"]},
+  "Uruguay":{first:["Facundo","Matías","Agustín","Federico","Nicolás","Santiago","Lucas","Bruno","Thiago","Rodrigo"],last:["Rodríguez","Pereira","González","Suárez","Fernández","Silva","Pérez","Gómez","Cabrera","Sosa","Olivera","Bentancur"]},
+  "Marruecos":{first:["Achraf","Youssef","Amine","Bilal","Ayoub","Hamza","Anas","Ilyas","Omar","Zakaria","Mehdi","Rayan"],last:["El Amrani","Benali","Ait Benasser","Bounou","Ziyech","En-Nesyri","Amallah","Ounahi","Saïss","Hakimi","Taarabt","Berrada"]},
+  "Egipto":{first:["Mohamed","Omar","Mostafa","Mahmoud","Ahmed","Youssef","Amr","Tarek","Karim","Ziad","Hossam","Mina"],last:["Hassan","Ibrahim","Mohamed","Mahmoud","Abdelrahman","Fathy","Said","Gamal","Kamel","Ashour","Morsy","Elneny"]},
+  "Senegal":{first:["Sadio","Idrissa","Ismaïla","Pape","Moussa","Lamine","Bamba","Ibrahima","Cheikh","Habib"],last:["Diop","Ndiaye","Sarr","Diallo","Gueye","Mane","Camara","Faye","Ba","Cissé","Dieng","Fall"]},
+  "Nigeria":{first:["Kelechi","Victor","Samuel","Chidera","Alex","Taiwo","Emmanuel","Ibrahim","Paul","Moses"],last:["Okafor","Osimhen","Chukwueze","Iheanacho","Ndidi","Iwobi","Lookman","Onyeka","Simon","Ajayi","Eze","Bassey"]},
+  "Ghana":{first:["Mohammed","Thomas","Jordan","Kamal","Abdul","Ernest","Daniel","Salis","Antoine","Kwame"],last:["Kudus","Partey","Ayew","Sulemana","Williams","Baba","Salisu","Paintsil","Mensah","Osei","Boateng","Appiah"]},
+  "Austria":{first:["Florian","David","Marko","Stefan","Christoph","Alexander","Kevin","Marcel","Matthias"],last:["Grillitsch","Baumgartner","Sabitzer","Laimer","Alaba","Wimmer","Posch","Schlager","Arnautović","Lienhart"]},
+  "Suiza":{first:["Noah","Nico","Granit","Breel","Denis","Michel","Fabian","Ruben","Ardon"],last:["Xhaka","Embolo","Zakaria","Akanji","Freuler","Sommer","Widmer","Amdouni","Shaqiri","Elvedi"]},
+  "Dinamarca":{first:["Mikkel","Christian","Rasmus","Andreas","Jonas","Kasper","Mathias","Jesper","Victor"],last:["Eriksen","Højlund","Kjær","Christensen","Andersen","Jensen","Larsen","Nørgaard","Poulsen","Damsgaard"]},
+  "Japón":{first:["Takefusa","Kaoru","Ritsu","Daichi","Takumi","Wataru","Ao","Hiroki","Yuki"],last:["Kubo","Mitoma","Doan","Kamada","Minamino","Endo","Tanaka","Ito","Maeda","Tomiyasu"]},
+  "Turquía":{first:["Arda","Hakan","Kerem","Cenk","Emre","Yusuf","Orkun","İsmail","Barış"],last:["Güler","Çalhanoğlu","Aktürkoğlu","Tosun","Yılmaz","Kökçü","Demiral","Ünder","Kaya","Özcan"]},
+  "Serbia":{first:["Dušan","Luka","Aleksandar","Filip","Nikola","Sergej","Nemanja","Miloš","Andrija"],last:["Vlahović","Jović","Mitrović","Kostić","Milinković-Savić","Tadić","Pavlović","Milenković","Lukić","Stojković"]},
+  "Croacia":{first:["Luka","Joško","Mateo","Ivan","Marcelo","Ante","Josip","Andrej","Martin"],last:["Modrić","Gvardiol","Kovačić","Perišić","Brozović","Rebić","Livaković","Kramarić","Baturina","Šutalo"]}
+};
+const NATIONAL_LEAGUE_WEIGHTS={
+ "Liga Española":["España","España","España","España","España","España","España","España","España","Portugal","Portugal","Argentina","Argentina","Brasil","Brasil","Francia","Francia","Marruecos","Uruguay","Países Bajos","Senegal","Nigeria"],
+ "Premier League":["Inglaterra","Inglaterra","Inglaterra","Inglaterra","Inglaterra","Inglaterra","Inglaterra","Inglaterra","Inglaterra","Escocia","Escocia","Gales","Irlanda","Francia","Francia","Portugal","Brasil","Países Bajos","Nigeria","Ghana","Senegal","Egipto"],
+ "Serie A":["Italia","Italia","Italia","Italia","Italia","Italia","Italia","Italia","Italia","Italia","Francia","Francia","Argentina","Argentina","Brasil","Brasil","Portugal","Países Bajos","Serbia","Croacia","Suiza","Nigeria"],
+ "Bundesliga":["Alemania","Alemania","Alemania","Alemania","Alemania","Alemania","Alemania","Alemania","Alemania","Alemania","Austria","Austria","Suiza","Suiza","Francia","Francia","Países Bajos","Dinamarca","Japón","Turquía","Serbia","Croacia"]
+};
+function nationalityForLeague(league,clubName,academy){
+ const weights=(NATIONAL_LEAGUE_WEIGHTS[league]||NATIONAL_LEAGUE_WEIGHTS["Liga Española"]).slice();
+ const home=({"Liga Española":"España","Premier League":"Inglaterra","Serie A":"Italia","Bundesliga":"Alemania"})[league]||"España";
+ const extra=academy?12:0;
+ for(let i=0;i<extra;i++)weights.push(home);
+ if(clubName==="Athletic Club"&&league==="Liga Española")for(let i=0;i<8;i++)weights.push("España");
+ return pick(weights);
 }
-function makePlayer(name,pos,ovr,age,pot){
+function nameForNationality(nationality){
+ const pool=NATIONAL_NAMES[nationality]||NATIONAL_NAMES["España"];
+ return pick(pool.first)+" "+pick(pool.last);
+}
+function nationalityFromName(name){
+ const surname=String(name||"").trim().split(/\s+/).slice(-1)[0];
+ const matches=Object.keys(NATIONAL_NAMES).filter(country=>NATIONAL_NAMES[country].last.includes(surname));
+ return matches.length===1?matches[0]:null;
+}
+
+function makePlayer(name,pos,ovr,age,pot,nationality){
   ovr=Math.round(clamp(ovr,45,97)); age=Math.round(clamp(age,15,42));
-  return {id:nextId(),name,pos,ovr,age,nacionalidad:nationalityForLeague(state&&state.league),canterano:false,
+  const nation=nationality||nationalityFromName(name)||nationalityForLeague(state&&state.league,state&&state.userTeam,false);
+  return {id:nextId(),name,pos,ovr,age,nacionalidad:nation,canterano:false,
     pot:Math.round(clamp(pot!=null?pot:ovr+(age<24?ri(2,9):ri(0,2)),ovr,97)),
     val:playerValue(ovr,age,pos),salario:playerSalary(ovr,pos),
     cond:ri(88,100),moral:ri(62,82),forma:Math.round(rand(6.2,7.4)*10)/10,
     goles:0,asist:0,years:ri(2,5),inj:0,susp:0};
 }
-function genName(league,used){
-  const pool=NAME_POOLS[league]||NAME_POOLS["Liga Española"];
+function genName(league,used,nationality){
+  const nation=nationality||nationalityForLeague(league,state&&state.userTeam,false);
   for(let i=0;i<40;i++){
-    const n=pick(pool.ini.split(""))+". "+pick(pool.sur);
+    const n=nameForNationality(nation);
     if(!used.has(n)){used.add(n);return n}
   }
-  return "J. "+pick(pool.sur)+" "+ri(2,99);
+  return nameForNationality(nation)+" "+ri(2,99);
 }
 function genSquad(team,league){
   const used=new Set(),squad=[];
-  (STARS[team.name]||[]).forEach(([n,p,o,a])=>{used.add(n);squad.push(makePlayer(n,p,o,a))});
+  (STARS[team.name]||[]).forEach(([n,p,o,a])=>{used.add(n);squad.push(makePlayer(n,p,o,a,undefined,nationalityFromName(n)||nationalityForLeague(league,team.name,false)))});
   const need={POR:2,DEF:8,MED:7,DEL:5};
   const have={POR:0,DEF:0,MED:0,DEL:0};
   squad.forEach(p=>{need[p.pos]--;have[p.pos]++});
@@ -1516,7 +1565,8 @@ function genSquad(team,league){
       const drop=depth<2?ri(0,2):depth<5?ri(2,5):ri(5,9);
       const ovr=clamp(base-drop+ri(-1,1),45,92);
       const age=ovr>=base-1?ri(24,31):ri(19,33);
-      squad.push(makePlayer(genName(league,used),pos,ovr,age));
+      const nation=nationalityForLeague(league,team.name,false);
+      squad.push(makePlayer(genName(league,used,nation),pos,ovr,age,undefined,nation));
     }
   });
   return squad;
@@ -1530,7 +1580,8 @@ function genAcademy(league,trainingLvl){
     const ovr=base-offset;
     const age=ri(16,19);
     const pot=clamp(ovr+ri(9,20)+(trainingLvl||1),ovr+4,94-offset);
-    const youth=makePlayer(genName(league,used),pos,ovr,age,pot);youth.canterano=true;out.push(youth);
+    const nation=nationalityForLeague(league,state.userTeam,true);
+    const youth=makePlayer(genName(league,used,nation),pos,ovr,age,pot,nation);youth.canterano=true;out.push(youth);
   });
   return out;
 }
@@ -1557,7 +1608,8 @@ function genMarket(){
     const lg=pick(leagues);
     const pos=pick(["POR","DEF","DEF","MED","MED","MED","DEL","DEL"]);
     const ovr=ovrBase+Math.floor(Math.pow(Math.random(),1.55)*ovrSpan),age=ri(19,32);
-    const pl=makePlayer(genName(lg,new Set(items.map(i=>i.name))),pos,ovr,age);
+    const nation=nationalityForLeague(lg,null,false);
+    const pl=makePlayer(genName(lg,new Set(items.map(i=>i.name)),nation),pos,ovr,age,undefined,nation);
     if(inSquad.has(pl.name))continue;
     /* Club de origen: tu división o, a veces, la de arriba (descartes fichables) */
     const clubDiv=div===1?1:(Math.random()<0.7?div:div-1);
@@ -1788,7 +1840,7 @@ function sanitizeImported(s){
       listed:!!p.listed,loanListed:!!p.loanListed,
       loanFrom:typeof p.loanFrom==="string"&&p.loanFrom?p.loanFrom.slice(0,60):null,
       loanWageShare:int(p.loanWageShare,0,0,100),loanCooldown:int(p.loanCooldown,0,0,39),
-      nacionalidad:str(p.nacionalidad,nationalityForLeague(s.league),40),canterano:!!p.canterano};
+      nacionalidad:(nationalityFromName(p.name)||str(p.nacionalidad,nationalityForLeague(s.league,s.userTeam,!!p.canterano),40)),canterano:!!p.canterano};
   };
   const idMap=new Map();
   const rawSquad=Array.isArray(s.squad)?s.squad:[];
@@ -3360,6 +3412,18 @@ function renderTorneos(){
   const fr=clamp(ui.fixtureRound||Math.min(state.round,38),1,38);
   sel.value=fr;
   $("fixture-list").innerHTML=state.fixtures[fr-1].map(f=>fixtureRowHTML(f)).join("");
+  const seasonCal=$("season-calendar");
+  if(seasonCal){
+    seasonCal.innerHTML=state.fixtures.map((round,i)=>{
+      const match=round.find(f=>f.h===state.userTeam||f.a===state.userTeam);
+      if(!match)return "";
+      const home=match.h===state.userTeam,opponent=home?match.a:match.h;
+      const played=match.hg!==null&&match.ag!==null;
+      const score=played?(home?match.hg+" - "+match.ag:match.ag+" - "+match.hg):"Pendiente";
+      const outcome=played?(home?(match.hg>match.ag?"win":match.hg<match.ag?"loss":"draw"):(match.ag>match.hg?"win":match.ag<match.hg?"loss":"draw")):"";
+      return '<button class="season-fixture '+(i+1===state.round?"current ":"")+(played?"played":"pending")+'" onclick="setFixtureRound('+(i+1)+')"><span class="sf-round">J'+(i+1)+'</span><span class="sf-date">'+roundDate(i+1)+'</span><span class="sf-opponent">'+(home?"🏠":"✈️")+' '+esc(opponent)+'</span><strong class="sf-score '+outcome+'">'+score+'</strong></button>';
+    }).join("");
+  }
 
   $("cup-card").innerHTML=knockoutCardHTML("cup","Copa Nacional",CUP_STAGES,state.cup,
     "Eliminatorias a partido único contra rivales de las tres divisiones: al principio, equipos modestos; al final, los grandes de 1ª.",[1,0.55,0.3][(state.division||1)-1]);
