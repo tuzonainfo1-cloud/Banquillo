@@ -184,6 +184,13 @@ label.field select,label.field input{text-transform:none;letter-spacing:0;color:
   border:2px solid rgba(255,255,255,.9);box-shadow:0 3px 7px rgba(0,0,0,.5);
   transition:left .5s ease,top .5s ease;z-index:2}
 .dot.me{background:#1d4ed8}.dot.opp{background:#b91c1c}
+/* Movimiento continuo sutil durante las jugadas */
+.live-pitch .dot{will-change:left,top;animation:player-jog .72s ease-in-out infinite alternate}
+.live-pitch .dot:nth-of-type(3n){animation-duration:.94s}
+.live-pitch .dot:nth-of-type(4n){animation-direction:alternate-reverse}
+@keyframes player-jog{from{filter:brightness(.96)}to{filter:brightness(1.13)}}
+@media(prefers-reduced-motion:reduce){.live-pitch .dot{animation:none}}
+
 .ball{position:absolute;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;background:#fff;border:2px solid #111;
   border-radius:50%;transition:left .5s ease,top .5s ease;z-index:3;box-shadow:0 2px 6px rgba(0,0,0,.6)}
 .goal-flash{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:4;
