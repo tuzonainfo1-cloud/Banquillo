@@ -586,11 +586,6 @@ function placeHomeSections(){
   var cards=["home-stats","home-board"].map(function(id){return document.getElementById(id)}).filter(Boolean);
   cards.forEach(function(el){side.insertBefore(el,news)});
 }
-function moveClubToolsToSettings(){
-  var source=document.querySelector("#club-instalaciones .cards-grid");
-  var target=document.getElementById("settings-club-tools");
-  if(source&&target&&!target.querySelector(".cards-grid"))target.appendChild(source);
-}
 function refreshInjuryAlert(){
   var bar=document.getElementById("injury-alert-bar");
   if(!bar||!state)return;
@@ -603,7 +598,6 @@ function refreshInjuryAlert(){
 }
 function render(){
   var d=ensure();if(!d)return;
-  moveClubToolsToSettings();
   renderWeek(d);renderTraining(d);renderInternationalScout();renderStats();renderTicker(d);placeHomeSections();refreshInjuryAlert();
   if(!marketWindow().open)document.querySelectorAll("#pane-mercado button").forEach(function(b){
     if(/signPlayer|buyPlayer|negotiate|loanInPlayer|acceptOffer|counterOffer/.test(b.getAttribute("onclick")||""))b.disabled=true;
