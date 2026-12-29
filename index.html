@@ -878,6 +878,7 @@ details.fold>summary::-webkit-details-marker{display:none}
     <span class="save-tag" id="ui-saved" title="La partida se guarda automáticamente en este dispositivo"></span>
     <button class="btn btn-blue btn-sm topbar-action" onclick="FM_Pro.save()" title="Guardar partida">💾 <span>Guardar</span></button>
     <button class="btn btn-ghost btn-sm topbar-action" onclick="FM_Pro.load()" title="Cargar partida">📂 <span>Cargar</span></button>
+    <button class="btn btn-ghost btn-sm topbar-action" id="btn-sound" onclick="FM_Amp.toggleSound()" title="Activar o desactivar ambiente y sonidos">🔇 <span>Sonido</span></button>
     <button class="bell-btn" id="btn-notifications" onclick="openNotifications()" aria-label="Notificaciones" title="Notificaciones">🔔<span class="bell-badge" id="bell-badge"></span></button>
     <span class="money-tag" id="ui-budget">36,0 M€</span>
   </div>
@@ -1447,6 +1448,10 @@ function playerSalary(ovr,pos){
   let s=0.0052*Math.exp((ovr-68)*0.165);
   if(pos==="POR")s*=0.7;
   return Math.max(0.004,Math.round(s*1000)/1000);
+}
+function nationalityFlag(country){
+  const flags={"España":"🇪🇸","Inglaterra":"🏴","Escocia":"🏴","Irlanda":"🇮🇪","Francia":"🇫🇷","Portugal":"🇵🇹","Italia":"🇮🇹","Alemania":"🇩🇪","Países Bajos":"🇳🇱","Argentina":"🇦🇷","Brasil":"🇧🇷","Uruguay":"🇺🇾","Marruecos":"🇲🇦","Senegal":"🇸🇳","Nigeria":"🇳🇬","Ghana":"🇬🇭","Austria":"🇦🇹","Suiza":"🇨🇭","Dinamarca":"🇩🇰","Japón":"🇯🇵","Turquía":"🇹🇷","Serbia":"🇷🇸","Croacia":"🇭🇷"};
+  return flags[country]||"🌍";
 }
 function nationalityForLeague(league){
   const pools={
@@ -3004,7 +3009,7 @@ function renderPlantilla(){
         ${p.loanListed?'<span class="badge badge-loan">Cedible</span>':""}
         ${p.loanFrom?'<span class="badge badge-loan">Cedido por '+esc(p.loanFrom)+'</span>':""}</div>
         <div class="p-meta">
-          <span>${p.age} años</span><span>🌍 ${esc(p.nacionalidad||"España")}</span>${p.canterano?'<span class="badge badge-ok">Canterano</span>':""}<span>Valor ${fmtM(p.val)}</span>
+          <span>${p.age} años</span><span title="Nacionalidad">${nationalityFlag(p.nacionalidad||"España")}</span>${p.canterano?'<span class="badge badge-ok">Canterano</span>':""}<span>Valor ${fmtM(p.val)}</span>
           <span class="meta-2">Salario ${(p.salario*1000).toFixed(0)} mil€/sem</span>
           <span class="meta-2">Contrato ${p.years} ${p.years===1?"año":"años"}</span>
           <span class="meta-2">${p.goles} goles · ${p.asist} asist.</span>
@@ -3082,7 +3087,7 @@ function renderCantera(){
         <div class="ovr ${ovrClass(p.pot)}" data-pos="${p.pos}"><b>${p.ovr}</b><span>${p.pos}</span></div>
         <div class="p-main">
           <div class="p-name">${esc(p.name)}</div>
-          <div class="p-meta"><span>${p.age} años</span><span>🌍 ${esc(p.nacionalidad||"España")}</span><span>${POS_LABEL[p.pos]}</span><span>Potencial <strong style="color:var(--gold)">${p.pot}</strong></span><span class="badge badge-ok">Canterano</span></div>
+          <div class="p-meta"><span>${p.age} años</span><span title="Nacionalidad">${nationalityFlag(p.nacionalidad||"España")}</span><span>${POS_LABEL[p.pos]}</span><span>Potencial <strong style="color:var(--gold)">${p.pot}</strong></span><span class="badge badge-ok">Canterano</span></div>
         </div>
       </div>
       <div class="pot-bar">
@@ -3422,6 +3427,26 @@ function prepareManagerSeason(summary){
   save();
   return m;
 }
+function managerAction(kind){
+  const m=ensureManagerCareer();
+  if(kind==="talk"){
+    if(state.round<(m.lastTalkRound||0)+4){toast("La plantilla necesita tiempo antes de otra charla.");return}
+    state.squad.forEach(p=>{p.moral=clamp(p.moral+3,0,100)});
+    state.confidence=clamp(state.confidence+1,0,100);
+    m.lastTalkRound=state.round;
+    addNews("El entrenador reunió al vestuario para reforzar la confianza del grupo.");
+    toast("La charla ha mejorado el ánimo del vestuario.");
+  }else if(kind==="tactics"){
+    if(state.budget<.12){toast("No hay presupuesto suficiente.");return}
+    if(state.round<(m.lastTacticsRound||0)+4){toast("La sesión táctica todavía está en periodo de descanso.");return}
+    state.budget-=.12;
+    state.squad.forEach(p=>{p.forma=clamp(p.forma+.12,0,10);p.cond=clamp(p.cond-1,0,100)});
+    m.lastTacticsRound=state.round;
+    addNews("El primer equipo completó una sesión táctica extra.");
+    toast("Sesión táctica completada. La forma del equipo ha mejorado.");
+  }
+  save();renderAll();renderClub();
+}
 function acceptManagerOffer(index){
   const m=ensureManagerCareer(),offer=m.offers[index];
   if(!offer)return;
@@ -3469,6 +3494,12 @@ function renderManager(){
         </div>
         <div class="bar" style="margin-top:10px"><i style="width:${bar}%"></i></div>
         <p class="card-sub">La reputación crece con los objetivos cumplidos, los ascensos y los títulos. Las ofertas llegan al cerrar la liga.</p>
+        <div class="card-title" style="margin-top:14px">Herramientas del entrenador</div>
+        <p class="card-sub">Acciones limitadas: úsalas cuando el vestuario o el equipo lo necesiten.</p>
+        <div class="action-grid">
+          <div class="action-card"><strong>🗣️ Charla motivacional</strong><p class="card-sub">Refuerza la moral de la plantilla y la confianza del grupo.</p><button class="btn btn-blue btn-sm" style="width:100%" onclick="managerAction('talk')" ${state.round<(m.lastTalkRound||0)+4?"disabled":""}>${state.round<(m.lastTalkRound||0)+4?"Disponible en J"+((m.lastTalkRound||0)+4):"Dar charla al equipo"}</button></div>
+          <div class="action-card"><strong>📋 Sesión táctica extra</strong><p class="card-sub">Repasa movimientos y automatismos. Cuesta 0,12 M€ y mejora la forma del equipo.</p><button class="btn btn-blue btn-sm" style="width:100%" onclick="managerAction('tactics')" ${state.budget<.12||state.round<(m.lastTacticsRound||0)+4?"disabled":""}>${state.round<(m.lastTacticsRound||0)+4?"Disponible en J"+((m.lastTacticsRound||0)+4):"Organizar sesión · 0,12 M€"}</button></div>
+        </div>
       </div>
       <div class="card"><div class="card-title">Mercado de entrenadores</div>${offers}</div>
     </div>
