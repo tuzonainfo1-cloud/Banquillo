@@ -77,7 +77,7 @@ function ensure(){
 }
 function paper(tag,title,body){
   var d=state.fm5;
-  d.news.unshift({tag:tag,title:title,body:body||"",round:Math.min(state.round,38)});
+  d.news.unshift({tag:tag,title:title,body:body||"",round:Math.min(state.round,38),year:state.year});
   d.news=d.news.slice(0,30);
 }
 function money(m){return Math.max(.01,r2(Math.abs(m)*F()))}
@@ -106,7 +106,7 @@ function effectText(e){
 function newWeek(d){
   if(d.week&&d.week!==weekNow()&&d.log.length){
     var oldRound=d.week%100,oldYear=Math.floor(d.week/100);
-    var oldNews=d.news.filter(function(n){return num(n.round)===oldRound});
+    var oldNews=d.news.filter(function(n){return num(n.round)===oldRound&&(!n.year||num(n.year)===oldYear)});
     d.weekly.unshift({round:oldRound,year:oldYear,log:d.log.slice(),news:oldNews});
     d.weekly=d.weekly.slice(0,12);
   }
@@ -338,6 +338,26 @@ css.textContent=[
  ".w-item{border-top:1px solid var(--border);padding:9px 0;font-size:13px}",
  ".w-item small{color:var(--muted);display:block}",
  ".w-item .btn{margin:6px 6px 0 0;width:auto;font-size:12px;padding:8px 10px}",
+ ".paper-shell{font-family:Georgia,serif;color:#172033;background:#f4f0e5;padding:14px;border-radius:12px;max-height:75vh;overflow:auto}",
+ ".paper-cover{background:linear-gradient(135deg,#102b49,#1d4566);color:#fff;padding:22px;border-radius:9px;margin-bottom:16px;border-bottom:5px solid #d5ad53}",
+ ".paper-masthead{font-size:clamp(28px,6vw,42px);font-weight:900;letter-spacing:2px;text-align:center;border-bottom:2px solid #d5ad53;padding-bottom:9px}",
+ ".paper-edition{text-align:center;font:700 10px Arial,sans-serif;letter-spacing:1.4px;margin:9px 0 20px;color:#dce7f1}",
+ ".paper-cover-tag,.paper-tag{font:800 10px Arial,sans-serif;letter-spacing:1px;color:#9b6b16}",
+ ".paper-cover h3{font-size:clamp(23px,4vw,32px);line-height:1.08;margin:8px 0}",
+ ".paper-cover p{color:#e4edf5;font-size:14px;line-height:1.5;margin:0}",
+ ".paper-section-title{font:bold 18px Georgia,serif;border-bottom:2px solid #172033;padding:9px 0 6px;margin:18px 0 8px}",
+ ".paper-story{padding:10px 0;border-bottom:1px solid #d5d0c4}",
+ ".paper-story h4{font:bold 18px Georgia,serif;margin:4px 0;color:#172033}",
+ ".paper-story p,.paper-columns p{font:13px/1.5 Arial,sans-serif;color:#3b4655;margin:4px 0}",
+ ".paper-lead h4{font-size:23px}",
+ ".paper-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}",
+ ".paper-issue{background:#fffdf6;padding:13px;border:1px solid #d8d1c2;border-radius:8px;margin:12px 0}",
+ ".paper-issue h3{font:bold 19px Georgia,serif;margin:5px 0 10px;color:#172033}",
+ ".paper-kicker{font:800 10px Arial,sans-serif;letter-spacing:1.4px;color:#9b6b16}",
+ ".paper-columns{columns:2;column-gap:20px}",
+ ".paper-brief{font:13px/1.5 Arial,sans-serif;color:#354052;padding:7px 0;border-bottom:1px solid #d5d0c4}",
+ ".paper-muted{font:13px/1.5 Arial,sans-serif;color:#64748b}",
+ "@media(max-width:520px){.paper-shell{padding:9px}.paper-grid{grid-template-columns:1fr}.paper-columns{columns:1}}
  ".w-plan{display:grid;grid-template-columns:84px 1fr;gap:8px;align-items:center;margin:7px 0}",
  ".w-plan select{width:100%;padding:9px;background:var(--surface3);border:1px solid var(--border)}",
  "#fm5-week,#fm5-obj,#fm5-eco,#fm5-stats{margin-bottom:12px;margin-top:12px}",
@@ -370,12 +390,6 @@ function renderWeek(d){
       '<div class="w-row"><button class="btn btn-primary" data-w="day">Avanzar un día</button><button class="btn btn-ghost" data-w="match">Ir al partido</button></div>';
   }else h+='<div class="w-item"><b>¡Día de partido!</b> Pulsa «Jugar partido» o «Simular».</div>';
   if(d.log.length)h+='<div class="w-item"><small>'+esc(String(d.log[d.log.length-1]))+'</small></div>';
-  var pend=d.dec.map(function(x,n){
-    var ev=DEC[x.i];if(x.done||!ev)return "";
-    return '<div class="w-item"><b>'+ev[0]+'</b><small>'+ev[1]+'</small>'+ev.slice(2).map(function(o,k){
-      return '<button class="btn btn-ghost" data-dec="'+n+'" data-op="'+k+'">'+o[0]+(effectText(o[1])?'<small>'+effectText(o[1])+'</small>':'')+'</button>'}).join("")+'</div>';
-  }).join("");
-  if(pend)h+='<div class="card-title" style="margin-top:12px">Decisiones de la semana</div>'+pend;
   el.innerHTML=h;
 
   card("fm5-obj",pane).innerHTML='<div class="card-title">Objetivos anuales de la directiva</div>'+objList().map(function(x){
@@ -409,22 +423,34 @@ function renderTicker(){
 }
 function openPaper(){
   var d=ensure();
+  var latest=(d.news||[]).filter(function(n){return !n.year||num(n.year)===state.year});
+  var lead=latest[0];
   var reports=(d.weekly||[]).map(function(w){
-    var headlines=(w.news||[]).map(function(n){return '<div class="w-item"><small>'+esc(String(n.tag))+'</small><b>'+esc(String(n.title))+'</b><small>'+esc(String(n.body))+'</small></div>'}).join("");
-    return '<section class="card" style="margin:10px 0"><div class="card-title">Resumen semanal · J'+w.round+' · '+w.year+'</div>'+
-      (w.log||[]).map(function(l){return '<div class="w-item">'+esc(String(l))+'</div>'}).join("")+
-      (headlines?'<div class="card-title" style="margin-top:8px">Noticias importantes</div>'+headlines:'<p class="card-sub">Sin titulares destacados esta semana.</p>')+'</section>';
+    var heads=(w.news||[]).slice(0,4).map(function(n){
+      return '<article class="paper-story"><span class="paper-tag">'+esc(String(n.tag||"CLUB"))+'</span><h4>'+esc(String(n.title||"Noticia"))+'</h4><p>'+esc(String(n.body||""))+'</p></article>';
+    }).join("");
+    return '<section class="paper-issue"><div class="paper-kicker">BANQUILLO · EDICIÓN SEMANAL</div><h3>Jornada '+w.round+' · Temporada '+w.year+'/'+String((w.year||state.year)+1).slice(-2)+'</h3>'+
+      '<div class="paper-columns">'+(w.log||[]).map(function(l){return '<p>• '+esc(String(l))+'</p>'}).join("")+'</div>'+
+      (heads?'<div class="paper-grid">'+heads+'</div>':'<p class="paper-muted">Semana sin titulares destacados.</p>')+'</section>';
   }).join("");
-  var current=(d.news||[]).filter(function(n){return num(n.round)===num(state.round)}).map(function(n){
-    return '<div class="w-item"><small>'+esc(String(n.tag))+' · Jornada '+(num(n.round)||1)+'</small><b>'+esc(String(n.title))+'</b><small>'+esc(String(n.body))+'</small></div>';
+  var headlines=latest.slice(0,8).map(function(n,i){
+    return '<article class="paper-story '+(i===0?'paper-lead':'')+'"><span class="paper-tag">'+esc(String(n.tag||"CLUB"))+'</span><h4>'+esc(String(n.title||"Noticia"))+'</h4><p>'+esc(String(n.body||""))+'</p></article>';
   }).join("");
-  openModal('<h2 id="modal-title" style="font-family:Georgia,serif">El Banquillo Diario</h2>'+
-    '<p class="card-sub">Noticias destacadas y resúmenes de cada semana del club.</p>'+
-    (reports||'<p class="empty">El primer resumen semanal aparecerá al completar la próxima jornada.</p>')+
-    '<section class="card" style="margin:10px 0"><div class="card-title">Noticias de esta semana</div>'+
-    (current||'<p class="card-sub">Todavía no hay noticias nuevas esta semana.</p>')+'</section>'+
-    '<button class="btn btn-ghost" onclick="closeModal()">Cerrar</button>');
+  var clubNews=(state.news||[]).slice(0,5).map(function(n){
+    var title=typeof n==="string"?n:(n.text||n.title||"Novedades del club");
+    return '<div class="paper-brief">📰 '+esc(String(title))+'</div>';
+  }).join("");
+  var hero=lead?'<div class="paper-cover"><div class="paper-masthead">EL BANQUILLO</div><div class="paper-edition">DIARIO DEPORTIVO · '+esc(state.userTeam)+' · '+esc(seasonLabel())+'</div><div class="paper-cover-tag">'+esc(String(lead.tag||"ÚLTIMA HORA"))+'</div><h3>'+esc(String(lead.title||"La actualidad del club"))+'</h3><p>'+esc(String(lead.body||"Toda la actualidad del equipo."))+'</p></div>'
+    :'<div class="paper-cover"><div class="paper-masthead">EL BANQUILLO</div><div class="paper-edition">DIARIO DEPORTIVO · '+esc(state.userTeam)+' · '+esc(seasonLabel())+'</div><h3>Una nueva semana en el club</h3><p>Los titulares, resultados y movimientos del equipo aparecerán aquí.</p></div>';
+  openModal('<div class="paper-shell">'+hero+
+    '<div class="paper-section-title">Últimas noticias</div>'+(headlines||'<p class="paper-muted">Todavía no hay noticias destacadas esta semana.</p>')+
+    (clubNews?'<div class="paper-section-title">En el entorno del club</div>'+clubNews:'')+
+    '<div class="paper-section-title">Archivo de ediciones semanales</div>'+(reports||'<p class="paper-muted">La primera edición semanal se publicará al completar la próxima jornada.</p>')+
+    '<button class="btn btn-ghost" onclick="closeModal()">Cerrar diario</button></div>');
+  $("modal-box").classList.add("paper-modal");
+  $("modal-box").style.maxWidth="760px";
 }
+
 function renderStats(){
   var el=card("fm5-stats",document.getElementById("pane-torneos"));
   var top=function(k,n){
