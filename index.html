@@ -56,6 +56,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
   padding:6px 11px;border-radius:9px;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
 .money-tag.neg{background:rgba(248,113,113,.14);color:var(--red);border-color:rgba(248,113,113,.4)}
 .save-tag{font-size:11px;color:var(--faint);white-space:nowrap}
+.topbar-action{white-space:nowrap;padding:7px 10px!important;min-height:34px!important}
+@media(max-width:560px){.topbar-action{padding:6px 7px!important;font-size:11px!important}.topbar-action span{display:none}}
 @media(max-width:560px){.save-tag{display:none}.topbar-team{font-size:13.5px}}
 
 .container{max-width:1120px;margin:0 auto;padding:16px 14px 8px}
@@ -874,6 +876,8 @@ details.fold>summary::-webkit-details-marker{display:none}
   <div class="topbar-right">
     <span class="conf-tag" id="ui-conf-tag" title="Confianza de la directiva"></span>
     <span class="save-tag" id="ui-saved" title="La partida se guarda automáticamente en este dispositivo"></span>
+    <button class="btn btn-blue btn-sm topbar-action" onclick="FM_Pro.save()" title="Guardar partida">💾 <span>Guardar</span></button>
+    <button class="btn btn-ghost btn-sm topbar-action" onclick="FM_Pro.load()" title="Cargar partida">📂 <span>Cargar</span></button>
     <button class="bell-btn" id="btn-notifications" onclick="openNotifications()" aria-label="Notificaciones" title="Notificaciones">🔔<span class="bell-badge" id="bell-badge"></span></button>
     <span class="money-tag" id="ui-budget">36,0 M€</span>
   </div>
@@ -2498,10 +2502,6 @@ function openNotifications(){
   openModal(`<div class="notif-head"><h2 id="modal-title">🔔 Notificaciones${unread?" ("+unread+" sin leer)":""}</h2>
     <button class="notif-close" onclick="closeModal()" aria-label="Cerrar notificaciones">✕</button></div>
     <p>Los avisos importantes también aparecen como mensaje emergente. Toca una notificación para ir a su sección (Mercado, Plantilla, Club…).</p>
-    <div class="btn-row" style="margin:12px 0">
-      <button class="btn btn-primary" onclick="FM_Pro.save()">💾 Guardar partida ahora</button>
-      <button class="btn btn-blue" onclick="FM_Pro.load()">📂 Cargar partida guardada</button>
-    </div>
     <div class="notif-list">${rows}</div>
     ${list.length?`<div class="btn-row">
       <button class="btn btn-blue" onclick="markAllNotificationsRead(true)" ${unread?"":"disabled"}>Marcar todas como leídas</button>
