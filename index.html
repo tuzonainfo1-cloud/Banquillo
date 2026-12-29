@@ -894,6 +894,45 @@ details.fold>summary::-webkit-details-marker{display:none}
   .topbar-sub{font-size:10.5px}
   .squad-head .field,.market-filters .field{font-size:10px;gap:4px}
 }
+
+/* Ajustes de interfaz móvil: plantilla, táctica y mercado */
+@media(max-width:700px){
+  .squad-grid{display:flex;flex-direction:column;gap:10px}
+  #plantilla-campo,#plantilla-lista{width:100%;min-width:0}
+  #plantilla-campo #tactics-card{display:block!important;width:100%;margin:10px 0 12px;padding:13px}
+  #plantilla-campo #tactics-card .controls-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  #plantilla-campo #tactics-card .field{min-width:0;width:100%;font-size:11px}
+  #plantilla-campo #tactics-card .field:first-child{grid-column:1/-1}
+  #plantilla-campo #tactics-card select{width:100%;min-width:0;min-height:46px;padding:9px 10px}
+  #plantilla-campo .pitch{height:clamp(330px,105vw,410px);max-width:100%}
+  #plantilla-campo .pin{min-width:42px;min-height:44px}
+  #plantilla-campo .pin-circle{width:34px;height:34px;font-size:11px}
+  .market-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .market-grid>.card{min-width:0;margin-bottom:8px}
+  .market-filters,.squad-head,.controls-row{display:flex;flex-wrap:wrap;gap:8px}
+  .market-filters .field,.squad-head .field,.controls-row .field{flex:1 1 135px;min-width:0}
+  .market-filters select,.squad-head select,.controls-row select{width:100%;max-width:100%}
+  .player-row{gap:8px;padding:10px 2px}
+  .p-main{min-width:0}
+  .p-name{overflow-wrap:anywhere}
+  .p-actions{flex-direction:row;flex-wrap:wrap}
+  .p-actions .btn-sm{min-width:0;flex:1 1 auto}
+  .table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .table-wrap table{min-width:430px}
+  .card{min-width:0}
+  .btn-row{gap:7px}
+  .btn-row .btn{min-width:0}
+}
+@media(max-width:380px){
+  .topbar-left .crest-svg{width:30px;height:30px}
+  .topbar-team{font-size:12.5px}
+  .money-tag{font-size:11px;padding:6px}
+  #plantilla-campo #tactics-card .controls-row{grid-template-columns:1fr}
+  #plantilla-campo #tactics-card .field:first-child{grid-column:auto}
+  .player-row{flex-wrap:wrap}
+  .p-actions{width:100%}
+}
+
 </style>
 </head>
 <body>
@@ -1662,6 +1701,15 @@ function genAcademy(league,trainingLvl){
   });
   return out;
 }
+/* Precio de mercado: valoración, edad, potencial y demanda aleatoria. Los céntimos evitan listas con precios clonados. */
+function marketAskingPrice(pl,star){
+  const ageFactor=pl.age<=20?1.22:pl.age<=23?1.13:pl.age<=27?1.04:pl.age<=30?0.94:pl.age<=33?0.80:0.66;
+  const ratingFactor=1+Math.max(0,pl.ovr-70)*0.025+Math.max(0,pl.ovr-82)*0.035;
+  const potentialFactor=1+Math.max(0,(pl.pot||pl.ovr)-pl.ovr)*0.018;
+  const demand=rand(star?0.72:0.62,star?1.48:1.55);
+  const divisionFactor=[1,0.82,0.68][(state.division||1)-1];
+  return Math.max(0.03,Math.round(pl.val*ageFactor*ratingFactor*potentialFactor*demand*divisionFactor*100)/100);
+}
 function genMarket(){
   const div=state.division||1;
   const inSquad=new Set(state.squad.map(p=>p.name));
@@ -1675,7 +1723,7 @@ function genMarket(){
       if(o>=86&&elite>=3)continue; /* pocas estrellas inasequibles; el resto, fichable */
       if(o>=86)elite++;
       const pl=makePlayer(n,p,o,a);
-      items.push({...pl,ask:Math.round(pl.val*rand(0.78,1.38)*(1+Math.max(0,pl.ovr-78)*0.012)*10)/10,club:"Club vendedor",offers:0});
+      items.push({...pl,ask:marketAskingPrice(pl,true),club:"Club vendedor",offers:0});
     }
   }
   const leagues=Object.keys(LEAGUES);
@@ -1691,7 +1739,7 @@ function genMarket(){
     /* Club de origen: tu división o, a veces, la de arriba (descartes fichables) */
     const clubDiv=div===1?1:(Math.random()<0.7?div:div-1);
     const club=pick(dataTeams(lg,clubDiv))[0];
-    items.push({...pl,ask:Math.max(0.1,Math.round(pl.val*rand(0.68,1.42)*(1+Math.max(0,pl.ovr-72)*0.018)*(pl.age<=21?1.12:pl.age>=30?0.86:1)*10)/10),club:club===state.userTeam?"Agente libre":club,offers:0});
+    items.push({...pl,ask:marketAskingPrice(pl,false)),club:club===state.userTeam?"Agente libre":club,offers:0});
   }
   return items;
 }
