@@ -1757,7 +1757,7 @@ function sanitizeImported(s){
       listed:!!p.listed,loanListed:!!p.loanListed,
       loanFrom:typeof p.loanFrom==="string"&&p.loanFrom?p.loanFrom.slice(0,60):null,
       loanWageShare:int(p.loanWageShare,0,0,100),loanCooldown:int(p.loanCooldown,0,0,39),
-      nacionalidad:str(p.nacionalidad,"España",40),canterano:!!p.canterano};
+      nacionalidad:str(p.nacionalidad,nationalityForLeague(s.league),40),canterano:!!p.canterano};
   };
   const idMap=new Map();
   const rawSquad=Array.isArray(s.squad)?s.squad:[];
