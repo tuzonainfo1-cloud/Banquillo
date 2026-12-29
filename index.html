@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#070b12">
-<meta name="description" content="Football Manager: dirige tu club en 1ª, 2ª o 3ª división, ficha, asciende y gana títulos.">
-<meta name="application-name" content="Football Manager">
+<meta name="description" content="Banquillo: dirige tu club en 1ª, 2ª o 3ª división, ficha, asciende y gana títulos.">
+<meta name="application-name" content="Banquillo">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Football Manager">
+<meta name="apple-mobile-web-app-title" content="Banquillo">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Crect%20width='512'%20height='512'%20rx='96'%20fill='%230a3d24'/%3E%3Crect%20x='56'%20y='86'%20width='400'%20height='340'%20rx='18'%20fill='none'%20stroke='%23ffffff'%20stroke-opacity='.55'%20stroke-width='14'/%3E%3Cpath%20d='M256%2086v340'%20stroke='%23ffffff'%20stroke-opacity='.55'%20stroke-width='14'/%3E%3Ccircle%20cx='256'%20cy='256'%20r='104'%20fill='%23ffffff'/%3E%3Cpolygon%20points='256,196%20313,237%20291,304%20221,304%20199,237'%20fill='%23111827'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Crect%20width='512'%20height='512'%20rx='96'%20fill='%230a3d24'/%3E%3Crect%20x='56'%20y='86'%20width='400'%20height='340'%20rx='18'%20fill='none'%20stroke='%23ffffff'%20stroke-opacity='.55'%20stroke-width='14'/%3E%3Cpath%20d='M256%2086v340'%20stroke='%23ffffff'%20stroke-opacity='.55'%20stroke-width='14'/%3E%3Ccircle%20cx='256'%20cy='256'%20r='104'%20fill='%23ffffff'/%3E%3Cpolygon%20points='256,196%20313,237%20291,304%20221,304%20199,237'%20fill='%23111827'/%3E%3C/svg%3E">
-<title>Football Manager</title>
+<title>Banquillo</title>
 <style>
 :root{
   --bg:#070b12; --surface:#101826; --surface2:#16203280; --surface3:#1a2740;
@@ -586,7 +586,7 @@ tr.me.zone-ucl td:first-child,tr.me.zone-up td:first-child{box-shadow:inset 3.5p
 .install-help.show{display:block}
 .install-help ol{margin:6px 0 6px 19px}
 .install-help .other-devices{color:var(--muted);font-size:12.5px;margin-top:8px}
-#club-subnav{grid-template-columns:repeat(5,1fr)}
+#club-subnav{grid-template-columns:repeat(6,1fr)}
 @media(max-width:560px){#club-subnav{gap:5px}#club-subnav .subnav-btn{font-size:10.5px;padding:9px 1px}
   .conf-tag{display:none}.bell-btn{width:38px;height:38px}.bell-badge{top:-5px;right:-5px}}
 
@@ -1005,7 +1005,7 @@ details.fold>summary::-webkit-details-marker{display:none}
         <details class="card fold" id="download-card-home">
           <summary class="fold-head"><span class="fold-title">Descargar / instalar el juego</span><span class="fold-hint">HTML · app</span></summary>
           <div class="fold-body">
-          <p class="card-sub" style="margin-bottom:11px">Llévate Football Manager a tu PC o móvil y juega sin internet. La partida se guarda en cada dispositivo/navegador; puedes pasarla con <strong>Exportar/Importar partida</strong> en Club → Instalaciones.</p>
+          <p class="card-sub" style="margin-bottom:11px">Llévate Banquillo a tu PC o móvil y juega sin internet. La partida se guarda en cada dispositivo/navegador; puedes pasarla con <strong>Exportar/Importar partida</strong> en Club → Instalaciones.</p>
           <button class="btn btn-blue" onclick="downloadGame()">⬇ Descargar para PC y móvil (HTML)</button>
           <button class="btn btn-ghost" style="margin-bottom:0" onclick="installApp()">📱 Instalar como app</button>
           <div class="install-help" aria-live="polite"></div>
@@ -1193,6 +1193,7 @@ details.fold>summary::-webkit-details-marker{display:none}
   <section id="pane-club" class="pane" aria-label="Club">
     <div class="card club-identity" id="club-identity"></div>
     <div class="subnav" id="club-subnav" role="group" aria-label="Secciones del club"></div>
+    <div id="club-manager" style="display:none"></div>
     <div id="club-aficion"></div>
     <div id="club-oficina" style="display:none"></div>
     <div id="club-patrocinios" style="display:none"></div>
@@ -1254,7 +1255,7 @@ details.fold>summary::-webkit-details-marker{display:none}
         </div>
         <div class="card">
           <div class="card-title">Descargar / instalar el juego</div>
-          <p class="card-sub" style="margin-bottom:11px">Descarga el juego completo en un solo archivo, <strong>football-manager.html</strong>, y ábrelo en Chrome, Edge o Safari en PC y móvil: funciona sin internet y con todas las funciones.</p>
+          <p class="card-sub" style="margin-bottom:11px">Descarga el juego completo en un solo archivo, <strong>banquillo.html</strong>, y ábrelo en Chrome, Edge o Safari en PC y móvil: funciona sin internet y con todas las funciones.</p>
           <button class="btn btn-blue" onclick="downloadGame()">⬇ Descargar para PC y móvil (HTML)</button>
           <button class="btn btn-ghost" onclick="installApp()">📱 Instalar como app</button>
           <div class="install-help" aria-live="polite"></div>
@@ -1298,7 +1299,7 @@ details.fold>summary::-webkit-details-marker{display:none}
 <script>
 "use strict";
 /* ================================================================
-   Football Manager — versión mejorada
+   Banquillo — versión mejorada
    Calendario real 38 jornadas · partido en directo minuto a minuto
    mercado con negociación · cantera · copa/europa por rondas
    finanzas · directiva · guardado automático
@@ -1314,7 +1315,7 @@ function safeColor(c,fallback){return /^#[0-9a-fA-F]{3,8}$/.test(c||"")?c:fallba
 function fmtM(v){const s=Math.abs(v).toFixed(1).replace(".",",");return (v<0?"−":"")+s+" M€"}
 function fmtM2(v){return (v<0?"−":"")+Math.abs(v).toFixed(2).replace(".",",")+" M€"}
 function fmtSigned(v){return (v>=0?"+":"−")+Math.abs(v).toFixed(2).replace(".",",")+" M€"}
-const SAVE_KEY="football-manager-mejorado-v1";
+const SAVE_KEY="banquillo-mejorado-v1";
 /* ---------- Datos: ligas y equipos [nombre, corto, fuerza, color1, color2, aforo miles] ---------- */
 const LEAGUES={
 "Liga Española":{flag:"España",tv:0.7,promoted:[["Levante UD","LEV",73,"#1e3a8a","#7f1d1d",26],["Real Oviedo","OVI",72,"#1d4ed8","#0b1220",30],["Racing Santander","RAC",72,"#15803d","#0b1220",22],["Cádiz CF","CAD",71,"#eab308","#1e3a8a",20],["Granada CF","GRA",71,"#b91c1c","#f8fafc",19],["UD Almería","ALM",70,"#dc2626","#f8fafc",15]],
@@ -1615,6 +1616,7 @@ function newGame(league,teamName,division){
     seasonDone:false,summary:null,seasonSim:null
   };
   state.browserNotifs=prevBrowserNotifs;
+  state.manager={reputation:50,seasonsManaged:0,club:team.name,lastEvaluatedYear:0,offers:[],history:[]};
   state.squad=genSquad(team,league);
   state.academy=genAcademy(league,state.facilities.training);
   state.market=genMarket();
@@ -2402,6 +2404,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!ui.firstRun)closeM
    Notificaciones (centro interno + navegador), descarga e instalación
    ================================================================ */
 const NOTIF_TYPES={
+  manager:{icon:"🧑‍💼",tab:"club",section:"manager"},
   offer:{icon:"💼",tab:"mercado",section:"ofertas"},
   transfer:{icon:"🤝",tab:"mercado",section:"disponibles"},
   loan:{icon:"🔁",tab:"mercado",section:"ofertas"},
@@ -2432,16 +2435,16 @@ function updateBell(){
 function sendBrowserNotification(title,text){
   if(!state||!state.browserNotifs)return;
   if(!("Notification" in window)||Notification.permission!=="granted")return;
-  const opts={body:text,icon:APP_ICON,tag:"football-manager-"+title};
+  const opts={body:text,icon:APP_ICON,tag:"banquillo-"+title};
   try{
-    const n=new Notification("Football Manager · "+title,opts);
+    const n=new Notification("Banquillo · "+title,opts);
     n.onclick=()=>{try{window.focus()}catch(e){} n.close()};
   }catch(e){
     /* En algunos móviles hay que lanzarlas desde el service worker */
     try{
       if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)
         navigator.serviceWorker.getRegistration().then(reg=>{
-          if(reg&&reg.showNotification)reg.showNotification("Football Manager · "+title,opts);
+          if(reg&&reg.showNotification)reg.showNotification("Banquillo · "+title,opts);
         }).catch(()=>{});
     }catch(e2){}
   }
@@ -2632,7 +2635,7 @@ const APP_ICON="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(APP_ICON_S
 let deferredInstallEvent=null;
 function setupInstall(){
   try{
-    const manifest={name:"Football Manager",short_name:"Football Manager",
+    const manifest={name:"Banquillo",short_name:"Banquillo",
       description:"Dirige tu club en 1ª, 2ª o 3ª división: ficha, asciende y gana títulos.",
       lang:"es",start_url:"./",scope:"./",display:"standalone",orientation:"portrait",
       background_color:"#070b12",theme_color:"#070b12",
@@ -2648,8 +2651,8 @@ function setupInstall(){
   });
   window.addEventListener("appinstalled",()=>{
     deferredInstallEvent=null;
-    toast("📱 Football Manager instalado como app. ¡A jugar!");
-    notify("system","App instalada","Football Manager ya está en tu pantalla de inicio o escritorio.",{toast:false,browser:false});
+    toast("📱 Banquillo instalado como app. ¡A jugar!");
+    notify("system","App instalada","Banquillo ya está en tu pantalla de inicio o escritorio.",{toast:false,browser:false});
     save();
   });
 }
@@ -2675,10 +2678,10 @@ function downloadGame(){
     const blob=new Blob([html],{type:"text/html;charset=utf-8"});
     const a=document.createElement("a");
     a.href=URL.createObjectURL(blob);
-    a.download="football-manager.html";
+    a.download="banquillo.html";
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    toast("⬇ Descargando football-manager.html: ábrelo en Chrome, Edge o Safari y a jugar sin internet.");
+    toast("⬇ Descargando banquillo.html: ábrelo en Chrome, Edge o Safari y a jugar sin internet.");
   }catch(e){
     toast("No se pudo generar la descarga en este navegador. Prueba desde Chrome o Edge.");
   }
@@ -2689,13 +2692,13 @@ function installInstructionsHTML(){
   const isAndroid=/Android/i.test(ua);
   let main,others;
   if(isIOS){
-    main="<strong>En iPhone/iPad (Safari):</strong><ol><li>Pulsa <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba).</li><li>Elige <strong>Añadir a pantalla de inicio</strong>.</li><li>Pulsa <strong>Añadir</strong>: Football Manager quedará como una app más.</li></ol>";
+    main="<strong>En iPhone/iPad (Safari):</strong><ol><li>Pulsa <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba).</li><li>Elige <strong>Añadir a pantalla de inicio</strong>.</li><li>Pulsa <strong>Añadir</strong>: Banquillo quedará como una app más.</li></ol>";
     others="En Android/Chrome: menú ⋮ → Instalar app / Añadir a pantalla de inicio. En PC/Chrome: icono de instalar en la barra de direcciones o menú → Guardar y compartir → Instalar.";
   }else if(isAndroid){
-    main="<strong>En Android (Chrome):</strong><ol><li>Pulsa el menú <strong>⋮</strong> de Chrome.</li><li>Elige <strong>Instalar app</strong> o <strong>Añadir a pantalla de inicio</strong>.</li><li>Confirma y Football Manager quedará como una app más.</li></ol>";
+    main="<strong>En Android (Chrome):</strong><ol><li>Pulsa el menú <strong>⋮</strong> de Chrome.</li><li>Elige <strong>Instalar app</strong> o <strong>Añadir a pantalla de inicio</strong>.</li><li>Confirma y Banquillo quedará como una app más.</li></ol>";
     others="En iPhone/Safari: Compartir → Añadir a pantalla de inicio. En PC/Chrome: icono de instalar en la barra de direcciones o menú → Guardar y compartir → Instalar.";
   }else{
-    main="<strong>En PC (Chrome/Edge):</strong><ol><li>Busca el <strong>icono de instalar</strong> en la barra de direcciones y púlsalo.</li><li>Si no aparece, abre el menú <strong>⋮</strong> → <strong>Guardar y compartir</strong> → <strong>Instalar Football Manager</strong> (en Edge: Aplicaciones → Instalar este sitio como aplicación).</li><li>Confirma y se abrirá en su propia ventana, como una app.</li></ol>";
+    main="<strong>En PC (Chrome/Edge):</strong><ol><li>Busca el <strong>icono de instalar</strong> en la barra de direcciones y púlsalo.</li><li>Si no aparece, abre el menú <strong>⋮</strong> → <strong>Guardar y compartir</strong> → <strong>Instalar Banquillo</strong> (en Edge: Aplicaciones → Instalar este sitio como aplicación).</li><li>Confirma y se abrirá en su propia ventana, como una app.</li></ol>";
     others="En Android/Chrome: menú ⋮ → Instalar app / Añadir a pantalla de inicio. En iPhone/Safari: Compartir → Añadir a pantalla de inicio.";
   }
   return main+'<p class="other-devices">'+others+" Si tu navegador no ofrece instalar, descarga el archivo HTML de arriba: funciona igual, sin internet.</p>";
@@ -2707,7 +2710,7 @@ async function installApp(){
       const choice=await deferredInstallEvent.userChoice;
       deferredInstallEvent=null;
       if(choice&&choice.outcome==="accepted"){
-        toast("📱 Instalando Football Manager como app…");
+        toast("📱 Instalando Banquillo como app…");
         return;
       }
     }catch(e){deferredInstallEvent=null}
@@ -2719,7 +2722,7 @@ async function installApp(){
   const visible=[...document.querySelectorAll(".install-help.show")]
     .find(el=>el.offsetParent!==null);
   if(visible)visible.scrollIntoView({behavior:"smooth",block:"nearest"});
-  toast("📱 Sigue los pasos para añadir Football Manager a tu pantalla de inicio o escritorio.");
+  toast("📱 Sigue los pasos para añadir Banquillo a tu pantalla de inicio o escritorio.");
 }
 
 /* ---------- Navegación ---------- */
@@ -3365,8 +3368,103 @@ function fmtFans(n){
   if(n>=1000)return Math.round(n/1000).toLocaleString("es-ES")+" mil";
   return String(Math.round(n));
 }
+function ensureManagerCareer(){
+  if(!state.manager||typeof state.manager!=="object")state.manager={reputation:50,seasonsManaged:0,club:state.userTeam,lastEvaluatedYear:0,offers:[],history:[]};
+  const m=state.manager;
+  m.reputation=clamp(Number(m.reputation??50),0,100);
+  m.seasonsManaged=Math.max(0,Number(m.seasonsManaged)||0);
+  if(!Array.isArray(m.offers))m.offers=[];
+  if(!Array.isArray(m.history))m.history=[];
+  if(!m.club)m.club=state.userTeam;
+  return m;
+}
+function prepareManagerSeason(summary){
+  const m=ensureManagerCareer();
+  if(m.lastEvaluatedYear===state.year)return m;
+  let delta=summary.objectiveMet?4:-5;
+  if(summary.pos<=2)delta+=3;
+  if(summary.pos>=18)delta-=3;
+  if(summary.sim.newDivision<summary.sim.userDiv)delta+=8;
+  if(summary.sim.newDivision>summary.sim.userDiv)delta-=8;
+  if(state.cup&&state.cup.champion)delta+=2;
+  if(state.euro&&state.euro.champion)delta+=2;
+  m.reputation=clamp(m.reputation+delta,0,100);
+  m.seasonsManaged++;
+  m.club=state.userTeam;
+  m.history.unshift({year:state.year,club:state.userTeam,division:state.division,position:summary.pos,objectiveMet:summary.objectiveMet,reputation:m.reputation});
+  m.history=m.history.slice(0,12);
+  m.lastEvaluatedYear=state.year;
+  const count=m.reputation>=75?3:m.reputation>=55?2:m.reputation>=35?1:0;
+  const strength=xiInfo().avg;
+  const candidates=[];
+  [1,2,3].forEach(div=>(state.divisions[div]||[]).forEach(t=>{
+    if(t.name===state.userTeam||div>state.division)return;
+    const gap=Math.abs((t.str||60)-strength);
+    if(gap<=10+m.reputation*.16)candidates.push({club:t.name,league:state.league,division:div,strength:t.str,gap});
+  }));
+  candidates.sort((a,b)=>a.gap-b.gap||a.division-b.division);
+  const pool=candidates.slice(0,Math.min(candidates.length,Math.max(count,4)));
+  for(let i=pool.length-1;i>0;i--){const j=ri(0,i);[pool[i],pool[j]]=[pool[j],pool[i]]}
+  m.offers=pool.slice(0,count).map((o,i)=>({...o,id:state.year+"-"+i,contract:2+(m.reputation>=70?1:0),reason:summary.objectiveMet?"Tu temporada y tu reputación han despertado interés.":"El club busca un entrenador con experiencia en la categoría."}));
+  m.offers.forEach(o=>notify("manager","Interés de "+o.club,"El club quiere contratarte para dirigir su primer equipo. Consulta Club → Manager.",{toast:false,browser:false,key:"manager-"+state.year+"-"+o.club,tab:"club",section:"manager"}));
+  save();
+  return m;
+}
+function acceptManagerOffer(index){
+  const m=ensureManagerCareer(),offer=m.offers[index];
+  if(!offer)return;
+  const oldClub=state.userTeam,oldYear=state.year,career=JSON.parse(JSON.stringify(m));
+  career.history.unshift({year:oldYear,club:oldClub,detail:"Dejó el club para aceptar la oferta de "+offer.club+"."});
+  newGame(offer.league,offer.club,offer.division);
+  state.year=oldYear+1;
+  state.manager=career;
+  state.manager.club=offer.club;
+  state.manager.offers=[];
+  state.manager.lastEvaluatedYear=oldYear;
+  addNews("Nuevo entrenador: "+offer.club+" anuncia un nuevo proyecto deportivo.");
+  notify("manager","Nuevo desafío en "+offer.club,"Has aceptado un contrato de "+offer.contract+" temporadas. Empieza una nueva etapa.",{toast:false,browser:false,tab:"club",section:"manager"});
+  save();renderAll();goTab("club");setClubSection("manager");
+  toast("Has aceptado el proyecto de "+offer.club+". ¡Nueva etapa!");
+}
+function rejectManagerOffer(index){
+  const m=ensureManagerCareer(),offer=m.offers[index];
+  if(!offer)return;
+  m.offers.splice(index,1);
+  save();renderClub();
+  toast("Has rechazado la oferta de "+offer.club+".");
+}
+function renderManager(){
+  const m=ensureManagerCareer();
+  const bar=Math.round(m.reputation);
+  const offers=m.offers.length?m.offers.map((o,i)=>`
+    <div class="card" style="margin:10px 0;border-color:rgba(250,204,21,.35)">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+        <div><div class="card-title" style="margin:0">${esc(o.club)}</div><div class="card-sub">${esc(divisionLabel(o.division,o.league))} · Contrato de ${o.contract} temporadas</div></div>
+        <span class="badge badge-gold">Oferta</span>
+      </div>
+      <p class="card-sub">${esc(o.reason)} El club tiene fuerza ${o.strength}.</p>
+      <div class="btn-row"><button class="btn btn-primary" onclick="acceptManagerOffer(${i})">Aceptar proyecto</button><button class="btn btn-ghost" onclick="rejectManagerOffer(${i})">Rechazar</button></div>
+    </div>`).join(""):'<p class="empty">No tienes ofertas pendientes. Tu reputación y los resultados de la temporada determinarán qué clubes se interesan por ti al terminar la liga.</p>';
+  const history=m.history.slice(0,5).map(h=>'<div class="w-item"><b>'+esc(h.club||"Carrera")+'</b><small>'+(h.year||"")+" · "+(h.detail?esc(h.detail):"Puesto "+(h.position||"—")+" · "+(h.objectiveMet?"Objetivo cumplido":"Objetivo no cumplido"))+'</small></div>').join("");
+  $("club-manager").innerHTML=`
+    <div class="cards-grid">
+      <div class="card">
+        <div class="card-title">Perfil del entrenador</div>
+        <div class="stat-tiles">
+          <div class="stat-tile"><b>${bar}/100</b><span>Reputación</span></div>
+          <div class="stat-tile"><b>${m.seasonsManaged}</b><span>Temporadas</span></div>
+          <div class="stat-tile"><b>${esc(state.userTeam)}</b><span>Club actual</span></div>
+        </div>
+        <div class="bar" style="margin-top:10px"><i style="width:${bar}%"></i></div>
+        <p class="card-sub">La reputación crece con los objetivos cumplidos, los ascensos y los títulos. Las ofertas llegan al cerrar la liga.</p>
+      </div>
+      <div class="card"><div class="card-title">Mercado de entrenadores</div>${offers}</div>
+    </div>
+    <div class="card" style="margin-top:12px"><div class="card-title">Trayectoria profesional</div>${history||'<p class="empty">Tu trayectoria aparecerá aquí al completar la primera temporada.</p>'}</div>`;
+}
 function renderClub(){
   ensureSystems();
+  renderManager();
   const team=teamByName(state.userTeam);
   const info=xiInfo(),pos=userPosition(),row=tableData()[pos-1];
   const cl=state.club;
@@ -3381,11 +3479,11 @@ function renderClub(){
         · Afición <strong>${Math.round(cl.fansSat)}/100</strong>
         · ${cl.members.toLocaleString("es-ES")} socios · ${fmtFans(cl.followers)} seguidores</div>
     </div>`;
-  const secs=[["aficion","Afición"],["oficina","Oficina"],["patrocinios","Patrocinios"],["instalaciones","Instalaciones"],["ajustes","Ajustes"]];
+  const secs=[["manager","Manager"],["aficion","Afición"],["oficina","Oficina"],["patrocinios","Patrocinios"],["instalaciones","Instalaciones"],["ajustes","Ajustes"]];
   $("club-subnav").innerHTML=secs.map(([id,label])=>
     `<button class="subnav-btn ${ui.clubSection===id?"active":""}" onclick="setClubSection('${id}')"
       aria-pressed="${ui.clubSection===id}">${label}</button>`).join("");
-  ["aficion","oficina","patrocinios","instalaciones","ajustes"].forEach(id=>{
+  ["manager","aficion","oficina","patrocinios","instalaciones","ajustes"].forEach(id=>{
     $("club-"+id).style.display=ui.clubSection===id?"block":"none";
   });
 
@@ -4971,6 +5069,7 @@ function computeSummary(){
 function showSeasonSummary(){
   if(state.round<=38){toast("La temporada se cierra tras la jornada 38 (vas por la "+state.round+").");return}
   const s=computeSummary(),sim=s.sim;
+  prepareManagerSeason(s);
   save();
   const up=sim.newDivision<sim.userDiv,down=sim.newDivision>sim.userDiv;
   const moveLine=(label,names)=>"<li>"+label+": "+names.map(esc).join(", ")+"</li>";
@@ -5235,7 +5334,7 @@ function exportSave(){
   const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
-  a.download="football-manager-"+state.userTeam.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-j"+Math.min(state.round,38)+".json";
+  a.download="banquillo-"+state.userTeam.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-j"+Math.min(state.round,38)+".json";
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   toast("Partida exportada como archivo JSON.");
@@ -5255,7 +5354,7 @@ function importSave(input){
       notify("system","Partida importada",state.userTeam+" ("+divisionLabel()+"), jornada "+Math.min(state.round,38)+" de "+seasonLabel()+".",{toast:false,browser:false});
       save();renderAll();goTab("inicio");
       toast("Partida importada: "+state.userTeam+" ("+divisionLabel()+"), jornada "+Math.min(state.round,38)+".");
-    }catch(e){toast("Ese archivo no es una partida válida de Football Manager.")}
+    }catch(e){toast("Ese archivo no es una partida válida de Banquillo.")}
   };
   reader.readAsText(file);
 }
