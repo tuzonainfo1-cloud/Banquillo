@@ -1450,7 +1450,7 @@ function playerSalary(ovr,pos){
   return Math.max(0.004,Math.round(s*1000)/1000);
 }
 function nationalityFlag(country){
-  const flags={"España":"🇪🇸","Inglaterra":"🏴","Escocia":"🏴","Irlanda":"🇮🇪","Francia":"🇫🇷","Portugal":"🇵🇹","Italia":"🇮🇹","Alemania":"🇩🇪","Países Bajos":"🇳🇱","Argentina":"🇦🇷","Brasil":"🇧🇷","Uruguay":"🇺🇾","Marruecos":"🇲🇦","Senegal":"🇸🇳","Nigeria":"🇳🇬","Ghana":"🇬🇭","Austria":"🇦🇹","Suiza":"🇨🇭","Dinamarca":"🇩🇰","Japón":"🇯🇵","Turquía":"🇹🇷","Serbia":"🇷🇸","Croacia":"🇭🇷"};
+  const flags={"España":"🇪🇸","Inglaterra":"🇬🇧","Escocia":"🇬🇧","Irlanda":"🇮🇪","Francia":"🇫🇷","Portugal":"🇵🇹","Italia":"🇮🇹","Alemania":"🇩🇪","Países Bajos":"🇳🇱","Argentina":"🇦🇷","Brasil":"🇧🇷","Uruguay":"🇺🇾","Marruecos":"🇲🇦","Senegal":"🇸🇳","Nigeria":"🇳🇬","Ghana":"🇬🇭","Austria":"🇦🇹","Suiza":"🇨🇭","Dinamarca":"🇩🇰","Japón":"🇯🇵","Turquía":"🇹🇷","Serbia":"🇷🇸","Croacia":"🇭🇷"};
   return flags[country]||"🌍";
 }
 function nationalityForLeague(league){
@@ -2973,7 +2973,7 @@ function renderPlantilla(){
     btn.setAttribute("aria-label",p.name+", "+POS_LABEL[p.pos]+", valoración "+p.ovr+(p.pos!==slots[i]?", fuera de posición":""));
     btn.onclick=()=>selectPlayer(p.id);
     btn.innerHTML=`<span class="pin-circle">${p.ovr}${p.inj>0?'<span class="pin-flag">LES</span>':p.susp>0?'<span class="pin-flag">SAN</span>':""}</span>
-      <span class="pin-label">${esc(shortName(p.name))}</span>
+      <span class="pin-label">${nationalityFlag(p.nacionalidad||"España")} ${esc(shortName(p.name))}</span>
       <span class="pin-cond ${condClass(p.cond)}"><i style="width:${p.cond}%"></i></span>`;
     board.appendChild(btn);
   });
@@ -3430,7 +3430,7 @@ function prepareManagerSeason(summary){
 function managerAction(kind){
   const m=ensureManagerCareer();
   if(kind==="talk"){
-    if(state.round<(m.lastTalkRound||0)+4){toast("La plantilla necesita tiempo antes de otra charla.");return}
+    if(m.lastTalkRound&&state.round<m.lastTalkRound+4){toast("La plantilla necesita tiempo antes de otra charla.");return}
     state.squad.forEach(p=>{p.moral=clamp(p.moral+3,0,100)});
     state.confidence=clamp(state.confidence+1,0,100);
     m.lastTalkRound=state.round;
@@ -3438,7 +3438,7 @@ function managerAction(kind){
     toast("La charla ha mejorado el ánimo del vestuario.");
   }else if(kind==="tactics"){
     if(state.budget<.12){toast("No hay presupuesto suficiente.");return}
-    if(state.round<(m.lastTacticsRound||0)+4){toast("La sesión táctica todavía está en periodo de descanso.");return}
+    if(m.lastTacticsRound&&state.round<m.lastTacticsRound+4){toast("La sesión táctica todavía está en periodo de descanso.");return}
     state.budget-=.12;
     state.squad.forEach(p=>{p.forma=clamp(p.forma+.12,0,10);p.cond=clamp(p.cond-1,0,100)});
     m.lastTacticsRound=state.round;
@@ -3497,8 +3497,8 @@ function renderManager(){
         <div class="card-title" style="margin-top:14px">Herramientas del entrenador</div>
         <p class="card-sub">Acciones limitadas: úsalas cuando el vestuario o el equipo lo necesiten.</p>
         <div class="action-grid">
-          <div class="action-card"><strong>🗣️ Charla motivacional</strong><p class="card-sub">Refuerza la moral de la plantilla y la confianza del grupo.</p><button class="btn btn-blue btn-sm" style="width:100%" onclick="managerAction('talk')" ${state.round<(m.lastTalkRound||0)+4?"disabled":""}>${state.round<(m.lastTalkRound||0)+4?"Disponible en J"+((m.lastTalkRound||0)+4):"Dar charla al equipo"}</button></div>
-          <div class="action-card"><strong>📋 Sesión táctica extra</strong><p class="card-sub">Repasa movimientos y automatismos. Cuesta 0,12 M€ y mejora la forma del equipo.</p><button class="btn btn-blue btn-sm" style="width:100%" onclick="managerAction('tactics')" ${state.budget<.12||state.round<(m.lastTacticsRound||0)+4?"disabled":""}>${state.round<(m.lastTacticsRound||0)+4?"Disponible en J"+((m.lastTacticsRound||0)+4):"Organizar sesión · 0,12 M€"}</button></div>
+          <div class="action-card"><strong>🗣️ Charla motivacional</strong><p class="card-sub">Refuerza la moral de la plantilla y la confianza del grupo.</p><button class="btn btn-blue btn-sm" style="width:100%" onclick="managerAction('talk')" ${(m.lastTalkRound&&state.round<m.lastTalkRound+4)?"disabled":""}>${(m.lastTalkRound&&state.round<m.lastTalkRound+4)?"Disponible en J"+(m.lastTalkRound+4):"Dar charla al equipo"}</button></div>
+          <div class="action-card"><strong>📋 Sesión táctica extra</strong><p class="card-sub">Repasa movimientos y automatismos. Cuesta 0,12 M€ y mejora la forma del equipo.</p><button class="btn btn-blue btn-sm" style="width:100%" onclick="managerAction('tactics')" ${state.budget<.12||(m.lastTacticsRound&&state.round<m.lastTacticsRound+4)?"disabled":""}>${(m.lastTacticsRound&&state.round<m.lastTacticsRound+4)?"Disponible en J"+(m.lastTacticsRound+4):"Organizar sesión · 0,12 M€"}</button></div>
         </div>
       </div>
       <div class="card"><div class="card-title">Mercado de entrenadores</div>${offers}</div>
