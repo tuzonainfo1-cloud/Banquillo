@@ -1587,6 +1587,7 @@ function makeFixtures(names){
 }
 function roundDate(round){
   const d=new Date(state.year,7,15+(round-1)*7);
+  d.setDate(d.getDate()+((6-d.getDay()+7)%7));
   return d.toLocaleDateString("es-ES",{day:"numeric",month:"short"});
 }
 function seasonLabel(){return state.year+"/"+String(state.year+1).slice(2)}
