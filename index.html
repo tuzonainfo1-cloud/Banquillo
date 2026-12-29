@@ -3422,6 +3422,14 @@ function renderTorneos(){
   $("fixture-list").innerHTML=state.fixtures[fr-1].map(f=>fixtureRowHTML(f)).join("");
   const seasonCal=$("season-calendar");
   if(seasonCal){
+    const userMatches=state.fixtures.map(round=>round.find(f=>f.h===state.userTeam||f.a===state.userTeam)).filter(Boolean);
+    const playedMatches=userMatches.filter(f=>f.hg!==null&&f.ag!==null).length;
+    const wins=userMatches.filter(f=>f.hg!==null&&f.ag!==null&&((f.h===state.userTeam&&f.hg>f.ag)||(f.a===state.userTeam&&f.ag>f.hg))).length;
+    const draws=userMatches.filter(f=>f.hg!==null&&f.ag!==null&&f.hg===f.ag).length;
+    const losses=playedMatches-wins-draws;
+    const next=userMatches.find(f=>f.hg===null||f.ag===null);
+    $("season-calendar-progress").textContent=playedMatches+" / 38 partidos";
+    $("season-calendar-summary").innerHTML='<span>✅ '+wins+' victorias</span><span>🤝 '+draws+' empates</span><span>❌ '+losses+' derrotas</span><span>📅 '+(next?'Próximo: '+esc(next.h===state.userTeam?next.a:next.h):'Temporada completada')+'</span>';
     seasonCal.innerHTML=state.fixtures.map((round,i)=>{
       const match=round.find(f=>f.h===state.userTeam||f.a===state.userTeam);
       if(!match)return "";
@@ -3620,7 +3628,8 @@ function renderClub(){
         · Afición <strong>${Math.round(cl.fansSat)}/100</strong>
         · ${cl.members.toLocaleString("es-ES")} socios · ${fmtFans(cl.followers)} seguidores</div>
     </div>`;
-  const secs=[["manager","Manager"],["aficion","Afición"],["oficina","Oficina"],["patrocinios","Patrocinios"],["instalaciones","Instalaciones"],["ajustes","Ajustes"]];
+  if(ui.clubSection==="instalaciones")ui.clubSection="ajustes";
+  const secs=[["manager","Manager"],["aficion","Afición"],["oficina","Oficina"],["patrocinios","Patrocinios"],["ajustes","Ajustes"]];
   $("club-subnav").innerHTML=secs.map(([id,label])=>
     `<button class="subnav-btn ${ui.clubSection===id?"active":""}" onclick="setClubSection('${id}')"
       aria-pressed="${ui.clubSection===id}">${label}</button>`).join("");
