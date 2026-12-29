@@ -122,14 +122,22 @@ label.field select,label.field input{text-transform:none;letter-spacing:0;color:
 /* ---------- Inicio: rejilla escritorio ---------- */
 .home-grid{display:grid;gap:0}
 @media(min-width:900px){
-  .home-grid{grid-template-columns:1.55fr 1fr;gap:14px;align-items:start}
+  .home-grid{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start}
+  .home-center{display:none}
   .squad-grid{display:grid;grid-template-columns:430px 1fr;gap:14px;align-items:start}
   .cards-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .cards-grid>.card{margin-bottom:0}
   .market-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .market-grid>.card{margin-bottom:0}
 }
-@media(min-width:1180px){.market-grid{grid-template-columns:1fr 1fr 1fr}}
+@media(min-width:1180px){
+  .home-grid{grid-template-columns:minmax(0,1.45fr) minmax(250px,.9fr) minmax(250px,.9fr);gap:14px}
+  .home-main,.home-center,.home-side{display:contents}
+  #home-stats,#home-board,#home-finance{grid-column:2}
+  #home-news,#home-next,#home-table,#download-card-home{grid-column:3}
+  #match-banner,#season-end-box,#xi-warning,#live-box,#play-controls,#tactics-card,#event-box,#last-result-box{grid-column:1}
+  .market-grid{grid-template-columns:1fr 1fr 1fr}
+}
 
 /* ---------- Campo táctico ---------- */
 .pitch{position:relative;width:100%;height:400px;border-radius:14px;overflow:hidden;margin-bottom:12px;
@@ -294,7 +302,7 @@ tr.me.zone-ucl td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
 /* ---------- Navegación inferior ---------- */
 .bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:60;
   background:rgba(7,11,18,.96);backdrop-filter:blur(14px);border-top:1px solid var(--border);
-  display:grid;grid-template-columns:repeat(6,1fr);
+  display:grid;grid-template-columns:repeat(7,1fr);
   padding:6px 4px calc(6px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
 .nav-btn{background:none;border:none;color:var(--muted);font-size:10.5px;font-weight:700;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
@@ -304,7 +312,7 @@ tr.me.zone-ucl td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
 .nav-dot{position:absolute;top:3px;right:calc(50% - 19px);background:var(--gold);color:#1c1503;
   font-size:9px;font-weight:900;padding:1px 5px;border-radius:99px;min-width:16px}
 @media(min-width:900px){
-  .bottom-nav{left:50%;right:auto;transform:translateX(-50%);bottom:14px;width:min(680px,94vw);
+  .bottom-nav{left:50%;right:auto;transform:translateX(-50%);bottom:14px;width:min(760px,96vw);
     border:1px solid var(--border);border-radius:20px;padding:6px;
     box-shadow:0 18px 44px rgba(0,0,0,.55)}
   body{padding-bottom:calc(110px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
@@ -652,12 +660,11 @@ details.fold>summary::-webkit-details-marker{display:none}
 
   /* Inicio: partido + jugar en la primera pantalla */
   .home-grid{display:flex;flex-direction:column}
-  .home-main,.home-side{display:contents}
+  .home-main,.home-center,.home-side{display:contents}
   #match-banner{order:1}#season-end-box{order:2}#xi-warning{order:3}#live-box{order:4}
-  #play-controls{order:5}#home-stats{order:6}#tactics-card{order:7}
+  #play-controls{order:5}#home-stats{order:6}#tactics-card{order:7}#event-box{order:8}
   #last-result-box{order:9}#home-board{order:10}#home-finance{order:11}#home-news{order:12}
-  #fm5-train{order:13}#event-box{order:14}#fm5-week{order:15}
-  #home-next{order:16}#home-table{order:17}#download-card-home{order:18}
+  #home-next{order:13}#home-table{order:14}#download-card-home{order:15}
   .match-banner{padding:11px 10px 12px;margin-bottom:10px;border-radius:17px}
   .banner-meta{font-size:11px;margin-bottom:8px}
   .club-side{gap:4px;width:37%}
@@ -926,6 +933,7 @@ details.fold>summary::-webkit-details-marker{display:none}
         <div id="play-controls">
           <button class="btn btn-primary" id="btn-play" onclick="startLive()">▶ Jugar partido</button>
           <button class="btn btn-ghost" id="btn-sim" onclick="simInstant()">Simular</button>
+          <button class="btn btn-blue" id="btn-advance-day" onclick="FM_Amp.avanzar()">Avanzar un día</button>
         </div>
 
         <div class="card" id="tactics-card">
@@ -955,6 +963,8 @@ details.fold>summary::-webkit-details-marker{display:none}
         <div id="event-box"></div>
         <div id="last-result-box"></div>
       </div>
+
+      <div class="home-center" id="home-center"></div>
 
       <div class="home-side">
         <div class="grid-2" id="home-stats" style="grid-template-columns:1fr 1fr">
@@ -1256,6 +1266,9 @@ details.fold>summary::-webkit-details-marker{display:none}
   <button class="nav-btn active" data-tab="inicio" onclick="goTab('inicio')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
     Inicio</button>
+  <button class="nav-btn" type="button" onclick="FM_Amp.diario()" aria-label="Abrir diario">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+    Diario</button>
   <button class="nav-btn" data-tab="plantilla" onclick="goTab('plantilla')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 3 7l2.5 3L8 8.5V21h8V8.5L18.5 10 21 7l-5-4a4 4 0 0 1-8 0Z"/></svg>
     Plantilla</button>
