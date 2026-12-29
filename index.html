@@ -939,7 +939,8 @@ details.fold>summary::-webkit-details-marker{display:none}
         <div id="play-controls">
           <button class="btn btn-primary" id="btn-play" onclick="startLive()">▶ Jugar partido</button>
           <button class="btn btn-ghost" id="btn-sim" onclick="simInstant()">Simular</button>
-          <button class="btn btn-blue" id="btn-advance-day" onclick="FM_Amp.avanzar()">Avanzar un día</button>
+          <button class="btn btn-blue" id="btn-advance-day" onclick="FM_Amp.avanzar()">⏭ Avanzar un día</button>
+          <button class="btn btn-ghost" id="btn-go-match" onclick="FM_Amp.hastaPartido()">⚽ Ir al partido</button>
         </div>
 
         <div class="card" id="tactics-card">
@@ -1447,9 +1448,18 @@ function playerSalary(ovr,pos){
   if(pos==="POR")s*=0.7;
   return Math.max(0.004,Math.round(s*1000)/1000);
 }
+function nationalityForLeague(league){
+  const pools={
+    "Liga Española":["España","España","España","España","Argentina","Brasil","Francia","Portugal","Uruguay","Marruecos","Senegal","Nigeria","Países Bajos"],
+    "Premier League":["Inglaterra","Inglaterra","Inglaterra","Francia","Brasil","Portugal","España","Países Bajos","Nigeria","Ghana","Escocia","Irlanda"],
+    "Serie A":["Italia","Italia","Italia","Francia","Argentina","Brasil","Portugal","Países Bajos","Serbia","Croacia","Nigeria"],
+    "Bundesliga":["Alemania","Alemania","Alemania","Francia","Austria","Suiza","Países Bajos","Dinamarca","Japón","Turquía"]
+  };
+  return pick(pools[league]||["España","Portugal","Francia","Argentina","Brasil","Marruecos"]);
+}
 function makePlayer(name,pos,ovr,age,pot){
   ovr=Math.round(clamp(ovr,45,97)); age=Math.round(clamp(age,15,42));
-  return {id:nextId(),name,pos,ovr,age,
+  return {id:nextId(),name,pos,ovr,age,nacionalidad:nationalityForLeague(state&&state.league),canterano:false,
     pot:Math.round(clamp(pot!=null?pot:ovr+(age<24?ri(2,9):ri(0,2)),ovr,97)),
     val:playerValue(ovr,age,pos),salario:playerSalary(ovr,pos),
     cond:ri(88,100),moral:ri(62,82),forma:Math.round(rand(6.2,7.4)*10)/10,
@@ -1490,7 +1500,7 @@ function genAcademy(league,trainingLvl){
     const ovr=base-offset;
     const age=ri(16,19);
     const pot=clamp(ovr+ri(9,20)+(trainingLvl||1),ovr+4,94-offset);
-    out.push(makePlayer(genName(league,used),pos,ovr,age,pot));
+    const youth=makePlayer(genName(league,used),pos,ovr,age,pot);youth.canterano=true;out.push(youth);
   });
   return out;
 }
@@ -1746,7 +1756,8 @@ function sanitizeImported(s){
       years:int(p.years,2,0,10),inj:int(p.inj,0,0,60),susp:int(p.susp,0,0,60),
       listed:!!p.listed,loanListed:!!p.loanListed,
       loanFrom:typeof p.loanFrom==="string"&&p.loanFrom?p.loanFrom.slice(0,60):null,
-      loanWageShare:int(p.loanWageShare,0,0,100),loanCooldown:int(p.loanCooldown,0,0,39)};
+      loanWageShare:int(p.loanWageShare,0,0,100),loanCooldown:int(p.loanCooldown,0,0,39),
+      nacionalidad:str(p.nacionalidad,"España",40),canterano:!!p.canterano};
   };
   const idMap=new Map();
   const rawSquad=Array.isArray(s.squad)?s.squad:[];
@@ -1755,6 +1766,7 @@ function sanitizeImported(s){
   s.lineup=(Array.isArray(s.lineup)?s.lineup:[])
     .map(id=>idMap.get(Number(id))).filter(id=>id!=null&&s.squad.some(p=>p.id===id));
   s.academy=(Array.isArray(s.academy)?s.academy:[]).map(cleanPlayer).filter(Boolean).slice(0,12);
+  s.academy.forEach(p=>{p.canterano=true});
   s.market=(Array.isArray(s.market)?s.market:[]).map(m=>{
     const c=cleanPlayer(m);if(!c)return null;
     c.ask=num(m.ask,c.val,0,10000);c.club=str(m.club,"Club vendedor",60);c.offers=int(m.offers,0,0,99);
@@ -2992,7 +3004,7 @@ function renderPlantilla(){
         ${p.loanListed?'<span class="badge badge-loan">Cedible</span>':""}
         ${p.loanFrom?'<span class="badge badge-loan">Cedido por '+esc(p.loanFrom)+'</span>':""}</div>
         <div class="p-meta">
-          <span>${p.age} años</span><span>Valor ${fmtM(p.val)}</span>
+          <span>${p.age} años</span><span>🌍 ${esc(p.nacionalidad||"España")}</span>${p.canterano?'<span class="badge badge-ok">Canterano</span>':""}<span>Valor ${fmtM(p.val)}</span>
           <span class="meta-2">Salario ${(p.salario*1000).toFixed(0)} mil€/sem</span>
           <span class="meta-2">Contrato ${p.years} ${p.years===1?"año":"años"}</span>
           <span class="meta-2">${p.goles} goles · ${p.asist} asist.</span>
@@ -3070,7 +3082,7 @@ function renderCantera(){
         <div class="ovr ${ovrClass(p.pot)}" data-pos="${p.pos}"><b>${p.ovr}</b><span>${p.pos}</span></div>
         <div class="p-main">
           <div class="p-name">${esc(p.name)}</div>
-          <div class="p-meta"><span>${p.age} años</span><span>${POS_LABEL[p.pos]}</span><span>Potencial <strong style="color:var(--gold)">${p.pot}</strong></span></div>
+          <div class="p-meta"><span>${p.age} años</span><span>🌍 ${esc(p.nacionalidad||"España")}</span><span>${POS_LABEL[p.pos]}</span><span>Potencial <strong style="color:var(--gold)">${p.pot}</strong></span><span class="badge badge-ok">Canterano</span></div>
         </div>
       </div>
       <div class="pot-bar">
@@ -3746,6 +3758,7 @@ function addYouth(promising){
   const used=new Set([...state.squad.map(p=>p.name),...state.academy.map(p=>p.name)]);
   const p=makePlayer(genName(state.league,used),pos,ovr,ri(15,18),
     clamp(ovr+ri(10,21)+state.facilities.training+(staffLvl("scout")-1),ovr+5,95-offset));
+  p.canterano=true;
   state.academy.push(p);
   return p;
 }
