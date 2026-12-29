@@ -1,757 +1,451 @@
 /* ================================================================
-   AMPLIACIÓN FM27 v4 — Nacionalidades, Centro de Mando, Estadísticas,
-   Ticker Periódico Inferior, Día a Día, Entrenamiento, Mercado y Finanzas
+   AMPLIACIÓN v5: semana día a día, entrenamiento, mercado por
+   ventanas, agentes libres, decisiones, objetivos, economía y diario.
+   Todo se guarda dentro de la partida (state.fm5).
    ================================================================ */
 (function(){
-  "use strict";
+"use strict";
 
-  var LS_KEY = "fm27_ampliacion_v3";
-  var data = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
-  if(!data.stats) data.stats = { goleadores:{}, asistentes:{}, porteros:{}, tarjetas:{}, mvp:{} };
-  if(!data.nacionalidades) data.nacionalidades = {};
-  if(!data.calendar) data.calendar = { dayIndex: 0, week: 1, lastRound: null };
-  if(!data.training) data.training = { focus: "tactico", logs: [], playerDelta: {} };
-  if(!data.market) data.market = {
-    lastWeek: 0,
-    listings: [
-      { id:"m1", name:"Mateo Soler", pos:"MED", ovr:76, age:22, price:3.2, wage:0.045, nat:"España" },
-      { id:"m2", name:"Lucas Benítez", pos:"DEL", ovr:79, age:25, price:5.4, wage:0.068, nat:"Argentina" },
-      { id:"m3", name:"Kenji Sato", pos:"DEF", ovr:75, age:21, price:2.6, wage:0.036, nat:"Japón" },
-      { id:"m4", name:"Youssef El Amrani", pos:"POR", ovr:77, age:24, price:3.0, wage:0.040, nat:"Marruecos" }
-    ],
-    offers: []
-  };
-  if(!data.finances) data.finances = {
-    sponsorWeekly: 0.45,
-    ticketBase: 0.32,
-    lastWeeklyReport: null,
-    history: []
-  };
-  if(!data.news) data.news = [
-    "📰 Portada: Arranca la preparación semanal con la afición pendiente del próximo once.",
-    "💼 Mercado: Varios ojeadores siguen de cerca a jóvenes promesas de la categoría.",
-    "🩺 Parte médico: El cuerpo técnico vigila la carga física tras la última jornada."
-  ];
-  if(typeof data.lightTheme !== "boolean") data.lightTheme = true;
+var DIAS=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+var MATCH=5;
+/* cond/forma/moral por sesión a intensidad normal */
+var SES={
+  recuperacion:{n:"Recuperación",d:"Fisios y piscina. Recupera condición.",cond:5,forma:0,moral:.5},
+  descanso:{n:"Descanso",d:"Día libre. Recupera piernas y ánimo.",cond:6,forma:-.04,moral:1.5},
+  fisico:{n:"Físico",d:"Cansa hoy, pero se llega mejor a la semana siguiente.",cond:-4,forma:.03,moral:-.3},
+  tactica:{n:"Táctica",d:"Forma y cohesión para todo el equipo.",cond:-1,forma:.09,moral:.6},
+  ataque:{n:"Ataque",d:"Delanteros y medios. Los jóvenes pueden mejorar.",cond:-2,forma:.14,moral:.3,pos:["DEL","MED"]},
+  defensa:{n:"Defensa",d:"Porteros y defensas. Los jóvenes pueden mejorar.",cond:-2,forma:.14,moral:.3,pos:["POR","DEF"]},
+  balonparado:{n:"Balón parado",d:"Córners y faltas. Carga muy ligera.",cond:-.5,forma:.06,moral:.2},
+  partidillo:{n:"Partidillo",d:"Ritmo de competición y buen ambiente.",cond:-3,forma:.1,moral:1},
+  cantera:{n:"Con la cantera",d:"Los juveniles entrenan con el primer equipo.",cond:-.5,forma:0,moral:.3}
+};
+var INT={baja:{n:"Suave",k:.6,les:0},media:{n:"Normal",k:1,les:.002},alta:{n:"Intensa",k:1.45,les:.012}};
+var PLAN=["recuperacion","fisico","tactica","ataque","balonparado"];
 
-  var DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
-  var SESIONES = {
-    fisico: {
-      nombre: "Físico y Resistencia",
-      desc: "Sprints y carga aeróbica. Sube forma/OVR joven, pero aumenta fatiga (+14%).",
-      fatigue: 14, morale: 0, ovrChance: 0.35
-    },
-    tactico: {
-      nombre: "Táctico y Cobertura",
-      desc: "Bloques, basculaciones y balón parado. Mejora moral (+3) y fatiga moderada (+6%).",
-      fatigue: 6, morale: 3, ovrChance: 0.25
-    },
-    tecnico: {
-      nombre: "Técnico (Pase y Finalización)",
-      desc: "Rondos y definición. Impulsa estadísticas ofensivas y fatiga leve (+8%).",
-      fatigue: 8, morale: 2, ovrChance: 0.30
-    },
-    recuperacion: {
-      nombre: "Recuperación y Vídeo",
-      desc: "Fisioterapia y análisis del rival. Reduce fatiga (-18%) y sube moral (+4).",
-      fatigue: -18, morale: 4, ovrChance: 0.05
-    }
-  };
+/* [título, texto, [opción, efectos], ...]  m = dinero en 1ª (se escala por división) */
+var DEC=[
+ ["Gira de patrocinio","Un patrocinador quiere a la plantilla un día entero.",["Ir con todos",{m:.6,cond:-4}],["Solo suplentes",{m:.25}],["Rechazar",{moral:2}]],
+ ["Titular descontento","Un jugador pide más protagonismo.",["Hablar en privado",{moral:3,conf:-1}],["Marcar autoridad",{conf:3,moral:-2}]],
+ ["Césped dañado","La lluvia ha castigado el terreno de juego.",["Cambiar el césped",{m:-.5,fans:2,cond:2}],["Aguantar así",{fans:-2}]],
+ ["Precio del abono","La peña pide descuentos para jóvenes.",["Aprobar el descuento",{m:-.3,fans:5}],["Mantener precios",{fans:-2,conf:1}]],
+ ["Viaje al próximo partido","Se puede volar o ir en autobús.",["Vuelo chárter",{m:-.25,cond:3}],["Autobús",{cond:-2}]],
+ ["Entrevista en televisión","Piden al entrenador en prime time.",["Aceptar",{m:.15,rep:1,moral:-1}],["Declinar",{conf:1}]],
+ ["Nutricionista","El médico propone reforzar la nutrición este mes.",["Contratar",{m:-.35,cond:5}],["No hace falta",{}]],
+ ["Indisciplina","Un jugador llega tarde al entrenamiento.",["Multarle",{m:.05,moral:-2,conf:2}],["Dejarlo pasar",{moral:1,conf:-2}]],
+ ["Visita a un hospital","La fundación del club organiza una visita.",["Ir todo el equipo",{fans:4,rep:1,cond:-1}],["Enviar a los capitanes",{fans:1}]],
+ ["Análisis de datos","Una empresa ofrece informes de cada rival.",["Contratar el informe",{m:-.2,forma:.15}],["Usar vídeo propio",{}]],
+ ["Amistoso entre semana","Un club extranjero paga por jugar un amistoso.",["Jugarlo",{m:.7,cond:-7,forma:.1}],["Cuidar las piernas",{cond:1}]],
+ ["Prima por ganar","Los capitanes piden prima para el próximo partido.",["Ofrecerla",{m:-.3,moral:4,forma:.1}],["Negarse",{moral:-2,conf:1}]],
+ ["Filtración a la prensa","Se ha publicado tu once titular.",["Investigar",{moral:-1,conf:2}],["Quitar hierro",{moral:2,conf:-1}]],
+ ["Puertas abiertas","La afición quiere ver un entrenamiento.",["Abrir el estadio",{m:-.05,fans:4,moral:1}],["Trabajar a puerta cerrada",{forma:.08,fans:-1}]],
+ ["Red de ojeadores","El director deportivo pide presupuesto para viajar.",["Aprobar",{m:-.4,scout:1}],["Posponer",{}]],
+ ["Concentración anticipada","El cuerpo técnico propone dormir en hotel.",["Concentrar",{m:-.12,cond:2,moral:-1}],["Cada uno en casa",{moral:1}]]
+];
+var SUCESOS=[
+ ["CLIMA","Semana de lluvia","El entrenamiento se complica y la plantilla acaba más cargada.",{cond:-2}],
+ ["VESTUARIO","El capitán une al grupo","Comida de equipo improvisada y buen ambiente.",{moral:2}],
+ ["AFICIÓN","La grada prepara un mosaico","Ambiente especial para el próximo partido en casa.",{fans:2,moral:1}],
+ ["PRENSA","Críticas en las tertulias","Se discute el planteamiento del equipo.",{conf:-1,moral:-1}],
+ ["SALUD","Virus en el vestuario","Varios jugadores arrastran molestias.",{cond:-4}],
+ ["CLUB","Ventas récord en la tienda","La camiseta se agota en pocas horas.",{m:.2}],
+ ["CLUB","Avería en el estadio","Hay que reparar parte de la iluminación.",{m:-.25}],
+ ["MERCADO","Preguntan por tu estrella","De momento no hay oferta formal.",{moral:1}]
+];
 
-  function saveData(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); }catch(e){} }
-
-  var NACIONALIDADES = [
-    { pais:"España", flag:"🇪🇸" }, { pais:"Francia", flag:"🇫🇷" }, { pais:"Brasil", flag:"🇧🇷" },
-    { pais:"Argentina", flag:"🇦🇷" }, { pais:"Inglaterra", flag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿" }, { pais:"Alemania", flag:"🇩🇪" },
-    { pais:"Italia", flag:"🇮🇹" }, { pais:"Portugal", flag:"🇵🇹" }, { pais:"Países Bajos", flag:"🇳🇱" },
-    { pais:"Bélgica", flag:"🇧🇪" }, { pais:"Croacia", flag:"🇭🇷" }, { pais:"Uruguay", flag:"🇺🇾" },
-    { pais:"Colombia", flag:"🇨🇴" }, { pais:"México", flag:"🇲🇽" }, { pais:"Marruecos", flag:"🇲🇦" },
-    { pais:"Japón", flag:"🇯🇵" }, { pais:"Corea del Sur", flag:"🇰🇷" }, { pais:"Senegal", flag:"🇸🇳" },
-    { pais:"Noruega", flag:"🇳🇴" }, { pais:"Suecia", flag:"🇸🇪" }, { pais:"Polonia", flag:"🇵🇱" },
-    { pais:"Turquía", flag:"🇹🇷" }, { pais:"Estados Unidos", flag:"🇺🇸" }, { pais:"Canadá", flag:"🇨🇦" }
-  ];
-
-  function randomNac(){ return NACIONALIDADES[Math.floor(Math.random()*NACIONALIDADES.length)]; }
-
-  function banderaDe(pais){
-    for(var i=0;i<NACIONALIDADES.length;i++){
-      if(NACIONALIDADES[i].pais === pais) return NACIONALIDADES[i].flag;
-    }
-    return "🌍";
+function F(){return divMoneyFactor()}
+function r2(v){return Math.round(v*100)/100}
+function num(v){return Number(v)||0}
+function weekNow(){return state.year*100+state.round}
+function ensure(){
+  if(!state)return null;
+  var d=state.fm5;
+  if(!d||typeof d!=="object"){
+    d=state.fm5={week:0,day:0,plan:PLAN.slice(),int:"media",log:[],dec:[],news:[],fa:{},phys:0,
+      obj:null,youth:0,capOk:0,weeks:0,last:null,gala:0};
   }
+  if(!Array.isArray(d.plan)||d.plan.length!==5)d.plan=PLAN.slice();
+  d.plan=d.plan.map(function(k){return SES[k]?k:"tactica"});
+  if(!INT[d.int])d.int="media";
+  ["log","dec","news"].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[]});
+  if(!d.fa||typeof d.fa!=="object")d.fa={};
+  d.day=clamp(Math.round(num(d.day)),0,MATCH);
+  if(!d.obj||d.obj.year!==state.year)d.obj=makeObjectives();
+  if(d.week!==weekNow())newWeek(d);
+  return d;
+}
+function paper(tag,title,body){
+  var d=state.fm5;
+  d.news.unshift({tag:tag,title:title,body:body||"",round:Math.min(state.round,38)});
+  d.news=d.news.slice(0,30);
+}
+function money(m){return Math.max(.01,r2(Math.abs(m)*F()))}
+function effects(e,label){
+  if(e.m){if(e.m>0)earn(money(e.m),label);else spend(money(e.m),label)}
+  state.squad.forEach(function(p){
+    if(e.moral)p.moral=clamp(p.moral+e.moral,20,99);
+    if(e.cond)p.cond=clamp(p.cond+e.cond,28,100);
+    if(e.forma)p.forma=clamp(p.forma+e.forma,5,9.5);
+  });
+  if(e.conf)state.confidence=clamp(state.confidence+e.conf,0,100);
+  if(e.fans)state.club.fansSat=clamp(state.club.fansSat+e.fans,0,100);
+  if(e.rep)state.club.reputation=clamp(state.club.reputation+e.rep,0,100);
+  if(e.scout)state.market=genMarket();
+}
+function effectText(e){
+  var t=[];
+  if(e.m)t.push((e.m>0?"+":"−")+fmtM2(money(e.m)));
+  [["moral","moral"],["cond","condición"],["forma","forma"],["conf","directiva"],["fans","afición"],["rep","reputación"]]
+    .forEach(function(k){if(e[k[0]])t.push(k[1]+" "+(e[k[0]]>0?"+":"")+e[k[0]])});
+  if(e.scout)t.push("nueva lista de mercado");
+  return t.join(" · ");
+}
 
-  function getState(){
-    if(typeof window.state !== "undefined") return window.state;
-    if(typeof window.game !== "undefined") return window.game;
-    if(typeof state !== "undefined") return state;
-    return null;
+/* ---------- Semana ---------- */
+function newWeek(d){
+  d.week=weekNow();d.day=0;d.log=[];d.phys=0;d.dec=[];
+  if(state.round>38)return;
+  /* descanso natural entre jornadas y forma que se enfría sin trabajo */
+  if(state.round>1)state.squad.forEach(function(x){x.cond=clamp(x.cond+6,28,100);x.forma=clamp(x.forma+(6.8-x.forma)*.12,5,9.5)});
+  var ids=[];
+  while(ids.length<3){var i=ri(0,DEC.length-1);if(ids.indexOf(i)<0)ids.push(i)}
+  d.dec=ids.map(function(i){return {i:i,done:false}});
+  if(state.round===1)paper("MERCADO","Abierto el mercado de verano","Fichajes, ventas y cesiones hasta la jornada 6.");
+  if(state.round===7)closeWindow("verano");
+  if(state.round===18)paper("MERCADO","Se abre el mercado de invierno","Hasta la jornada 22 se puede fichar, vender y ceder.");
+  if(state.round===23)closeWindow("invierno");
+  if(state.round===19&&d.gala!==state.year){
+    d.gala=state.year;
+    var ing=r2(1.5*F());earn(ing,"Gala de media temporada");
+    state.club.fansSat=clamp(state.club.fansSat+4,0,100);
+    paper("GALA","Gala de media temporada","El club celebra su gala anual e ingresa "+fmtM2(ing)+".");
   }
-
-  function getNac(nombre){
-    if(!nombre) return randomNac();
-    var st = getState();
-    if(st){
-      var todos = (st.squad || []).concat(st.youth || []).concat(st.market || []);
-      for(var i=0;i<todos.length;i++){
-        if(todos[i] && todos[i].name === nombre && todos[i].nationality){
-          return { pais: todos[i].nationality, flag: banderaDe(todos[i].nationality) };
-        }
+}
+function closeWindow(n){
+  state.offers=[];
+  paper("MERCADO","Cerrado el mercado de "+n,"Hasta la próxima ventana solo se pueden fichar agentes libres.");
+}
+function train(d){
+  var key=d.plan[d.day],s=SES[key],it=INT[d.int];
+  var bonus=1+(state.facilities.training-1)*.12+(staffLvl("assistant")-1)*.05;
+  var up=[],hurt=[];
+  state.squad.forEach(function(p){
+    if(p.inj>0){p.cond=clamp(p.cond+2,28,100);return}
+    p.cond=clamp(p.cond+(s.cond>0?s.cond:s.cond*it.k),28,100);
+    if(!s.pos||s.pos.indexOf(p.pos)>=0){
+      /* cuanto más alta la forma, más cuesta subirla */
+      var f=s.forma>0?s.forma*it.k*bonus*Math.max(.1,(9-p.forma)/3):s.forma;
+      p.forma=clamp(p.forma+f,5,9.5);
+      p.moral=clamp(p.moral+s.moral*(p.moral>85&&s.moral>0?.25:1),20,99);
+      if(s.pos&&p.age<25&&p.ovr<p.pot&&Math.random()<.012*it.k*bonus){
+        p.ovr++;p.val=playerValue(p.ovr,p.age,p.pos);up.push(p.name);
       }
     }
-    if(!data.nacionalidades[nombre]){
-      data.nacionalidades[nombre] = randomNac().pais;
-      saveData();
+    if(s.cond<0){
+      var risk=it.les*(p.cond<70?3:1)*(1-(staffLvl("physio")-1)*.1);
+      if(Math.random()<risk){p.inj=ri(1,2);hurt.push(p.name)}
     }
-    return { pais: data.nacionalidades[nombre], flag: banderaDe(data.nacionalidades[nombre]) };
+  });
+  if(key==="fisico")d.phys+=it.k;
+  if(key==="cantera")state.academy.forEach(function(p){
+    if(p.ovr<p.pot&&Math.random()<.2*bonus){p.ovr++;up.push(p.name+" (cantera)")}
+  });
+  var avg=Math.round(state.squad.reduce(function(a,p){return a+p.cond},0)/state.squad.length);
+  d.log.push(DIAS[d.day]+": "+s.n+" ("+it.n.toLowerCase()+"). Condición media "+avg+" %."+
+    (up.length?" Mejoran: "+up.join(", ")+".":"")+(hurt.length?" Lesionados: "+hurt.join(", ")+".":""));
+  if(hurt.length){
+    paper("PARTE MÉDICO","Lesión en el entrenamiento",hurt.join(", ")+": baja. Revisa tu alineación.");
+    notify("injury","Lesión en el entrenamiento",hurt.join(", ")+". Revisa tu XI.",{browser:false});
   }
-
-  function toastA(msg){
-    if(typeof window.toast === "function"){ try{ window.toast(msg); return; }catch(e){} }
+}
+function faInfo(d,p){return d.fa[p.name]||(d.fa[p.name]={days:ri(6,20),no:0,cut:false})}
+function freeAgentsDay(d){
+  var clubs=["un club portugués","un equipo turco","un club saudí","un rival directo","un club italiano","un equipo de la MLS"];
+  state.freeAgents.slice().forEach(function(p){
+    var f=faInfo(d,p);f.days--;
+    if(f.days<=0){
+      state.freeAgents.splice(state.freeAgents.indexOf(p),1);
+      delete d.fa[p.name];
+      paper("AGENTES LIBRES",p.name+" ya tiene equipo","Firma por "+pick(clubs)+".");
+    }else if(f.days<=6&&!f.cut){
+      f.cut=true;p.bonus=Math.max(.02,r2(p.bonus*.85));
+      paper("AGENTES LIBRES",p.name+" rebaja sus exigencias","Ahora pide una prima de "+fmtM2(p.bonus)+".");
+    }
+  });
+  if(state.freeAgents.length<8&&Math.random()<.4){
+    var n=genFreeAgents(1)[0];
+    if(n){state.freeAgents.push(n);paper("AGENTES LIBRES",n.name+" queda libre",n.pos+", "+n.age+" años, valoración "+n.ovr+".")}
   }
-  function safeSave(){
-    if(typeof window.save === "function") window.save();
-    else if(typeof save === "function") save();
+}
+function advance(quiet){
+  if(live){toast("Termina el partido primero.");return}
+  var d=ensure();
+  if(state.round>38||d.day>=MATCH)return;
+  train(d);
+  freeAgentsDay(d);
+  if(marketWindow().open&&Math.random()<.15)maybeGenerateOffers(false);
+  if(Math.random()<.15){
+    var s=pick(SUCESOS);effects(s[3],s[1]);paper(s[0],s[1],s[2]+" ("+effectText(s[3])+")");
   }
-
-  function pushNews(txt){
-    data.news.unshift(txt);
-    if(data.news.length > 18) data.news.length = 18;
-    saveData();
-    renderTicker();
+  d.day++;
+  if(d.day===MATCH){
+    var m=userFixture();
+    paper("PREVIA","Día de partido: "+m.h+" - "+m.a,m.h===state.userTeam?"Jugamos en casa.":"Jugamos fuera.");
   }
+  if(!quiet){save();renderAll()}
+}
+function toMatch(){
+  if(live)return;
+  var d=ensure();
+  while(d.day<MATCH&&state.round<=38)advance(true);
+  save();renderAll();
+}
+function decide(n,o){
+  var d=ensure(),x=d.dec[n];if(!x||x.done||live)return;
+  var ev=DEC[x.i],op=ev&&ev[o+2];if(!op)return;
+  if(op[1].m<0&&state.budget<money(op[1].m)){toast("No hay dinero para esa opción.");return}
+  effects(op[1],ev[0]);x.done=true;
+  paper("DECISIÓN",ev[0],"El entrenador decide: "+op[0].toLowerCase()+".");
+  toast(ev[0]+": "+(effectText(op[1])||"hecho"));
+  save();renderAll();
+}
 
-  function getBudget(st){
-    if(!st) return 0;
-    if(typeof st.budget === "number") return st.budget;
-    if(st.club && typeof st.club.budget === "number") return st.club.budget;
-    return 0;
+/* ---------- Objetivos anuales ---------- */
+function makeObjectives(){
+  var div=state.division||1;
+  var cupT=Math.min(div===1&&teamByName(state.userTeam).str>=82?3:1,CUP_STAGES.length-1);
+  return {year:state.year,cup:cupT,cash:r2(Math.max(0,state.budget)*.5),fans:60,youth:1};
+}
+function objList(){
+  var d=state.fm5,o=d.obj,pos=userPosition(),rate=d.weeks?d.capOk/d.weeks:1;
+  var stage=CUP_STAGES[clamp(num(o.cup),0,CUP_STAGES.length-1)];
+  return [
+    ["Liga: "+objectiveText(),pos<=state.objective,"vas "+pos+".º"],
+    ["Copa: llegar a "+stage.name,state.cup.champion||state.cup.stage>=o.cup,(state.cup.alive?"en ":"eliminado en ")+CUP_STAGES[state.cup.stage].name],
+    ["Acabar con al menos "+fmtM2(num(o.cash))+" en caja",state.budget>=o.cash,"tienes "+fmtM2(state.budget)],
+    ["Sueldos bajo el límite el 80 % de las jornadas",rate>=.8,Math.round(rate*100)+" %"],
+    ["Afición con satisfacción de 60 o más",state.club.fansSat>=60,"ahora "+Math.round(state.club.fansSat)],
+    ["Subir un canterano al primer equipo",d.youth>=1,num(d.youth)+" de 1"]
+  ];
+}
+
+/* ---------- Ganchos en el juego ---------- */
+function wrap(name,fn){
+  var orig=window[name];
+  if(typeof orig!=="function")return;
+  window[name]=function(){return fn(orig,this,arguments)};
+}
+["startLive","simInstant"].forEach(function(n){
+  wrap(n,function(o,t,a){
+    var d=ensure();
+    if(!live&&state.round<=38&&d.day<MATCH){toast("Es "+DIAS[d.day].toLowerCase()+". Avanza hasta el sábado para jugar.");return}
+    return o.apply(t,a);
+  });
+});
+["signPlayer","negotiate","loanInPlayer","sellPlayer","confirmSell","acceptOffer","counterOffer","offerLoanOut"].forEach(function(n){
+  wrap(n,function(o,t,a){
+    if(!marketWindow().open){toast("Mercado cerrado. Abre en verano (J1-6) y en invierno (J18-22).");return}
+    return o.apply(t,a);
+  });
+});
+wrap("maybeGenerateOffers",function(o,t,a){if(marketWindow().open)return o.apply(t,a)});
+window.marketWindow=function(){
+  var r=state.round;
+  if(r<=6)return {open:true,label:"Mercado de verano abierto hasta la jornada 6."};
+  if(r>=18&&r<=22)return {open:true,label:"Mercado de invierno abierto hasta la jornada 22."};
+  return {open:false,label:"Mercado cerrado. "+(r<18?"Vuelve a abrir en la jornada 18.":"Vuelve a abrir en verano.")+" Solo puedes fichar agentes libres."};
+};
+wrap("signFreeAgent",function(o,t,a){
+  var d=ensure(),p=state.freeAgents[a[0]];
+  if(p&&!live){
+    var f=faInfo(d,p);
+    if(f.no===weekNow()){toast(p.name+" no quiere volver a hablar esta semana.");return}
+    if(p.ovr>teamByName(state.userTeam).str+2&&Math.random()<.55){
+      f.no=weekNow();save();toast(p.name+" rechaza la oferta: espera un club de más nivel.");return;
+    }
   }
-  function setBudget(st, val){
-    if(!st) return;
-    var rounded = Math.max(0, Number(val.toFixed(2)));
-    if(typeof st.budget === "number") st.budget = rounded;
-    if(st.club && typeof st.club.budget === "number") st.club.budget = rounded;
+  return o.apply(t,a);
+});
+wrap("promoteYouth",function(o,t,a){
+  var before=state.squad.length,res=o.apply(t,a);
+  if(state.squad.length>before){ensure().youth++;save();renderAll()}
+  return res;
+});
+/* Economía: gastos reales de cada jornada */
+wrap("finishLeagueMatch",function(o,t,a){
+  var d=ensure(),sim=a[0],home=sim.userHome,phys=d.phys,budget=state.budget;
+  var missed=d.dec.filter(function(x){return !x.done}).length;
+  var under=totalWages()<=wageCap();
+  var res=o.apply(t,a);
+  var div=(state.division||1)-1;
+  var lv=Object.keys(state.facilities).reduce(function(s,k){return s+state.facilities[k]},0);
+  var cost=[
+    ["Seguridad social y seguros",r2(weeklyWages()*.1)],
+    ["Mantenimiento de instalaciones",r2(lv*[.025,.004,.001][div])],
+    home?["Organización del partido",r2([.09,.015,.004][div])]:["Viaje y hotel",r2([.12,.02,.006][div])]
+  ];
+  if(sim.gu>sim.go)cost.push(["Primas por victoria",r2([.12,.02,.005][div])]);
+  cost.forEach(function(c){if(c[1]>0)spend(c[1],c[0])});
+  if(phys)state.squad.forEach(function(p){p.cond=clamp(p.cond+2.5*phys,28,100)});
+  d.weeks++;if(under)d.capOk++;
+  d.last={net:r2(state.budget-budget),costs:cost};
+  if(missed)state.confidence=clamp(state.confidence-.3*missed,0,100);
+  if(state.budget<0){
+    state.confidence=clamp(state.confidence-2,0,100);
+    paper("ECONOMÍA","Números rojos","La directiva exige vender o recortar gastos.");
   }
+  var lr=state.lastResult;
+  if(lr)paper("CRÓNICA",lr.home+" "+lr.hg+" - "+lr.ag+" "+lr.away,
+    (sim.gu>sim.go?"Victoria":sim.gu<sim.go?"Derrota":"Empate")+". Balance económico de la jornada: "+fmtSigned(d.last.net)+".");
+  ensure();save();
+  return res;
+});
+wrap("startNextSeason",function(o,t,a){
+  if(state.round<=38)return o.apply(t,a);
+  ensure();
+  var list=objList(),ok=list.filter(function(x){return x[1]}).length;
+  var res=o.apply(t,a);
+  var d=state.fm5,txt="Cumplidos "+ok+" de "+list.length+" objetivos.";
+  if(ok>=4){var b=r2(ok*.8*F());earn(b,"Premio de la directiva");state.confidence=clamp(state.confidence+6,0,100);txt+=" Premio de "+fmtM2(b)+"."}
+  else if(ok<=2){var c=r2(Math.max(0,state.budget)*.15);if(c)spend(c,"Recorte de la directiva");state.confidence=clamp(state.confidence-10,5,100);txt+=" Recorte de "+fmtM2(c)+"."}
+  d.youth=0;d.capOk=0;d.weeks=0;d.fa={};d.obj=makeObjectives();
+  paper("DIRECTIVA","Balance anual",txt);
+  notify("news","Balance de la directiva",txt,{browser:false});
+  save();renderAll();
+  return res;
+});
 
-  function calcWeeklyWages(st){
-    var squad = (st && st.squad) || [];
-    if(!squad.length) return 0.35;
-    var total = 0;
-    for(var i=0;i<squad.length;i++){
-      var p = squad[i];
-      var wage = (typeof p.wage === "number") ? p.wage : ((p.ovr || 72) * 0.00085);
-      total += wage;
-    }
-    return Number(total.toFixed(2));
-  }
+/* ---------- Interfaz ---------- */
+/* Fondo claro, campo y camisetas (así no hace falta tocar index.html) */
+var look=document.createElement("style");
+look.textContent="\n/* ================= Fondo mas claro y campo realista ================= */\n:root{--bg:#1b2d45;--surface:#263a55;--surface2:#2c4260cc;--surface3:#324a6b;--border:#44608a;--muted:#c3d1e3;--faint:#93a7c2}\nbody{background:\n  radial-gradient(ellipse 60% 420px at 12% 0,rgba(200,225,255,.24),transparent 70%),\n  radial-gradient(ellipse 60% 420px at 88% 0,rgba(200,225,255,.24),transparent 70%),\n  linear-gradient(180deg,#2b4a70 0,#203654 45%,#1b2d45 100%) fixed,var(--bg)}\n.topbar{background:linear-gradient(90deg,var(--club-soft),transparent 46%),rgba(30,49,76,.95)}\n.feed{background:#1a2b43}\n.bar{background:#1a2b43}\n.pitch,.live-pitch{--grass:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E\")}\n.pitch{background:var(--grass),\n  radial-gradient(90% 60% at 50% 0,rgba(255,255,255,.14),transparent 70%),\n  radial-gradient(120% 90% at 50% 50%,transparent 60%,rgba(0,0,0,.25)),\n  repeating-linear-gradient(0deg,#2ea44f 0 40px,#25903f 40px 80px)}\n.live-pitch{background:var(--grass),\n  radial-gradient(90% 70% at 50% 0,rgba(255,255,255,.14),transparent 70%),\n  radial-gradient(120% 90% at 50% 50%,transparent 60%,rgba(0,0,0,.25)),\n  repeating-linear-gradient(90deg,#2ea44f 0 44px,#25903f 44px 88px)}\n/* Porterias con red */\n.pitch::after,.live-pitch::after{content:\"\";position:absolute;inset:0;pointer-events:none;\n  --red-h:repeating-linear-gradient(0deg,rgba(255,255,255,.55) 0 1px,transparent 1px 4px),\n          repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 4px)}\n.pitch::after{background:var(--red-h);\n  -webkit-mask:linear-gradient(#000 0 0) 50% 0/19% 9px no-repeat,linear-gradient(#000 0 0) 50% 100%/19% 9px no-repeat;\n  mask:linear-gradient(#000 0 0) 50% 0/19% 9px no-repeat,linear-gradient(#000 0 0) 50% 100%/19% 9px no-repeat}\n.live-pitch::after{background:var(--red-h);\n  -webkit-mask:linear-gradient(#000 0 0) 0 50%/9px 24% no-repeat,linear-gradient(#000 0 0) 100% 50%/9px 24% no-repeat;\n  mask:linear-gradient(#000 0 0) 0 50%/9px 24% no-repeat,linear-gradient(#000 0 0) 100% 50%/9px 24% no-repeat}\n/* Camisetas en la alineacion */\n.pin-circle{background:transparent;border:0;border-radius:0;box-shadow:none;width:44px;height:40px;isolation:isolate;\n  text-shadow:none;filter:drop-shadow(0 0 1.5px var(--pin-ring,#fff)) drop-shadow(0 5px 3px rgba(0,0,0,.45))}\n.pin-circle::before{content:\"\";position:absolute;inset:0;z-index:-1;background:var(--pin-bg,#0b1220);\n  clip-path:polygon(30% 0,40% 9%,60% 9%,70% 0,100% 18%,89% 42%,78% 36%,78% 100%,22% 100%,22% 36%,11% 42%,0 18%)}\n.pin.selected .pin-circle{background:transparent;box-shadow:none;filter:drop-shadow(0 0 3px var(--gold)) drop-shadow(0 0 3px var(--gold))}\n.pin.outpos .pin-circle{filter:drop-shadow(0 0 2px var(--orange)) drop-shadow(0 0 2px var(--orange))}\n.dot{box-shadow:0 7px 5px -1px rgba(0,0,0,.45),inset 0 -4px 6px rgba(0,0,0,.3)}\n\n.bottom-nav{background:rgba(30,49,76,.97)}\n";
+document.head.appendChild(look);
+var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content="#2b4a70";
 
-  // --- Estilos ---
-  var css = document.createElement("style");
-  css.id = "fm-amp-v4-css";
-  css.textContent = `
-    body.fm-light-ui {
-      background: #eef2f7 !important;
-      color: #0f172a !important;
-      padding-bottom: 58px !important;
-    }
-    body.fm-light-ui .card,
-    body.fm-light-ui .panel,
-    body.fm-light-ui .box {
-      background: #ffffff !important;
-      color: #0f172a !important;
-      border-color: #cbd5e1 !important;
-    }
-    body:not(.fm-light-ui) { padding-bottom: 58px !important; }
+var css=document.createElement("style");
+css.textContent=[
+ ".w-days{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:10px 0}",
+ ".w-day{text-align:center;padding:7px 2px;border-radius:9px;background:var(--surface3);font-size:11px;font-weight:800;border:1px solid var(--border)}",
+ ".w-day.done{opacity:.55}.w-day.now{background:var(--green);color:#052e16;border-color:transparent}",
+ ".w-row{display:flex;gap:8px;flex-wrap:wrap}.w-row .btn{flex:1;margin:0;min-width:120px}",
+ ".w-item{border-top:1px solid var(--border);padding:9px 0;font-size:13px}",
+ ".w-item small{color:var(--muted);display:block}",
+ ".w-item .btn{margin:6px 6px 0 0;width:auto;font-size:12px;padding:8px 10px}",
+ ".w-plan{display:grid;grid-template-columns:84px 1fr;gap:8px;align-items:center;margin:7px 0}",
+ ".w-plan select{width:100%;padding:9px;background:var(--surface3);border:1px solid var(--border)}",
+ "#fm5-week,#fm5-obj,#fm5-eco,#fm5-stats{margin-bottom:12px;margin-top:12px}",
+ "#fm-diario{position:fixed;left:0;right:0;z-index:55;height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#f4efdc;color:#1c1917;border:0;border-top:2px solid #111;width:100%;font:700 12.5px Georgia,serif;text-align:left}",
+ "#fm-diario b{flex:none;background:#111;color:#fff;padding:2px 7px;font-size:11px}",
+ "#fm-diario .t{flex:1;overflow:hidden;white-space:nowrap}#fm-diario .t span{display:inline-block;padding-left:100%;animation:fmd 45s linear infinite}",
+ "@keyframes fmd{to{transform:translateX(-100%)}}",
+ "@media(prefers-reduced-motion:reduce){#fm-diario .t span{animation:none;padding-left:0}}",
+ "body.live-on #fm-diario{display:none}",
+ ".container{padding-bottom:46px}"
+].join("");
+document.head.appendChild(css);
 
-    #cdm-panel {
-      background: linear-gradient(135deg, rgba(22,163,74,.14), rgba(37,99,235,.08));
-      border: 1px solid rgba(22,163,74,.45);
-      border-radius: 18px; padding: 14px 16px; margin-bottom: 14px;
-      box-shadow: 0 10px 26px rgba(15,23,42,.12);
-    }
-    body:not(.fm-light-ui) #cdm-panel {
-      background: linear-gradient(135deg, rgba(34,197,94,.12), rgba(13,20,34,.94));
-      box-shadow: 0 12px 30px rgba(0,0,0,.45);
-    }
-    #cdm-panel .cdm-head {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
-      margin-bottom: 10px;
-    }
-    #cdm-panel .cdm-title {
-      font-size: 12.5px; font-weight: 900; text-transform: uppercase; letter-spacing: .6px;
-      color: #15803d; display: flex; align-items: center; gap: 6px;
-    }
-    body:not(.fm-light-ui) #cdm-panel .cdm-title { color: #4ade80; }
-    #cdm-panel .cdm-grid {
-      display: grid; grid-template-columns: repeat(auto-fit,minmax(135px,1fr)); gap: 10px;
-    }
-    #cdm-panel .cdm-item {
-      background: rgba(255,255,255,.88); border: 1px solid #cbd5e1;
-      border-radius: 12px; padding: 10px;
-    }
-    body:not(.fm-light-ui) #cdm-panel .cdm-item {
-      background: rgba(0,0,0,.28); border-color: rgba(255,255,255,.08);
-    }
-    #cdm-panel .cdm-item b { display: block; font-size: 15.5px; color: #0f172a; }
-    body:not(.fm-light-ui) #cdm-panel .cdm-item b { color: #f1f5f9; }
-    #cdm-panel .cdm-item span { font-size: 10.5px; color: #475569; font-weight: 800; text-transform: uppercase; }
-    body:not(.fm-light-ui) #cdm-panel .cdm-item span { color: #94a3b8; }
-    #cdm-panel .cdm-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-    .fm-btn {
-      background: #ffffff; border: 1px solid #cbd5e1;
-      color: #0f172a; border-radius: 9px; padding: 8px 12px; font-size: 12px;
-      font-weight: 800; cursor: pointer;
-    }
-    body:not(.fm-light-ui) .fm-btn {
-      background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.14); color: #e2e8f0;
-    }
-    .fm-btn:hover { border-color: #2563eb; background: #eff6ff; }
-    body:not(.fm-light-ui) .fm-btn:hover { background: rgba(56,189,248,.2); border-color: #38bdf8; }
-    .fm-btn.green { background: linear-gradient(135deg,#22c55e,#16a34a); color: #052e16; border-color: transparent; }
-    .fm-btn.blue { background: linear-gradient(135deg,#3b82f6,#1d4ed8); color: #ffffff; border-color: transparent; }
+function card(id,parent,before){
+  var el=document.getElementById(id);
+  if(!el){el=document.createElement("div");el.id=id;el.className="card";parent.insertBefore(el,before||null)}
+  return el;
+}
+function renderWeek(d){
+  var pane=document.getElementById("pane-inicio");
+  var el=card("fm5-week",pane,pane.querySelector(".home-grid"));
+  el.style.display=state.round>38?"none":"";
+  var h='<div class="card-title">Semana de la jornada '+Math.min(state.round,38)+'</div><div class="w-days">'+
+    DIAS.map(function(n,i){return '<div class="w-day'+(i<d.day?" done":i===d.day?" now":"")+'">'+(i===MATCH?"⚽ ":"")+n.slice(0,3)+'</div>'}).join("")+'</div>';
+  if(d.day<MATCH){
+    h+='<div class="w-item">Hoy toca <b>'+SES[d.plan[d.day]].n+'</b><small>'+SES[d.plan[d.day]].d+'</small></div>'+
+      '<div class="w-row"><button class="btn btn-primary" data-w="day">Avanzar un día</button><button class="btn btn-ghost" data-w="match">Ir al partido</button></div>';
+  }else h+='<div class="w-item"><b>¡Día de partido!</b> Pulsa «Jugar partido» o «Simular».</div>';
+  if(d.log.length)h+='<div class="w-item"><small>'+esc(String(d.log[d.log.length-1]))+'</small></div>';
+  var pend=d.dec.map(function(x,n){
+    var ev=DEC[x.i];if(x.done||!ev)return "";
+    return '<div class="w-item"><b>'+ev[0]+'</b><small>'+ev[1]+'</small>'+ev.slice(2).map(function(o,k){
+      return '<button class="btn btn-ghost" data-dec="'+n+'" data-op="'+k+'">'+o[0]+(effectText(o[1])?'<small>'+effectText(o[1])+'</small>':'')+'</button>'}).join("")+'</div>';
+  }).join("");
+  if(pend)h+='<div class="card-title" style="margin-top:12px">Decisiones de la semana</div>'+pend;
+  el.innerHTML=h;
 
-    .fm-hub-box {
-      background: #ffffff; border: 1px solid #cbd5e1; border-radius: 16px;
-      padding: 16px; margin-top: 12px; box-shadow: 0 6px 20px rgba(15,23,42,.06);
-    }
-    body:not(.fm-light-ui) .fm-hub-box {
-      background: rgba(15,23,42,.85); border-color: rgba(148,163,184,.25); color: #e2e8f0;
-    }
-    .fm-hub-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(230px,1fr)); gap: 12px; margin-top: 10px; }
-    .fm-card-mini {
-      border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #f8fafc;
-    }
-    body:not(.fm-light-ui) .fm-card-mini { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.1); }
-    .fm-row-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      padding: 8px 0; border-bottom: 1px solid #e2e8f0; font-size: 13px;
-    }
-    body:not(.fm-light-ui) .fm-row-item { border-bottom-color: rgba(255,255,255,.08); }
+  card("fm5-obj",pane).innerHTML='<div class="card-title">Objetivos anuales de la directiva</div>'+objList().map(function(x){
+    return '<div class="w-item">'+(x[1]?"✅ ":"⏳ ")+esc(x[0])+'<small>'+esc(x[2])+'</small></div>'}).join("");
 
-    #fm-news-ticker {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 9990;
-      height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
-      background: #0f172a; color: #f8fafc; border-top: 2px solid #16a34a;
-      box-shadow: 0 -6px 20px rgba(15,23,42,.22);
-    }
-    #fm-news-ticker .tk-badge {
-      background: #16a34a; color: #ffffff; font-size: 11px; font-weight: 900;
-      padding: 3px 8px; border-radius: 6px; white-space: nowrap;
-    }
-    #fm-news-ticker .tk-marquee {
-      flex: 1; overflow: hidden; white-space: nowrap; font-size: 12.5px; font-weight: 600;
-    }
-    #fm-news-ticker .tk-text { display: inline-block; padding-left: 100%; animation: fmScroll 26s linear infinite; }
-    @keyframes fmScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-200%); } }
-
-    .nac-flag { font-size: 15px; margin-right: 4px; vertical-align: -1px; }
-    .ac-nac, .p-nac {
-      display: inline-block; font-size: 11px; color: #334155;
-      background: #e2e8f0; padding: 2px 7px; border-radius: 8px;
-      margin-top: 3px; white-space: nowrap; font-weight: 700;
-    }
-    body:not(.fm-light-ui) .ac-nac, body:not(.fm-light-ui) .p-nac {
-      color: #cbd5e1; background: rgba(255,255,255,.07); font-weight: 400;
-    }
-    .p-nac { margin-left: 6px; padding: 1px 6px; font-size: 10.5px; vertical-align: 1px; }
-
-    #stats-league-wrap { margin-top: 10px; }
-    #stats-league-wrap table, #torneos-estadisticas table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    #stats-league-wrap th, #stats-league-wrap td, #torneos-estadisticas th, #torneos-estadisticas td {
-      padding: 8px 6px; border-bottom: 1px solid rgba(148,163,184,.35); text-align: left;
-    }
-    .stats-card { margin-bottom: 14px; }
-    .st-pos { color: #d97706; font-weight: 900; width: 34px; }
-    .st-val { color: #16a34a; font-weight: 900; text-align: right; width: 56px; }
-  `;
-  document.head.appendChild(css);
-
-  function applyTheme(){
-    document.body.classList.toggle("fm-light-ui", !!data.lightTheme);
-  }
-
-  // --- 1. Centro de Mando + Avance Día a Día ---
-  function addCommandCenter(){
-    var pane = document.getElementById("pane-inicio");
-    if(!pane || document.getElementById("cdm-panel")) return;
-    var container = pane.querySelector(".home-grid") || pane.firstElementChild;
-    if(!container) return;
-    var div = document.createElement("div");
-    div.id = "cdm-panel";
-    container.parentNode.insertBefore(div, container);
-    renderCommandCenter();
-  }
-
-  function advanceDay(silent){
-    var st = getState() || {};
-    var prevRound = st.round || st.matchday || 1;
-    if(data.calendar.lastRound !== null && prevRound > data.calendar.lastRound){
-      data.calendar.week += 1;
-      processWeeklyFinances(st);
-      refreshMarketListings(st);
-    }
-    data.calendar.lastRound = prevRound;
-
-    data.calendar.dayIndex = (data.calendar.dayIndex + 1) % 7;
-    var dia = DIAS[data.calendar.dayIndex];
-
-    if(dia === "Lunes"){
-      applyTrainingToSquad(st, "recuperacion", true);
-      pushNews("🩺 Lunes: Informe médico actualizado y recuperación inicial de la plantilla.");
-    } else if(dia === "Martes" || dia === "Jueves"){
-      applyTrainingToSquad(st, data.training.focus, false);
-      pushNews("🏋️ " + dia + ": Sesión de " + SESIONES[data.training.focus].nombre + " completada.");
-    } else if(dia === "Miércoles"){
-      generateIncomingOffer(st);
-      pushNews("💼 Miércoles: Movimiento en despachos y revisión de ojeadores.");
-    } else if(dia === "Viernes"){
-      pushNews("🎤 Viernes: Rueda de prensa previa y últimos ajustes del once titular.");
-    } else if(dia === "Sábado" || dia === "Domingo"){
-      pushNews("⚽ " + dia + ": ¡Día de partido! Revisa fatiga y convoca a los mejores.");
-    }
-
-    saveData();
-    renderCommandCenter();
-    renderHubPanel();
-    if(!silent) toastA("Avanzaste a " + dia);
-  }
-
-  function simulateToMatchday(){
-    var guard = 0;
-    while(DIAS[data.calendar.dayIndex] !== "Sábado" && DIAS[data.calendar.dayIndex] !== "Domingo" && guard < 7){
-      advanceDay(true);
-      guard++;
-    }
-    toastA("Simulado hasta día de partido");
-  }
-
-  function renderCommandCenter(){
-    var div = document.getElementById("cdm-panel");
-    if(!div) return;
-    var st = getState() || {};
-    var club = (st.club && (st.club.name || st.club)) || "Tu Club";
-    var jornada = st.round || st.matchday || 1;
-    var budget = getBudget(st);
-    var wages = calcWeeklyWages(st);
-    var morale = (typeof st.morale === "number") ? st.morale : 65;
-    var dia = DIAS[data.calendar.dayIndex] || "Lunes";
-    var pos = "—";
-    if(st.league && st.table && st.table[st.club]) pos = st.table[st.club].pos || "—";
-
-    div.innerHTML =
-      '<div class="cdm-head">' +
-        '<div class="cdm-title">🎯 Centro de Mando — ' + club + ' · ' + dia + ' (Sem. ' + data.calendar.week + ')</div>' +
-        '<button class="fm-btn" onclick="window.FM_Amp.toggleTema()">' + (data.lightTheme ? "🌙 Modo oscuro" : "☀️ Modo claro") + '</button>' +
-      '</div>' +
-      '<div class="cdm-grid">' +
-        '<div class="cdm-item"><span>Día / Jornada</span><b>' + dia.slice(0,3) + ' · J' + jornada + '</b></div>' +
-        '<div class="cdm-item"><span>Caja Fichajes</span><b>' + budget.toFixed(2) + ' M€</b></div>' +
-        '<div class="cdm-item"><span>Sueldos / Sem</span><b>-' + wages.toFixed(2) + ' M€</b></div>' +
-        '<div class="cdm-item"><span>Moral</span><b>' + morale + '%</b></div>' +
-        '<div class="cdm-item"><span>Posición</span><b>' + pos + '</b></div>' +
-      '</div>' +
-      '<div class="cdm-actions">' +
-        '<button class="fm-btn green" onclick="window.FM_Amp.avanzarDia()">⏭ Avanzar día</button>' +
-        '<button class="fm-btn blue" onclick="window.FM_Amp.simularHastaPartido()">⚡ Hasta partido</button>' +
-        '<button class="fm-btn" onclick="window.FM_Amp.irA(\'plantilla\')">👥 Plantilla</button>' +
-        '<button class="fm-btn" onclick="window.FM_Amp.irA(\'mercado\')">💰 Mercado</button>' +
-        '<button class="fm-btn" onclick="window.FM_Amp.abrirPeriodico()">📰 Periódico</button>' +
-      '</div>';
-  }
-
-  // --- 2. Entrenamiento, Mercado Activo y Finanzas Realistas ---
-  function applyTrainingToSquad(st, focusKey, isRecoveryOverride){
-    var cfg = SESIONES[focusKey] || SESIONES.tactico;
-    if(isRecoveryOverride) cfg = SESIONES.recuperacion;
-    var squad = (st && st.squad) || [];
-    var improved = 0;
-
-    for(var i=0;i<squad.length;i++){
-      var p = squad[i];
-      if(!p) continue;
-      if(typeof p.fitness !== "number") p.fitness = 85;
-      p.fitness = Math.max(35, Math.min(100, p.fitness - cfg.fatigue));
-      if(typeof p.morale === "number") p.morale = Math.max(20, Math.min(100, p.morale + cfg.morale));
-      if((p.age || 25) <= 23 && Math.random() < cfg.ovrChance * 0.25 && typeof p.ovr === "number" && p.ovr < 92){
-        p.ovr += 1;
-        improved++;
-        data.training.playerDelta[p.name] = (data.training.playerDelta[p.name] || 0) + 1;
-      }
-    }
-    data.training.logs.unshift(DIAS[data.calendar.dayIndex] + ": " + cfg.nombre + (improved ? " (+" + improved + " subida OVR)" : ""));
-    if(data.training.logs.length > 8) data.training.logs.length = 8;
-    safeSave();
-  }
-
-  function refreshMarketListings(st){
-    var pool = [
-      { name:"Hugo Morales", pos:"DEL", ovr:78, age:23, price:4.6, wage:0.055, nat:"España" },
-      { name:"Rafael Costa", pos:"MED", ovr:80, age:26, price:6.2, wage:0.074, nat:"Portugal" },
-      { name:"Noah Lindqvist", pos:"DEF", ovr:76, age:22, price:3.1, wage:0.042, nat:"Suecia" },
-      { name:"Thiago Neves", pos:"EXT", ovr:77, age:24, price:4.1, wage:0.052, nat:"Brasil" }
-    ];
-    var pick = pool[Math.floor(Math.random()*pool.length)];
-    data.market.listings.unshift({
-      id: "m_" + Date.now(),
-      name: pick.name, pos: pick.pos, ovr: pick.ovr, age: pick.age,
-      price: pick.price, wage: pick.wage, nat: pick.nat
-    });
-    if(data.market.listings.length > 6) data.market.listings.pop();
-  }
-
-  function generateIncomingOffer(st){
-    var squad = (st && st.squad) || [];
-    if(!squad.length || data.market.offers.length >= 3) return;
-    var p = squad[Math.floor(Math.random()*squad.length)];
-    if(!p || !p.name) return;
-    var clubs = ["Atlético Norte", "Real Costa", "Sporting Sur", "Deportivo Centro"];
-    var offerAmount = Number(((p.ovr || 74) * 0.055 + Math.random()*1.4).toFixed(2));
-    data.market.offers.push({
-      id: "o_" + Date.now(),
-      playerName: p.name,
-      club: clubs[Math.floor(Math.random()*clubs.length)],
-      amount: offerAmount
-    });
-    pushNews("💰 Oferta recibida: " + clubs[0] + " ofrece " + offerAmount.toFixed(2) + " M€ por " + p.name + ".");
-  }
-
-  function processWeeklyFinances(st){
-    var wages = calcWeeklyWages(st);
-    var gate = Number((data.finances.ticketBase * (0.85 + Math.random()*0.4)).toFixed(2));
-    var sponsor = data.finances.sponsorWeekly;
-    var net = Number((gate + sponsor - wages).toFixed(2));
-    var budget = getBudget(st);
-    setBudget(st, budget + net);
-
-    data.finances.lastWeeklyReport = { week: data.calendar.week, gate: gate, sponsor: sponsor, wages: wages, net: net };
-    data.finances.history.unshift(data.finances.lastWeeklyReport);
-    if(data.finances.history.length > 10) data.finances.history.length = 10;
-    pushNews("🏦 Cierre semanal: Taquilla +" + gate.toFixed(2) + "M, Patrocinio +" + sponsor.toFixed(2) + "M, Sueldos -" + wages.toFixed(2) + "M (Neto " + (net>=0?"+":"") + net.toFixed(2) + "M).");
-    safeSave();
-  }
-
-  function addManagementHub(){
-    var pane = document.getElementById("pane-inicio");
-    if(!pane || document.getElementById("fm-mgmt-hub")) return;
-    var box = document.createElement("div");
-    box.id = "fm-mgmt-hub";
-    box.className = "fm-hub-box";
-    pane.appendChild(box);
-    renderHubPanel();
-  }
-
-  function renderHubPanel(){
-    var box = document.getElementById("fm-mgmt-hub");
-    if(!box) return;
-    var st = getState() || {};
-    var wages = calcWeeklyWages(st);
-    var budget = getBudget(st);
-    var rep = data.finances.lastWeeklyReport;
-
-    var sessionOptions = Object.keys(SESIONES).map(function(k){
-      var s = SESIONES[k];
-      var sel = (data.training.focus === k) ? "blue" : "";
-      return '<button class="fm-btn ' + sel + '" onclick="window.FM_Amp.setEntrenamiento(\'' + k + '\')">' + s.nombre.split(" ")[0] + '</button>';
-    }).join(" ");
-
-    var listingsHtml = data.market.listings.slice(0,4).map(function(item){
-      return '<div class="fm-row-item">' +
-        '<div><b>' + banderaDe(item.nat) + ' ' + item.name + '</b> <small>(' + item.pos + ' · OVR ' + item.ovr + ' · ' + item.price.toFixed(1) + 'M)</small></div>' +
-        '<button class="fm-btn green" onclick="window.FM_Amp.fichar(\'' + item.id + '\')">Fichar</button>' +
-      '</div>';
-    }).join("");
-
-    var offersHtml = data.market.offers.length ? data.market.offers.map(function(o){
-      return '<div class="fm-row-item">' +
-        '<div><b>' + o.playerName + '</b> <small>(' + o.club + ' · ' + o.amount.toFixed(2) + 'M)</small></div>' +
-        '<div><button class="fm-btn green" onclick="window.FM_Amp.resolverOferta(\'' + o.id + '\',true)">Aceptar</button> ' +
-        '<button class="fm-btn" onclick="window.FM_Amp.resolverOferta(\'' + o.id + '\',false)">Rechazar</button></div>' +
-      '</div>';
-    }).join("") : '<p style="font-size:12px;opacity:.75;margin:6px 0 0">Sin ofertas pendientes esta semana.</p>';
-
-    var logsHtml = data.training.logs.slice(0,4).map(function(l){
-      return '<div class="fm-row-item"><span>' + l + '</span></div>';
-    }).join("") || '<p style="font-size:12px;opacity:.75">Avanza días para registrar sesiones.</p>';
-
-    box.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">' +
-        '<b style="font-size:15px">📋 Gestión Semanal: Entrenamiento, Mercado y Finanzas</b>' +
-        '<span style="font-size:12px;font-weight:800">Caja: ' + budget.toFixed(2) + ' M€ · Sueldos: ' + wages.toFixed(2) + ' M€/sem</span>' +
-      '</div>' +
-      '<div class="fm-hub-grid">' +
-        '<div class="fm-card-mini">' +
-          '<b>🏋️ Entrenamiento Semanal</b>' +
-          '<p style="font-size:12px;margin:6px 0 8px;opacity:.85">' + SESIONES[data.training.focus].desc + '</p>' +
-          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + sessionOptions + '</div>' +
-          logsHtml +
-        '</div>' +
-        '<div class="fm-card-mini">' +
-          '<b>💰 Mercado Activo</b>' +
-          listingsHtml +
-          '<div style="margin-top:10px"><b>📩 Ofertas por tu plantilla</b>' + offersHtml + '</div>' +
-        '</div>' +
-        '<div class="fm-card-mini">' +
-          '<b>🏦 Finanzas Realistas</b>' +
-          '<div class="fm-row-item"><span>Patrocinador semanal</span><b>+' + data.finances.sponsorWeekly.toFixed(2) + ' M€</b></div>' +
-          '<div class="fm-row-item"><span>Taquilla estimada</span><b>+' + data.finances.ticketBase.toFixed(2) + ' M€</b></div>' +
-          '<div class="fm-row-item"><span>Masa salarial</span><b>-' + wages.toFixed(2) + ' M€</b></div>' +
-          (rep ? '<div class="fm-row-item"><span>Último cierre (S' + rep.week + ')</span><b>' + (rep.net>=0?"+":"") + rep.net.toFixed(2) + ' M€</b></div>' : '') +
-        '</div>' +
-      '</div>';
-  }
-
-  // --- 3. Barra Inferior de Periódico ---
-  function addNewsTicker(){
-    if(document.getElementById("fm-news-ticker")) return;
-    var bar = document.createElement("div");
-    bar.id = "fm-news-ticker";
-    bar.innerHTML =
-      '<span class="tk-badge">PERIÓDICO</span>' +
-      '<div class="tk-marquee"><span class="tk-text" id="fm-ticker-text"></span></div>' +
-      '<button class="fm-btn" onclick="window.FM_Amp.abrirPeriodico()">Ver diario</button>';
+  card("fm5-eco",pane).innerHTML='<div class="card-title">Economía semanal</div>'+
+    '<div class="w-item">Sueldos: <b>'+fmtM2(totalWages())+'</b> · límite recomendado '+fmtM2(wageCap())+'</div>'+
+    (d.last?'<div class="w-item">Balance de la última jornada: <b>'+fmtSigned(num(d.last.net))+'</b><small>Gastos de funcionamiento: '+
+      (d.last.costs||[]).map(function(c){return esc(String(c[0]))+" "+fmtM2(num(c[1]))}).join(" · ")+'</small></div>':
+      '<div class="w-item"><small>El desglose aparece tras el primer partido.</small></div>');
+}
+function renderTraining(d){
+  var btn=document.querySelector("[data-train]");if(!btn)return;
+  var old=btn.closest(".card");old.style.display="none";
+  var el=card("fm5-train",old.parentNode,old);
+  var opts=function(sel,obj){return Object.keys(obj).map(function(k){return '<option value="'+k+'"'+(k===sel?" selected":"")+'>'+obj[k].n+'</option>'}).join("")};
+  var h='<div class="card-title">Plan de entrenamiento semanal</div>';
+  d.plan.forEach(function(k,i){
+    h+='<div class="w-plan"><b>'+DIAS[i]+(i<d.day?" ✓":"")+'</b><select data-plan="'+i+'"'+(i<d.day?" disabled":"")+' aria-label="Sesión del '+DIAS[i]+'">'+opts(k,SES)+'</select></div>';
+  });
+  h+='<div class="w-plan"><b>Intensidad</b><select data-int aria-label="Intensidad">'+opts(d.int,INT)+'</select></div>'+
+    '<div class="w-item"><small>La intensidad alta mejora más, pero cansa y lesiona, sobre todo por debajo del 70 % de condición.</small></div>'+
+    '<details class="w-item"><summary><b>Qué hace cada sesión</b></summary>'+
+    Object.keys(SES).map(function(k){return '<div class="w-item"><b>'+SES[k].n+'</b><small>'+SES[k].d+'</small></div>'}).join("")+'</details>'+
+    (d.log.length?'<div class="card-title" style="margin-top:12px">Informe de la semana</div>'+d.log.map(function(l){return '<div class="w-item">'+esc(String(l))+'</div>'}).join(""):"");
+  el.innerHTML=h;
+}
+function renderTicker(d){
+  var bar=document.getElementById("fm-diario");
+  if(!bar){
+    bar=document.createElement("button");bar.id="fm-diario";bar.type="button";
+    bar.innerHTML='<b>DIARIO</b><span class="t"><span></span></span>';
+    bar.onclick=openPaper;
     document.body.appendChild(bar);
-    renderTicker();
   }
-
-  function renderTicker(){
-    var el = document.getElementById("fm-ticker-text");
-    if(!el) return;
-    el.textContent = data.news.join("   •   ");
-  }
-
-  // --- 4. Nacionalidades ---
-  function decorateJugadores(){
-    var st = getState();
-    if(!st) return;
-
-    var squadList = document.getElementById("squad-list");
-    if(squadList){
-      squadList.querySelectorAll(".player-row").forEach(function(row){
-        var nombreEl = row.querySelector(".p-name");
-        if(!nombreEl || row.querySelector(".p-nac")) return;
-        var nac = getNac(nombreEl.textContent.trim());
-        var span = document.createElement("span");
-        span.className = "p-nac";
-        span.innerHTML = '<span class="nac-flag">' + nac.flag + '</span>' + nac.pais;
-        nombreEl.appendChild(span);
-      });
-    }
-
-    var marketCont = document.getElementById("market-container");
-    if(marketCont){
-      marketCont.querySelectorAll(".market-card").forEach(function(card){
-        if(card.querySelector(".p-nac")) return;
-        var nombreEl = card.querySelector(".p-name");
-        if(!nombreEl) return;
-        var nac = getNac(nombreEl.textContent.trim());
-        var span = document.createElement("span");
-        span.className = "p-nac";
-        span.innerHTML = '<span class="nac-flag">' + nac.flag + '</span>' + nac.pais;
-        nombreEl.appendChild(span);
-      });
-    }
-
-    document.querySelectorAll("#tactics-board .pin").forEach(function(pin){
-      if(pin.querySelector(".pin-nac")) return;
-      var label = pin.querySelector(".pin-label");
-      if(!label) return;
-      var nac = getNac(label.textContent.trim());
-      var badge = document.createElement("span");
-      badge.className = "pin-nac";
-      badge.style.cssText = "font-size:10px;margin-left:2px;";
-      badge.textContent = nac.flag;
-      label.appendChild(badge);
-    });
-
-    var academyCont = document.getElementById("academy-container");
-    if(academyCont){
-      academyCont.querySelectorAll(".academy-card").forEach(function(card){
-        if(card.querySelector(".ac-nac")) return;
-        var nombreEl = card.querySelector(".p-name");
-        if(!nombreEl) return;
-        var nac = getNac(nombreEl.textContent.trim());
-        var meta = document.createElement("div");
-        meta.className = "ac-nac";
-        meta.innerHTML = '<span class="nac-flag">' + nac.flag + '</span>' + nac.pais;
-        nombreEl.parentNode.insertBefore(meta, nombreEl.nextSibling);
-      });
-    }
-  }
-
-  // --- 5. Estadísticas de liga ---
-  function addStatsTab(){
-    var pane = document.getElementById("pane-torneos");
-    if(!pane || document.getElementById("torneos-estadisticas")) return;
-
-    var subnav = document.getElementById("torneos-subnav");
-    if(subnav){
-      var btn = document.createElement("button");
-      btn.className = "subnav-btn";
-      btn.textContent = "📊 Estadísticas";
-      btn.onclick = function(){
-        subnav.querySelectorAll(".subnav-btn").forEach(function(b){ b.classList.remove("active"); });
-        btn.classList.add("active");
-        ["torneos-clasificacion","torneos-calendario","torneos-copas","torneos-estadisticas"].forEach(function(id){
-          var el = document.getElementById(id);
-          if(el) el.style.display = (id === "torneos-estadisticas") ? "block" : "none";
-        });
-        renderStats();
-      };
-      subnav.appendChild(btn);
-    }
-
-    var div = document.createElement("div");
-    div.id = "torneos-estadisticas";
-    div.style.display = "none";
-    div.innerHTML =
-      '<div class="card stats-card"><div class="card-title">⚽ Pichichi (Goleadores)</div><div id="st-goleadores"></div></div>' +
-      '<div class="card stats-card"><div class="card-title">🎯 Máximos Asistentes</div><div id="st-asistentes"></div></div>' +
-      '<div class="card stats-card"><div class="card-title">🧤 Trofeo Zamora (Porteros)</div><div id="st-porteros"></div></div>' +
-      '<div class="card stats-card"><div class="card-title">🌟 MVP de la Liga</div><div id="st-mvp"></div></div>' +
-      '<div class="card stats-card"><div class="card-title">🟨 Tarjetas</div><div id="st-tarjetas"></div></div>';
-    pane.appendChild(div);
-
-    document.addEventListener("click", function(e){
-      if(e.target && e.target.closest && e.target.closest("#btn-play, #btn-sim, #btn-pause, .live-controls .btn")){
-        setTimeout(generarStatsAleatorias, 1500);
-      }
-    }, false);
-  }
-
-  function generarStatsAleatorias(){
-    var st = getState();
-    if(!st) return;
-    var jugadores = (st.squad || []).concat(st.youth || []);
-    if(!jugadores.length) return;
-
-    for(var i=0;i<2;i++){
-      var j = jugadores[Math.floor(Math.random()*jugadores.length)];
-      if(!j || !j.name) continue;
-      if(j.pos === "DEL" || j.pos === "MED"){
-        data.stats.goleadores[j.name] = (data.stats.goleadores[j.name] || 0) + 1;
-      }
-      if(Math.random() < 0.6){
-        data.stats.asistentes[j.name] = (data.stats.asistentes[j.name] || 0) + 1;
-      }
-    }
-    jugadores.filter(function(j){ return j.pos === "POR"; }).forEach(function(por){
-      if(!por || !por.name) return;
-      if(!data.stats.porteros[por.name]) data.stats.porteros[por.name] = { goles:0, partidos:0 };
-      data.stats.porteros[por.name].partidos++;
-      data.stats.porteros[por.name].goles += Math.floor(Math.random()*2);
-    });
-    if(Math.random() < 0.4){
-      var jt = jugadores[Math.floor(Math.random()*jugadores.length)];
-      if(jt && jt.name) data.stats.tarjetas[jt.name] = (data.stats.tarjetas[jt.name] || 0) + 1;
-    }
-    var goleadoresKeys = Object.keys(data.stats.goleadores);
-    if(goleadoresKeys.length){
-      var mvpName = goleadoresKeys[Math.floor(Math.random()*goleadoresKeys.length)];
-      data.stats.mvp[mvpName] = (data.stats.mvp[mvpName] || 0) + 1;
-    }
-    saveData();
-    renderStats();
-  }
-
-  function renderStats(){
-    function tablaStats(obj, isPortero){
-      var arr = [];
-      for(var k in obj){
-        if(!obj.hasOwnProperty(k)) continue;
-        var val = obj[k];
-        if(isPortero) arr.push({ name: k, val: val.goles, partidos: val.partidos });
-        else arr.push({ name: k, val: val });
-      }
-      if(isPortero) arr.sort(function(a,b){ return a.val - b.val || b.partidos - a.partidos; });
-      else arr.sort(function(a,b){ return b.val - a.val; });
-      if(!arr.length) return '<p style="color:#64748b;font-size:13px;padding:10px 0">Sin datos todavía. Juega alguna jornada para ver estadísticas.</p>';
-      var html = '<table><thead><tr><th>#</th><th>Jugador</th><th style="text-align:right">' + (isPortero ? 'Goles encajados' : 'Cantidad') + '</th></tr></thead><tbody>';
-      for(var i=0;i<Math.min(arr.length,10);i++){
-        var nac = getNac(arr[i].name);
-        html += '<tr><td class="st-pos">' + (i+1) + '</td><td><span class="nac-flag">' + nac.flag + '</span>' + arr[i].name + '</td><td class="st-val">' + arr[i].val + '</td></tr>';
-      }
-      return html + '</tbody></table>';
-    }
-    var g = document.getElementById("st-goleadores"); if(g) g.innerHTML = tablaStats(data.stats.goleadores, false);
-    var a = document.getElementById("st-asistentes"); if(a) a.innerHTML = tablaStats(data.stats.asistentes, false);
-    var p = document.getElementById("st-porteros"); if(p) p.innerHTML = tablaStats(data.stats.porteros, true);
-    var m = document.getElementById("st-mvp"); if(m) m.innerHTML = tablaStats(data.stats.mvp, false);
-    var t = document.getElementById("st-tarjetas"); if(t) t.innerHTML = tablaStats(data.stats.tarjetas, false);
-  }
-
-  // --- Init ---
-  function init(){
-    applyTheme();
-    addCommandCenter();
-    addManagementHub();
-    addNewsTicker();
-    addStatsTab();
-    decorateJugadores();
-    setInterval(decorateJugadores, 2000);
-    setInterval(renderCommandCenter, 6000);
-    console.log("🚀 Módulo Ampliación FM27 v4 cargado.");
-  }
-
-  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else setTimeout(init, 600);
-
-  window.FM_Amp = {
-    irA: function(tab){
-      if(typeof window.goTab === "function") window.goTab(tab);
-    },
-    abrirPeriodico: function(){
-      if(window.FM_Eventos && window.FM_Eventos.abrirPeriodico){
-        window.FM_Eventos.abrirPeriodico();
-      } else {
-        alert("📰 DIARIO BANQUILLO\n\n" + data.news.join("\n"));
-      }
-    },
-    avanzarDia: function(){ advanceDay(false); },
-    simularHastaPartido: simulateToMatchday,
-    setEntrenamiento: function(focusKey){
-      if(!SESIONES[focusKey]) return;
-      data.training.focus = focusKey;
-      saveData();
-      renderHubPanel();
-      toastA("Enfoque: " + SESIONES[focusKey].nombre);
-    },
-    fichar: function(id){
-      var idx = data.market.listings.findIndex(function(x){ return x.id === id; });
-      if(idx === -1) return;
-      var item = data.market.listings[idx];
-      var st = getState();
-      var budget = getBudget(st);
-      if(budget < item.price){ toastA("Sin presupuesto suficiente"); return; }
-      setBudget(st, budget - item.price);
-      if(st && Array.isArray(st.squad)){
-        st.squad.push({ name: item.name, pos: item.pos, ovr: item.ovr, age: item.age, wage: item.wage, nationality: item.nat, fitness: 90, morale: 75 });
-      }
-      data.market.listings.splice(idx, 1);
-      pushNews("✍️ Fichaje oficial: " + item.name + " (" + item.price.toFixed(1) + " M€) firma con el club.");
-      saveData(); safeSave(); renderCommandCenter(); renderHubPanel(); decorateJugadores();
-    },
-    resolverOferta: function(id, accept){
-      var idx = data.market.offers.findIndex(function(o){ return o.id === id; });
-      if(idx === -1) return;
-      var offer = data.market.offers[idx];
-      var st = getState();
-      if(accept && st){
-        setBudget(st, getBudget(st) + offer.amount);
-        if(Array.isArray(st.squad)){
-          st.squad = st.squad.filter(function(p){ return p.name !== offer.playerName; });
-        }
-        pushNews("💸 Venta cerrada: " + offer.playerName + " traspasado a " + offer.club + " por " + offer.amount.toFixed(2) + " M€.");
-      } else {
-        pushNews("✋ Rechazada la oferta de " + offer.club + " por " + offer.playerName + ".");
-      }
-      data.market.offers.splice(idx, 1);
-      saveData(); safeSave(); renderCommandCenter(); renderHubPanel();
-    },
-    toggleTema: function(){
-      data.lightTheme = !data.lightTheme;
-      saveData();
-      applyTheme();
-      renderCommandCenter();
-    }
+  var nav=document.querySelector(".bottom-nav");
+  bar.style.bottom=(nav&&getComputedStyle(nav).display!=="none"?nav.offsetHeight:0)+"px";
+  var txt=d.news.slice(0,6).map(function(n){return n.tag+": "+n.title}).join("   •   ")||"Sin noticias todavía.";
+  var s=bar.querySelector(".t span");if(s.textContent!==txt)s.textContent=txt;
+}
+function openPaper(){
+  var d=ensure();
+  openModal('<h2 id="modal-title" style="font-family:Georgia,serif">El Banquillo Diario</h2>'+
+    (d.news.length?d.news.map(function(n){return '<div class="w-item"><small>'+esc(String(n.tag))+' · Jornada '+(num(n.round)||1)+'</small><b>'+esc(String(n.title))+'</b><small>'+esc(String(n.body))+'</small></div>'}).join(""):"<p>Sin noticias todavía.</p>")+
+    '<button class="btn btn-ghost" onclick="closeModal()">Cerrar</button>');
+}
+function renderStats(){
+  var el=card("fm5-stats",document.getElementById("pane-torneos"));
+  var top=function(k,n){
+    var l=state.squad.filter(function(p){return p[k]>0}).sort(function(a,b){return b[k]-a[k]}).slice(0,5);
+    return '<div class="w-item"><b>'+n+'</b><small>'+(l.map(function(p){return esc(p.name)+" ("+num(p[k])+")"}).join(" · ")||"Sin datos todavía.")+'</small></div>';
   };
+  el.innerHTML='<div class="card-title">Estadísticas de tu plantilla</div>'+top("goles","Goleadores")+top("asist","Asistentes");
+}
+function render(){
+  var d=ensure();if(!d)return;
+  renderWeek(d);renderTraining(d);renderStats();renderTicker(d);
+  if(!marketWindow().open)document.querySelectorAll("#pane-mercado button").forEach(function(b){
+    if(/signPlayer|buyPlayer|negotiate|loanInPlayer|acceptOffer|counterOffer/.test(b.getAttribute("onclick")||""))b.disabled=true;
+  });
+}
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("[data-w],[data-dec]");
+  if(b){
+    if(b.dataset.w==="day")advance();
+    else if(b.dataset.w==="match")toMatch();
+    else decide(Number(b.dataset.dec),Number(b.dataset.op));
+    return;
+  }
+  if(e.target.closest&&e.target.closest(".nav-btn,.subnav-btn,.q-btn"))setTimeout(render,0);
+});
+document.addEventListener("change",function(e){
+  var t=e.target;
+  if(t.matches("[data-plan]")){ensure().plan[Number(t.dataset.plan)]=t.value;save();render()}
+  else if(t.matches("[data-int]")){ensure().int=t.value;save();render()}
+});
+window.addEventListener("resize",function(){if(state.fm5)renderTicker(state.fm5)});
+wrap("renderAll",function(o,t,a){var r=o.apply(t,a);render();return r});
+render();
+/* la barra del diario se recoloca cuando mejora.js termina de montar la interfaz */
+setTimeout(render,500);
+window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper};
 })();

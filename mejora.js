@@ -8,19 +8,6 @@
   // --- 1. Estilos ---
   var css = document.createElement("style");
   css.textContent = `
-    body{
-      background:
-        radial-gradient(1200px 600px at 80% -100px, rgba(34,197,94,.18), transparent 60%),
-        radial-gradient(900px 500px at -10% 10%, rgba(56,189,248,.14), transparent 55%),
-        linear-gradient(180deg,#05080f 0%,#0a101d 100%) !important;
-      background-attachment: fixed !important;
-    }
-    .card{
-      background: linear-gradient(145deg, rgba(22,32,50,.88), rgba(13,20,34,.94)) !important;
-      backdrop-filter: blur(12px) !important;
-      border: 1px solid rgba(255,255,255,.08) !important;
-      box-shadow: 0 12px 32px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08) !important;
-    }
     .btn{ text-transform: uppercase; letter-spacing:.4px; font-weight:900; }
     .btn-primary{
       background: linear-gradient(135deg,#22c55e 0%,#16a34a 100%) !important;
@@ -36,7 +23,7 @@
     }
     #pro-quick-panel{
       position: sticky; top: 60px; z-index: 45;
-      background: rgba(7,11,18,.94); backdrop-filter: blur(14px);
+      background: rgba(30,49,76,.96); backdrop-filter: blur(14px);
       border-bottom: 1px solid rgba(255,255,255,.08);
       padding: 8px 14px; display: flex; gap: 8px;
       overflow-x: auto; scrollbar-width: none;
