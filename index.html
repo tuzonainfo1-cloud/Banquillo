@@ -859,7 +859,7 @@ details.fold>summary::-webkit-details-marker{display:none}
   .team-pick-str b{font-size:16px;display:inline}
   .modal .btn{min-height:50px}
 }
-</style>
+\n.national-flag{display:inline-block;width:24px;height:16px;vertical-align:-3px;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.24);flex:none}\n</style>
 </head>
 <body>
 
@@ -1450,8 +1450,33 @@ function playerSalary(ovr,pos){
   return Math.max(0.004,Math.round(s*1000)/1000);
 }
 function nationalityFlag(country){
-  const flags={"España":"🇪🇸","Inglaterra":"🇬🇧","Escocia":"🇬🇧","Irlanda":"🇮🇪","Francia":"🇫🇷","Portugal":"🇵🇹","Italia":"🇮🇹","Alemania":"🇩🇪","Países Bajos":"🇳🇱","Argentina":"🇦🇷","Brasil":"🇧🇷","Uruguay":"🇺🇾","Marruecos":"🇲🇦","Senegal":"🇸🇳","Nigeria":"🇳🇬","Ghana":"🇬🇭","Austria":"🇦🇹","Suiza":"🇨🇭","Dinamarca":"🇩🇰","Japón":"🇯🇵","Turquía":"🇹🇷","Serbia":"🇷🇸","Croacia":"🇭🇷"};
-  return flags[country]||"🌍";
+  const flags={
+    "España":'<rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/>',
+    "Inglaterra":'<rect width="30" height="20" fill="#fff"/><path d="M12 0h6v20h-6zM0 7h30v6H0z" fill="#c8102e"/>',
+    "Escocia":'<rect width="30" height="20" fill="#0065bd"/><path d="M0 0l30 20M30 0L0 20" stroke="#fff" stroke-width="4"/>',
+    "Irlanda":'<rect width="10" height="20" fill="#169b62"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ff883e"/>',
+    "Francia":'<rect width="10" height="20" fill="#002395"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ed2939"/>',
+    "Portugal":'<rect width="12" height="20" fill="#006600"/><rect x="12" width="18" height="20" fill="#ff0000"/><circle cx="12" cy="10" r="3.3" fill="#ffdf00" stroke="#fff" stroke-width=".5"/>',
+    "Italia":'<rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ce2b37"/>',
+    "Alemania":'<rect width="30" height="6.67" fill="#111"/><rect y="6.67" width="30" height="6.66" fill="#d00"/><rect y="13.33" width="30" height="6.67" fill="#ffce00"/>',
+    "Países Bajos":'<rect width="30" height="6.67" fill="#ae1c28"/><rect y="6.67" width="30" height="6.66" fill="#fff"/><rect y="13.33" width="30" height="6.67" fill="#21468b"/>',
+    "Argentina":'<rect width="30" height="6.67" fill="#75aadb"/><rect y="6.67" width="30" height="6.66" fill="#fff"/><rect y="13.33" width="30" height="6.67" fill="#75aadb"/><circle cx="15" cy="10" r="2" fill="#f6b40e"/>',
+    "Brasil":'<rect width="30" height="20" fill="#009b3a"/><path d="M15 2L27 10 15 18 3 10Z" fill="#ffdf00"/><circle cx="15" cy="10" r="4.3" fill="#002776"/>',
+    "Uruguay":'<rect width="30" height="20" fill="#fff"/><path d="M0 4h30M0 8h30M0 12h30M0 16h30" stroke="#0038a8" stroke-width="2"/><circle cx="5" cy="3" r="2" fill="#fcd116"/>',
+    "Marruecos":'<rect width="30" height="20" fill="#c1272d"/><path d="M15 4l1.5 4.2 4.5 0-3.6 2.6 1.4 4.2-3.8-2.6-3.8 2.6 1.4-4.2L9 8.2h4.5z" fill="none" stroke="#006233" stroke-width="1"/>',
+    "Senegal":'<rect width="10" height="20" fill="#00853f"/><rect x="10" width="10" height="20" fill="#fdef42"/><rect x="20" width="10" height="20" fill="#e31b23"/><path d="M15 6l1.2 3.1 3.3.1-2.6 2 1 3.2-2.9-1.9-2.8 1.9 1-3.2-2.7-2 3.4-.1z" fill="#00853f"/>',
+    "Nigeria":'<rect width="10" height="20" fill="#008751"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#008751"/>',
+    "Ghana":'<rect width="30" height="6.67" fill="#ce1126"/><rect y="6.67" width="30" height="6.66" fill="#fcd116"/><rect y="13.33" width="30" height="6.67" fill="#006b3f"/><path d="M15 7l1.2 2.3 2.5.4-1.8 1.8.4 2.5-2.3-1.2-2.3 1.2.4-2.5-1.8-1.8 2.5-.4z" fill="#111"/>',
+    "Austria":'<rect width="30" height="6.67" fill="#ed2939"/><rect y="6.67" width="30" height="6.66" fill="#fff"/><rect y="13.33" width="30" height="6.67" fill="#ed2939"/>',
+    "Suiza":'<rect width="30" height="20" fill="#d52b1e"/><path d="M12 3h6v5.5h5.5v5H18V19h-6v-5.5H6.5v-5H12z" fill="#fff"/>',
+    "Dinamarca":'<rect width="30" height="20" fill="#c60c30"/><path d="M8 0h3v20H8zM0 8h30v3H0z" fill="#fff"/>',
+    "Japón":'<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="5.5" fill="#bc002d"/>',
+    "Turquía":'<rect width="30" height="20" fill="#e30a17"/><circle cx="12" cy="10" r="5" fill="#fff"/><circle cx="14" cy="9" r="4" fill="#e30a17"/><path d="M19 6l1.2 2.7 3 .2-2.3 1.9.8 2.9-2.7-1.6-2.5 1.6.7-2.9-2.2-1.9 2.9-.2z" fill="#fff"/>',
+    "Serbia":'<rect width="30" height="6.67" fill="#c6363c"/><rect y="6.67" width="30" height="6.66" fill="#0c4076"/><rect y="13.33" width="30" height="6.67" fill="#fff"/>',
+    "Croacia":'<rect width="30" height="6.67" fill="#ff0000"/><rect y="6.67" width="30" height="6.66" fill="#fff"/><rect y="13.33" width="30" height="6.67" fill="#171796"/><path d="M11 7h8v6h-8z" fill="#f5f5f5" stroke="#d00" stroke-width=".6"/>'
+  };
+  const art=flags[country]||'<rect width="30" height="20" fill="#6b7280"/><circle cx="15" cy="10" r="5" fill="#fff"/>';
+  return '<svg class="national-flag" role="img" aria-label="'+String(country||"Nacionalidad")+'" viewBox="0 0 30 20" width="24" height="16" xmlns="http://www.w3.org/2000/svg">'+art+'<rect x=".4" y=".4" width="29.2" height="19.2" rx="1.5" fill="none" stroke="rgba(0,0,0,.3)" stroke-width=".8"/></svg>';
 }
 function nationalityForLeague(league){
   const pools={
