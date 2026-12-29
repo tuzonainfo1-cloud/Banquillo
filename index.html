@@ -122,7 +122,8 @@ label.field select,label.field input{text-transform:none;letter-spacing:0;color:
 /* ---------- Inicio: rejilla escritorio ---------- */
 .home-grid{display:grid;gap:0}
 @media(min-width:900px){
-  .home-grid{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start}
+  .home-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,.95fr);gap:14px;align-items:start}
+  .home-main,.home-center,.home-side{display:block;min-width:0}
   .home-center{display:none}
   .squad-grid{display:grid;grid-template-columns:430px 1fr;gap:14px;align-items:start}
   .cards-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -131,11 +132,9 @@ label.field select,label.field input{text-transform:none;letter-spacing:0;color:
   .market-grid>.card{margin-bottom:0}
 }
 @media(min-width:1180px){
-  .home-grid{grid-template-columns:minmax(0,1.45fr) minmax(250px,.9fr) minmax(250px,.9fr);gap:14px}
-  .home-main,.home-center,.home-side{display:contents}
-  #home-stats,#home-board,#home-finance{grid-column:2}
-  #home-news,#home-next,#home-table,#download-card-home{grid-column:3}
-  #match-banner,#season-end-box,#xi-warning,#live-box,#play-controls,#tactics-card,#event-box,#last-result-box{grid-column:1}
+  .home-grid{grid-template-columns:minmax(0,1.35fr) minmax(260px,.9fr) minmax(260px,.9fr);gap:14px;align-items:start}
+  .home-main,.home-center,.home-side{display:block;min-width:0}
+  .home-center{display:block}
   .market-grid{grid-template-columns:1fr 1fr 1fr}
 }
 
@@ -1089,6 +1088,7 @@ details.fold>summary::-webkit-details-marker{display:none}
       <p class="card-sub" style="margin-bottom:12px">Los juveniles progresan cada temporada según su potencial y el nivel de tu ciudad deportiva. Promociónalos cuando estén listos: no cuestan traspaso.</p>
       <button class="btn btn-blue" id="btn-scout" onclick="scoutYouth()" style="margin-bottom:0"></button>
     </div>
+    <div class="card" id="youth-development"></div>
     <div class="cards-grid" id="academy-container"></div>
   </section>
 
@@ -2492,6 +2492,10 @@ function openNotifications(){
   openModal(`<div class="notif-head"><h2 id="modal-title">🔔 Notificaciones${unread?" ("+unread+" sin leer)":""}</h2>
     <button class="notif-close" onclick="closeModal()" aria-label="Cerrar notificaciones">✕</button></div>
     <p>Los avisos importantes también aparecen como mensaje emergente. Toca una notificación para ir a su sección (Mercado, Plantilla, Club…).</p>
+    <div class="btn-row" style="margin:12px 0">
+      <button class="btn btn-primary" onclick="FM_Pro.save()">💾 Guardar partida</button>
+      <button class="btn btn-blue" onclick="FM_Pro.load()">📂 Cargar partida</button>
+    </div>
     <div class="notif-list">${rows}</div>
     ${list.length?`<div class="btn-row">
       <button class="btn btn-blue" onclick="markAllNotificationsRead(true)" ${unread?"":"disabled"}>Marcar todas como leídas</button>
