@@ -311,6 +311,7 @@ wrap("startNextSeason",function(o,t,a){
   if(state.round<=38)return o.apply(t,a);
   ensure();
   var list=objList(),ok=list.filter(function(x){return x[1]}).length;
+  prepareManagerSeason(computeSummary());
   var res=o.apply(t,a);
   var d=state.fm5,txt="Cumplidos "+ok+" de "+list.length+" objetivos.";
   if(ok>=4){var b=r2(ok*.8*F());earn(b,"Premio de la directiva");state.confidence=clamp(state.confidence+6,0,100);txt+=" Premio de "+fmtM2(b)+"."}
@@ -334,6 +335,13 @@ css.textContent=[
  ".w-days{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:10px 0}",
  ".w-day{text-align:center;padding:7px 2px;border-radius:9px;background:var(--surface3);font-size:11px;font-weight:800;border:1px solid var(--border)}",
  ".w-day.done{opacity:.55}.w-day.now{background:var(--green);color:#052e16;border-color:transparent}",
+ ".match-day-card{padding:10px 0}",
+ ".match-day-opponent{display:flex;justify-content:center;align-items:center;gap:12px;font-size:clamp(18px,3vw,26px);font-weight:900;padding:12px 4px;text-align:center}",
+ ".match-day-opponent b{font-size:12px;color:var(--gold)}",
+ "#play-controls{display:none!important}",
+ "#fm5-home-week{margin-bottom:12px}",
+ ".topbar-action{white-space:nowrap}",
+ "@media(max-width:560px){.topbar-action{padding:6px 7px!important;font-size:11px!important}.topbar-action span{display:none}}",
  ".w-row{display:flex;gap:8px;flex-wrap:wrap}.w-row .btn{flex:1;margin:0;min-width:120px}",
  ".w-item{border-top:1px solid var(--border);padding:9px 0;font-size:13px}",
  ".w-item small{color:var(--muted);display:block}",
