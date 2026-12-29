@@ -350,8 +350,11 @@ function card(id,parent,before){
   return el;
 }
 function renderWeek(d){
-  var pane=document.getElementById("pane-inicio");
-  var el=card("fm5-week",pane,pane.querySelector(".home-grid"));
+  var pane=document.getElementById("plantilla-campo");
+  if(!pane)return;
+  var el=document.getElementById("fm5-week");
+  if(!el)el=card("fm5-week",pane,pane.firstElementChild);
+  else if(el.parentNode!==pane)pane.insertBefore(el,pane.firstElementChild);
   el.style.display=state.round>38?"none":"";
   var h='<div class="card-title">Semana de la jornada '+Math.min(state.round,38)+'</div><div class="w-days">'+
     DIAS.map(function(n,i){return '<div class="w-day'+(i<d.day?" done":i===d.day?" now":"")+'">'+(i===MATCH?"⚽ ":"")+n.slice(0,3)+'</div>'}).join("")+'</div>';
@@ -422,15 +425,13 @@ function renderStats(){
 }
 function placeHomeSections(){
   var side=document.querySelector("#pane-inicio .home-side");
+  var center=document.getElementById("home-center");
   var news=document.getElementById("home-news");
-  if(!side||!news)return;
-  var train=document.getElementById("fm5-train");
-  var event=document.getElementById("event-box");
-  var week=document.getElementById("fm5-week");
-  var anchor=news.nextSibling;
-  [train,event,week].forEach(function(el){
-    if(el)side.insertBefore(el,anchor);
-  });
+  if(!side||!center||!news)return;
+  var cards=["home-stats","home-board","home-finance"].map(function(id){return document.getElementById(id)}).filter(Boolean);
+  var wide=window.matchMedia&&window.matchMedia("(min-width:1180px)").matches;
+  if(wide)cards.forEach(function(el){center.appendChild(el)});
+  else cards.forEach(function(el){side.insertBefore(el,news)});
 }
 function render(){
   var d=ensure();if(!d)return;
