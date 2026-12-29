@@ -623,9 +623,10 @@ function placeTacticsInSquad(){
   var card=document.getElementById("tactics-card");
   var target=document.getElementById("plantilla-campo");
   var pitchCard=target&&target.querySelector(".card");
-  if(card&&target&&pitchCard&&card.parentNode!==target){
-    target.insertBefore(card,pitchCard.nextSibling);
+  if(card&&target&&pitchCard){
+    if(card.parentNode!==target)target.insertBefore(card,pitchCard.nextSibling);
     card.style.display="";
+    card.setAttribute("aria-label","Ajustes tácticos de la plantilla");
   }
 }
 function clearStaleNotices(){
