@@ -420,9 +420,21 @@ function renderStats(){
   };
   el.innerHTML='<div class="card-title">Estadísticas de tu plantilla</div>'+top("goles","Goleadores")+top("asist","Asistentes");
 }
+function placeHomeSections(){
+  var side=document.querySelector("#pane-inicio .home-side");
+  var news=document.getElementById("home-news");
+  if(!side||!news)return;
+  var train=document.getElementById("fm5-train");
+  var event=document.getElementById("event-box");
+  var week=document.getElementById("fm5-week");
+  var anchor=news.nextSibling;
+  [train,event,week].forEach(function(el){
+    if(el)side.insertBefore(el,anchor);
+  });
+}
 function render(){
   var d=ensure();if(!d)return;
-  renderWeek(d);renderTraining(d);renderStats();renderTicker(d);
+  renderWeek(d);renderTraining(d);renderStats();renderTicker(d);placeHomeSections();
   if(!marketWindow().open)document.querySelectorAll("#pane-mercado button").forEach(function(b){
     if(/signPlayer|buyPlayer|negotiate|loanInPlayer|acceptOffer|counterOffer/.test(b.getAttribute("onclick")||""))b.disabled=true;
   });
