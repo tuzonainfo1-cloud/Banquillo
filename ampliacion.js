@@ -338,7 +338,6 @@ css.textContent=[
  ".match-day-card{padding:10px 0}",
  ".match-day-opponent{display:flex;justify-content:center;align-items:center;gap:12px;font-size:clamp(18px,3vw,26px);font-weight:900;padding:12px 4px;text-align:center}",
  ".match-day-opponent b{font-size:12px;color:var(--gold)}",
- "#play-controls{display:none!important}",
  "#fm5-home-week{margin-bottom:12px}",
  ".topbar-action{white-space:nowrap}",
  "@media(max-width:560px){.topbar-action{padding:6px 7px!important;font-size:11px!important}.topbar-action span{display:none}}",
