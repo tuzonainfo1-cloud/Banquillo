@@ -5069,7 +5069,6 @@ function computeSummary(){
 function showSeasonSummary(){
   if(state.round<=38){toast("La temporada se cierra tras la jornada 38 (vas por la "+state.round+").");return}
   const s=computeSummary(),sim=s.sim;
-  prepareManagerSeason(s);
   save();
   const up=sim.newDivision<sim.userDiv,down=sim.newDivision>sim.userDiv;
   const moveLine=(label,names)=>"<li>"+label+": "+names.map(esc).join(", ")+"</li>";
