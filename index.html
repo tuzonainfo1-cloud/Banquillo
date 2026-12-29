@@ -132,10 +132,13 @@ label.field select,label.field input{text-transform:none;letter-spacing:0;color:
   .market-grid>.card{margin-bottom:0}
 }
 @media(min-width:1180px){
-  .home-grid{grid-template-columns:minmax(0,1.35fr) minmax(260px,.9fr) minmax(260px,.9fr);gap:14px;align-items:start}
-  .home-main,.home-center,.home-side{display:block;min-width:0}
-  .home-center{display:block}
+  .home-grid{grid-template-columns:minmax(0,1.3fr) minmax(320px,.9fr);gap:18px;align-items:start}
+  .home-main,.home-side{display:block;min-width:0}
+  .home-center{display:none}
   .market-grid{grid-template-columns:1fr 1fr 1fr}
+}
+@media(min-width:1500px){
+  .home-grid{grid-template-columns:minmax(0,1.35fr) minmax(360px,.9fr);gap:20px}
 }
 
 /* ---------- Campo táctico ---------- */
@@ -2493,8 +2496,8 @@ function openNotifications(){
     <button class="notif-close" onclick="closeModal()" aria-label="Cerrar notificaciones">✕</button></div>
     <p>Los avisos importantes también aparecen como mensaje emergente. Toca una notificación para ir a su sección (Mercado, Plantilla, Club…).</p>
     <div class="btn-row" style="margin:12px 0">
-      <button class="btn btn-primary" onclick="FM_Pro.save()">💾 Guardar partida</button>
-      <button class="btn btn-blue" onclick="FM_Pro.load()">📂 Cargar partida</button>
+      <button class="btn btn-primary" onclick="FM_Pro.save()">💾 Guardar partida ahora</button>
+      <button class="btn btn-blue" onclick="FM_Pro.load()">📂 Cargar partida guardada</button>
     </div>
     <div class="notif-list">${rows}</div>
     ${list.length?`<div class="btn-row">
@@ -3042,6 +3045,22 @@ function selectPlayer(id){
 function renderCantera(){
   $("btn-scout").textContent="Ojear un juvenil ("+fmtM2(scoutCost())+")";
   $("btn-scout").disabled=state.budget<scoutCost()||state.academy.length>=8;
+  const youthReady=clamp(teamByName(state.userTeam).str-2,58,72);
+  const prospects=state.academy.slice().sort((a,b)=>(b.pot-b.ovr)-(a.pot-a.ovr)||b.pot-a.pot);
+  const best=prospects[0];
+  $("youth-development").innerHTML=best?`
+    <div class="card-title">Informe de cantera · Recomendación</div>
+    <div class="w-item"><b>${esc(best.name)} · ${POS_LABEL[best.pos]}</b>
+      <small>${best.age} años · Nivel actual ${best.ovr} · Potencial ${best.pot} · Margen de mejora +${Math.max(0,best.pot-best.ovr)}</small>
+    </div>
+    <div class="bar blue" style="height:8px;margin:9px 0"><i style="width:${clamp(best.ovr/best.pot*100,0,100)}%"></i></div>
+    <p class="card-sub">${best.ovr>=youthReady&&state.squad.length<30
+      ?"Recomendación: está cerca del nivel del primer equipo. Valora promocionarlo para darle minutos y acelerar su desarrollo."
+      :state.squad.length>=30
+        ?"La plantilla está completa. Mantén al juvenil en formación hasta liberar una ficha."
+        :"Recomendación: mantenerlo en la academia y seguir desarrollándolo. Prioriza sesiones de cantera y minutos de entrenamiento."}</p>
+    <div class="w-item"><b>Prioridad de seguimiento</b><small>${prospects.slice(0,3).map(p=>esc(p.name)+" ("+p.ovr+"/"+p.pot+")").join(" · ")}</small></div>`
+    :'<div class="card-title">Informe de cantera</div><p class="card-sub">Todavía no hay juveniles. Ojea un jugador para recibir una recomendación de desarrollo y promoción.</p>';
   $("academy-container").innerHTML=state.academy.length?state.academy.map(p=>`
     <div class="card market-card academy-card pos-${p.pos}">
       <div style="display:flex;gap:12px;align-items:center">
