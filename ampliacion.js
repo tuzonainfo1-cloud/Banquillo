@@ -512,12 +512,13 @@ function renderInternationalScout(){
   if(!el||!state)return;
   var countries=Object.keys(NATIONAL_NAMES||{}).filter(function(c){return c!=="España"&&c!=="Inglaterra"});
   var d=ensure(),cost=[.25,.09,.035][(state.division||1)-1];
-  var cooldown=d.scoutLastRound&&state.round<d.scoutLastRound+3;
+  var nowWeek=state.year*40+state.round,readyWeek=(d.scoutLastWeek||0)+3;
+  var cooldown=!!d.scoutLastWeek&&nowWeek<readyWeek;
   el.innerHTML='<div class="card-title">🌍 Ojeadores internacionales</div>'+
     '<p class="card-sub">Envía un ojeador a otro país para descubrir un juvenil de esa nacionalidad. Cada misión cuesta '+fmtM2(cost)+' y requiere tres jornadas entre viajes.</p>'+
     '<div class="controls-row"><label class="field">País de búsqueda<select id="international-scout-country">'+countries.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join("")+'</select></label>'+
     '<button class="btn btn-blue" style="align-self:end" onclick="FM_Amp.scoutInternational()" '+(state.academy.length>=8||cooldown||state.budget<cost?'disabled':'')+'>Enviar ojeador · '+fmtM2(cost)+'</button></div>'+
-    '<p class="card-sub" style="margin-top:8px">'+(state.academy.length>=8?'La cantera está llena. Promociona o libera una plaza.':cooldown?'El ojeador está de viaje. Disponible desde la jornada '+(d.scoutLastRound+3)+'.':'Los jugadores descubiertos se incorporan directamente a tu cantera con nombre y bandera de su país.')+'</p>';
+    '<p class="card-sub" style="margin-top:8px">'+(state.academy.length>=8?'La cantera está llena. Promociona o libera una plaza.':cooldown?'El ojeador está de viaje. Disponible desde la jornada '+(readyWeek%40)+' de la temporada '+Math.floor(readyWeek/40)+'.':'Los jugadores descubiertos se incorporan directamente a tu cantera con nombre y bandera de su país.')+'</p>';
 }
 function scoutInternational(){
   if(!state||live)return;
@@ -525,7 +526,8 @@ function scoutInternational(){
   var country=sel&&sel.value;
   if(!country||!NATIONAL_NAMES[country]){toast("Selecciona un país para la búsqueda.");return}
   if(state.academy.length>=8){toast("La cantera está llena. Libera una plaza primero.");return}
-  if(d.scoutLastRound&&state.round<d.scoutLastRound+3){toast("El ojeador sigue de viaje. Vuelve en la jornada "+(d.scoutLastRound+3)+".");return}
+  var nowWeek=state.year*40+state.round,readyWeek=(d.scoutLastWeek||0)+3;
+  if(d.scoutLastWeek&&nowWeek<readyWeek){toast("El ojeador sigue de viaje. Vuelve en la jornada "+(readyWeek%40)+" de la temporada "+Math.floor(readyWeek/40)+".");return}
   var cost=[.25,.09,.035][(state.division||1)-1];
   if(state.budget<cost){toast("No hay presupuesto suficiente para enviar al ojeador.");return}
   spend(cost,"Ojeador internacional · "+country);
@@ -534,7 +536,7 @@ function scoutInternational(){
   var name="",tries=0;
   do{name=pick(pool.first)+" "+pick(pool.last);tries++}while(used.has(name)&&tries<40);
   youth.name=name;youth.nacionalidad=country;youth.canterano=true;
-  d.scoutLastRound=state.round;
+  d.scoutLastWeek=nowWeek;
   paper("CANTERA INTERNACIONAL","Nuevo talento descubierto en "+country,name+" · "+youth.age+" años · "+youth.pos+" · potencial "+youth.pot+".");
   if(typeof notify==="function")notify("news","Ojeador internacional",name+" ("+country+") se incorpora a la cantera.",{browser:false});
   save();renderAll();toast("🌍 "+name+" descubierto en "+country+" y añadido a la cantera.");
