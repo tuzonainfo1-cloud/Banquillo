@@ -63,7 +63,12 @@ function F(){return divMoneyFactor()}
 function r2(v){return Math.round(v*100)/100}
 function num(v){return Number(v)||0}
 function weekNow(){return state.year*100+state.round}
-function gameDate(d){return new Date(state.year,7,15+(state.round-1)*7+(d?d.day:0))}
+function gameDate(d){
+  var match=new Date(state.year,7,15+(state.round-1)*7);
+  match.setDate(match.getDate()+((6-match.getDay()+7)%7));
+  match.setDate(match.getDate()-(5-(d?d.day:0)));
+  return match;
+}
 function dateLabel(d){return gameDate(d).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
 function checkMonth(d){
   var dt=gameDate(d),stamp=dt.getFullYear()+"-"+dt.getMonth();
