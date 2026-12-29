@@ -326,9 +326,9 @@ wrap("startNextSeason",function(o,t,a){
 /* ---------- Interfaz ---------- */
 /* Fondo claro, campo y camisetas (así no hace falta tocar index.html) */
 var look=document.createElement("style");
-look.textContent="\n/* ================= Mantener el tema oscuro original y mejorar el césped ================= */\n.pitch,.live-pitch{--grass:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E\")}\n.pitch{background:var(--grass),\n  radial-gradient(90% 60% at 50% 0,rgba(255,255,255,.14),transparent 70%),\n  radial-gradient(120% 90% at 50% 50%,transparent 60%,rgba(0,0,0,.25)),\n  repeating-linear-gradient(0deg,#2ea44f 0 40px,#25903f 40px 80px)}\n.live-pitch{background:var(--grass),\n  radial-gradient(90% 70% at 50% 0,rgba(255,255,255,.14),transparent 70%),\n  radial-gradient(120% 90% at 50% 50%,transparent 60%,rgba(0,0,0,.25)),\n  repeating-linear-gradient(90deg,#2ea44f 0 44px,#25903f 44px 88px)}\n/* Porterias con red */\n.pitch::after,.live-pitch::after{content:\"\";position:absolute;inset:0;pointer-events:none;\n  --red-h:repeating-linear-gradient(0deg,rgba(255,255,255,.55) 0 1px,transparent 1px 4px),\n          repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 4px)}\n.pitch::after{background:var(--red-h);\n  -webkit-mask:linear-gradient(#000 0 0) 50% 0/19% 9px no-repeat,linear-gradient(#000 0 0) 50% 100%/19% 9px no-repeat;\n  mask:linear-gradient(#000 0 0) 50% 0/19% 9px no-repeat,linear-gradient(#000 0 0) 50% 100%/19% 9px no-repeat}\n.live-pitch::after{background:var(--red-h);\n  -webkit-mask:linear-gradient(#000 0 0) 0 50%/9px 24% no-repeat,linear-gradient(#000 0 0) 100% 50%/9px 24% no-repeat;\n  mask:linear-gradient(#000 0 0) 0 50%/9px 24% no-repeat,linear-gradient(#000 0 0) 100% 50%/9px 24% no-repeat}\n/* Camisetas en la alineacion */\n.pin-circle{background:transparent;border:0;border-radius:0;box-shadow:none;width:44px;height:40px;isolation:isolate;\n  text-shadow:none;filter:drop-shadow(0 0 1.5px var(--pin-ring,#fff)) drop-shadow(0 5px 3px rgba(0,0,0,.45))}\n.pin-circle::before{content:\"\";position:absolute;inset:0;z-index:-1;background:var(--pin-bg,#0b1220);\n  clip-path:polygon(30% 0,40% 9%,60% 9%,70% 0,100% 18%,89% 42%,78% 36%,78% 100%,22% 100%,22% 36%,11% 42%,0 18%)}\n.pin.selected .pin-circle{background:transparent;box-shadow:none;filter:drop-shadow(0 0 3px var(--gold)) drop-shadow(0 0 3px var(--gold))}\n.pin.outpos .pin-circle{filter:drop-shadow(0 0 2px var(--orange)) drop-shadow(0 0 2px var(--orange))}\n.dot{box-shadow:0 7px 5px -1px rgba(0,0,0,.45),inset 0 -4px 6px rgba(0,0,0,.3)}\n\n.bottom-nav{background:rgba(30,49,76,.97)}\n";
+look.textContent="\n/* ================= Mantener el tema oscuro original y mejorar el césped ================= */\n.pitch,.live-pitch{--grass:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E\")}\n.pitch{background:var(--grass),\n  radial-gradient(90% 60% at 50% 0,rgba(255,255,255,.14),transparent 70%),\n  radial-gradient(120% 90% at 50% 50%,transparent 60%,rgba(0,0,0,.25)),\n  repeating-linear-gradient(0deg,#2ea44f 0 40px,#25903f 40px 80px)}\n.live-pitch{background:var(--grass),\n  radial-gradient(90% 70% at 50% 0,rgba(255,255,255,.14),transparent 70%),\n  radial-gradient(120% 90% at 50% 50%,transparent 60%,rgba(0,0,0,.25)),\n  repeating-linear-gradient(90deg,#2ea44f 0 44px,#25903f 44px 88px)}\n/* Porterias con red */\n.pitch::after,.live-pitch::after{content:\"\";position:absolute;inset:0;pointer-events:none;\n  --red-h:repeating-linear-gradient(0deg,rgba(255,255,255,.55) 0 1px,transparent 1px 4px),\n          repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 4px)}\n.pitch::after{background:var(--red-h);\n  -webkit-mask:linear-gradient(#000 0 0) 50% 0/19% 9px no-repeat,linear-gradient(#000 0 0) 50% 100%/19% 9px no-repeat;\n  mask:linear-gradient(#000 0 0) 50% 0/19% 9px no-repeat,linear-gradient(#000 0 0) 50% 100%/19% 9px no-repeat}\n.live-pitch::after{background:var(--red-h);\n  -webkit-mask:linear-gradient(#000 0 0) 0 50%/9px 24% no-repeat,linear-gradient(#000 0 0) 100% 50%/9px 24% no-repeat;\n  mask:linear-gradient(#000 0 0) 0 50%/9px 24% no-repeat,linear-gradient(#000 0 0) 100% 50%/9px 24% no-repeat}\n/* Camisetas en la alineacion */\n.pin-circle{background:transparent;border:0;border-radius:0;box-shadow:none;width:44px;height:40px;isolation:isolate;\n  text-shadow:none;filter:drop-shadow(0 0 1.5px var(--pin-ring,#fff)) drop-shadow(0 5px 3px rgba(0,0,0,.45))}\n.pin-circle::before{content:\"\";position:absolute;inset:0;z-index:-1;background:var(--pin-bg,#0b1220);\n  clip-path:polygon(30% 0,40% 9%,60% 9%,70% 0,100% 18%,89% 42%,78% 36%,78% 100%,22% 100%,22% 36%,11% 42%,0 18%)}\n.pin.selected .pin-circle{background:transparent;box-shadow:none;filter:drop-shadow(0 0 3px var(--gold)) drop-shadow(0 0 3px var(--gold))}\n.pin.outpos .pin-circle{filter:drop-shadow(0 0 2px var(--orange)) drop-shadow(0 0 2px var(--orange))}\n.dot{box-shadow:0 7px 5px -1px rgba(0,0,0,.45),inset 0 -4px 6px rgba(0,0,0,.3)}\n\n.bottom-nav{background:rgba(30,49,76,.97)}\n/* Fondo claro con ambiente de estadio y tarjetas azul-gris */\n:root{color-scheme:light;--bg:#dceaf4;--surface:#f7fbff;--surface2:#edf5fb;--surface3:#e3edf6;--border:#b8cddd;--text:#142b43;--muted:#526b82;--faint:#71869a;--blue:#087db5;--blue-d:#e0f2fe;--green:#159447;--green-d:#e4f8eb;--gold:#d49b00}\nbody{background:linear-gradient(180deg,rgba(225,243,255,.92) 0%,rgba(226,241,249,.95) 36%,rgba(204,228,214,.98) 100%),repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 70px,rgba(25,112,65,.045) 70px 140px)!important;color:var(--text)}\n.topbar{background:rgba(247,251,255,.94);border-bottom:2px solid #91b6ce;box-shadow:0 3px 14px rgba(27,65,92,.12)}\n.card{background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(237,246,252,.97));border-color:#b7cddd;box-shadow:0 8px 22px rgba(34,75,105,.10)}\n.card-title{color:#31536d}.card-sub{color:#526b82}.btn-ghost{background:#e5eff7;color:#17364f;border-color:#b5cbdc}\nselect,input[type="search"],input[type="text"],.w-plan select{background:#f8fbff;color:#17364f;border-color:#b5cbdc}\n.bottom-nav{background:rgba(239,247,252,.97);border:1px solid #b7cddd;box-shadow:0 8px 28px rgba(25,62,88,.18)}\n.nav-btn{color:#38556c}.nav-btn.active{background:#dceef9;color:#087db5}\n.home-side .card,.home-main .card{color:var(--text)}\n.w-item{border-color:#d0dfeb}.w-item small{color:#5d7488}\n.w-day{background:#e8f1f8;border-color:#c1d5e4;color:#24435c}.w-day.done{background:#d8eee0;color:#23613b}.w-day.now{background:#16984a;color:#fff}\n.match-banner{box-shadow:0 12px 28px rgba(20,65,45,.18)}\n.topbar .save-tag{color:#526b82}.money-tag{color:#087a42;background:#e4f8eb;border-color:#a6ddbb}\n.home-grid{position:relative}\n@media(prefers-reduced-motion:no-preference){body{background-size:cover;background-attachment:fixed}}\n";
 document.head.appendChild(look);
-var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content="#2b4a70";
+var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content="#e8f3fa";
 
 var css=document.createElement("style");
 css.textContent=[
@@ -385,40 +385,36 @@ function card(id,parent,before){
   return el;
 }
 function renderWeek(d){
-  var pane=document.getElementById("plantilla-campo");
-  var home=document.getElementById("home-center");
+  var homeMain=document.querySelector("#pane-inicio .home-main");
+  var eventBox=document.getElementById("event-box");
+  var lastBox=document.getElementById("last-result-box");
   var dayName=DIAS[Math.min(d.day,MATCH)];
   var isMatch=d.day===MATCH||state.round>38;
   var fixture=state.round<=38?userFixture():null;
-  var opponent=fixture?(fixture.h===state.userTeam?fixture.a:fixture.h):"Temporada finalizada";
   var training=d.day<MATCH?SES[d.plan[d.day]]:null;
   var h='<div class="card-title">Calendario de la semana · Jornada '+Math.min(state.round,38)+'</div>'+
     '<div class="w-days">'+DIAS.map(function(n,i){return '<div class="w-day'+(i<d.day?" done":i===d.day?" now":"")+'">'+(i===MATCH?"⚽ ":"")+n.slice(0,3)+'</div>'}).join("")+'</div>';
   if(!isMatch){
     h+='<div class="w-item"><b>'+dayName+'</b> · '+training.n+'<small>'+training.d+'</small></div>'+
-      '<div class="w-row"><button class="btn btn-primary" data-w="day">Avanzar al día siguiente</button></div>'+
-      '<div class="w-item"><small>Próximo partido: '+esc(opponent)+' · Sábado</small></div>';
-  }else if(state.round<=38){
+      '<div class="w-row"><button class="btn btn-primary" data-w="day">⏭ Avanzar al día siguiente</button></div>'+
+      '<div class="w-item"><small>Próximo partido: '+esc(fixture?(fixture.h===state.userTeam?fixture.a:fixture.h):"Pendiente")+' · Sábado</small></div>';
+  }else if(state.round<=38&&fixture){
     h+='<div class="match-day-card"><div class="card-title">⚽ Día de partido</div><div class="match-day-opponent">'+esc(fixture.h)+' <b>VS</b> '+esc(fixture.a)+'</div>'+
       '<div class="card-sub">'+(fixture.h===state.userTeam?"Jugamos en casa":"Jugamos fuera")+' · '+esc(divisionLabel())+' · Jornada '+state.round+'</div>'+
       '<div class="w-row" style="margin-top:12px"><button class="btn btn-primary" data-w="play">▶ Jugar partido</button><button class="btn btn-ghost" data-w="sim">Simular partido</button></div></div>';
   }else h+='<div class="w-item"><b>Temporada finalizada</b><small>Consulta el resumen para preparar el próximo curso.</small></div>';
   if(d.log.length)h+='<div class="w-item"><small>'+esc(String(d.log[d.log.length-1]))+'</small></div>';
-  if(home){var homeCard=card("fm5-home-week",home);homeCard.innerHTML=h;}
-  if(pane){
-    var el=document.getElementById("fm5-week");
-    if(!el)el=card("fm5-week",pane,pane.firstElementChild);
-    else if(el.parentNode!==pane)pane.insertBefore(el,pane.firstElementChild);
-    el.style.display=state.round>38?"none":"";
-    el.innerHTML=h;
-    card("fm5-obj",pane).innerHTML='<div class="card-title">Objetivos anuales de la directiva</div>'+objList().map(function(x){
-      return '<div class="w-item">'+(x[1]?"✅ ":"⏳ ")+esc(x[0])+'<small>'+esc(x[2])+'</small></div>'}).join("");
-    card("fm5-eco",pane).innerHTML='<div class="card-title">Economía semanal</div>'+
-      '<div class="w-item">Sueldos: <b>'+fmtM2(totalWages())+'</b> · límite recomendado '+fmtM2(wageCap())+'</div>'+
-      (d.last?'<div class="w-item">Balance de la última jornada: <b>'+fmtSigned(num(d.last.net))+'</b><small>Gastos de funcionamiento: '+
-        (d.last.costs||[]).map(function(c){return esc(String(c[0]))+" "+fmtM2(num(c[1]))}).join(" · ")+'</small></div>':
-        '<div class="w-item"><small>El desglose aparece tras el primer partido.</small></div>');
-  }
+  var week=card("fm5-week",homeMain,eventBox?eventBox.nextElementSibling:lastBox);
+  week.innerHTML=h;
+  var objectives=card("fm5-obj",homeMain,lastBox);
+  objectives.innerHTML='<div class="card-title">Objetivos anuales de la directiva</div>'+objList().map(function(x){
+    return '<div class="w-item">'+(x[1]?"✅ ":"⏳ ")+esc(x[0])+'<small>'+esc(x[2])+'</small></div>'}).join("");
+  var economy=card("fm5-eco",homeMain,lastBox);
+  economy.innerHTML='<div class="card-title">Economía semanal</div>'+
+    '<div class="w-item">Sueldos: <b>'+fmtM2(totalWages())+'</b> · límite recomendado '+fmtM2(wageCap())+'</div>'+
+    (d.last?'<div class="w-item">Balance de la última jornada: <b>'+fmtSigned(num(d.last.net))+'</b><small>Gastos de funcionamiento: '+
+      (d.last.costs||[]).map(function(c){return esc(String(c[0]))+" "+fmtM2(num(c[1]))}).join(" · ")+'</small></div>':
+      '<div class="w-item"><small>El desglose aparece tras el primer partido.</small></div>');
   var advanceBtn=document.getElementById("btn-advance-day");
   var playControls=document.getElementById("play-controls");
   if(advanceBtn)advanceBtn.style.display=(!isMatch&&state.round<=38)?"":"none";
@@ -489,7 +485,7 @@ function placeHomeSections(){
   var side=document.querySelector("#pane-inicio .home-side");
   var news=document.getElementById("home-news");
   if(!side||!news)return;
-  var cards=["home-stats","home-board","home-finance"].map(function(id){return document.getElementById(id)}).filter(Boolean);
+  var cards=["home-stats","home-board"].map(function(id){return document.getElementById(id)}).filter(Boolean);
   cards.forEach(function(el){side.insertBefore(el,news)});
 }
 function render(){
