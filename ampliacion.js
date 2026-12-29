@@ -405,11 +405,14 @@ function renderWeek(d){
   }else h+='<div class="w-item"><b>Temporada finalizada</b><small>Consulta el resumen para preparar el próximo curso.</small></div>';
   if(d.log.length)h+='<div class="w-item"><small>'+esc(String(d.log[d.log.length-1]))+'</small></div>';
   var week=card("fm5-week",homeMain,eventBox?eventBox.nextElementSibling:lastBox);
+  homeMain.insertBefore(week,eventBox?eventBox.nextElementSibling:lastBox);
   week.innerHTML=h;
   var objectives=card("fm5-obj",homeMain,lastBox);
+  homeMain.insertBefore(objectives,lastBox);
   objectives.innerHTML='<div class="card-title">Objetivos anuales de la directiva</div>'+objList().map(function(x){
     return '<div class="w-item">'+(x[1]?"✅ ":"⏳ ")+esc(x[0])+'<small>'+esc(x[2])+'</small></div>'}).join("");
   var economy=card("fm5-eco",homeMain,lastBox);
+  homeMain.insertBefore(economy,lastBox);
   economy.innerHTML='<div class="card-title">Economía semanal</div>'+
     '<div class="w-item">Sueldos: <b>'+fmtM2(totalWages())+'</b> · límite recomendado '+fmtM2(wageCap())+'</div>'+
     (d.last?'<div class="w-item">Balance de la última jornada: <b>'+fmtSigned(num(d.last.net))+'</b><small>Gastos de funcionamiento: '+
