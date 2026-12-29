@@ -173,7 +173,17 @@ function train(d){
   var bonus=1+(state.facilities.training-1)*.12+(staffLvl("assistant")-1)*.05;
   var up=[],hurt=[];
   state.squad.forEach(function(p){
-    if(p.inj>0){p.cond=clamp(p.cond+2,28,100);return}
+    if(p.inj>0){
+      p.cond=clamp(p.cond+3,28,100);
+      /* El trabajo de recuperación y los días libres reducen la baja.
+         Los servicios médicos aceleran ligeramente el proceso. */
+      if(key==="recuperacion"||key==="descanso"){
+        var medBoost=state.facilities.medical>=4?1:0;
+        p.inj=Math.max(0,p.inj-1-medBoost);
+        if(p.inj===0){p.moral=clamp(p.moral+2,20,99);up.push(p.name+" vuelve a estar disponible")}
+      }
+      return;
+    }
     p.cond=clamp(p.cond+(s.cond>0?s.cond:s.cond*it.k),28,100);
     if(!s.pos||s.pos.indexOf(p.pos)>=0){
       /* cuanto más alta la forma, más cuesta subirla */
@@ -257,9 +267,15 @@ function decide(n,o){
 
 /* ---------- Objetivos anuales ---------- */
 function makeObjectives(){
-  var div=state.division||1;
-  var cupT=Math.min(div===1&&teamByName(state.userTeam).str>=82?3:1,CUP_STAGES.length-1);
-  return {year:state.year,cup:cupT,cash:r2(Math.max(0,state.budget)*.5),fans:60,youth:1};
+  var div=state.division||1,club=teamByName(state.userTeam);
+  var strength=num(club&&club.str,70),target=num(state.objective,10);
+  /* Copa y caja ajustadas al nivel real del club y su división. */
+  var cupT=div===1?(strength>=84?3:strength>=76?2:1):(div===2?(strength>=70?2:1):1);
+  var cashRatio=div===1?(strength>=84?.42:.30):(div===2?.24:.18);
+  var fansTarget=div===1?58:div===2?54:50;
+  return {year:state.year,cup:Math.min(cupT,CUP_STAGES.length-1),
+    cash:r2(Math.max(0,state.budget)*cashRatio),fans:fansTarget,youth:1,
+    leagueTarget:target,strength:strength};
 }
 function objList(){
   var d=state.fm5,o=d.obj,pos=userPosition(),rate=d.weeks?d.capOk/d.weeks:1;
@@ -269,7 +285,7 @@ function objList(){
     ["Copa: llegar a "+stage.name,state.cup.champion||state.cup.stage>=o.cup,(state.cup.alive?"en ":"eliminado en ")+CUP_STAGES[state.cup.stage].name],
     ["Acabar con al menos "+fmtM2(num(o.cash))+" en caja",state.budget>=o.cash,"tienes "+fmtM2(state.budget)],
     ["Sueldos bajo el límite el 80 % de las jornadas",rate>=.8,Math.round(rate*100)+" %"],
-    ["Afición con satisfacción de 60 o más",state.club.fansSat>=60,"ahora "+Math.round(state.club.fansSat)],
+    ["Afición con satisfacción de "+num(o.fans,55)+" o más",state.club.fansSat>=num(o.fans,55),"ahora "+Math.round(state.club.fansSat)],
     ["Subir un canterano al primer equipo",d.youth>=1,num(d.youth)+" de 1"]
   ];
 }
@@ -592,8 +608,10 @@ function placeHomeSections(){
   cards.forEach(function(el){side.insertBefore(el,news)});
 }
 function refreshInjuryAlert(){
+  /* Evita que el antiguo aviso fijo de lesionados quede pegado al pie. */
   var bar=document.getElementById("injury-alert-bar");
-  if(!bar||!state)return;
+  if(bar){bar.remove();return}
+  if(!state)return;
   var hurt=(state.squad||[]).filter(function(p){return num(p.inj)>0});
   if(!hurt.length){bar.hidden=true;bar.innerHTML="";return}
   var names=hurt.slice(0,3).map(function(p){return esc(p.name)+" ("+num(p.inj)+" d)"});
@@ -601,9 +619,25 @@ function refreshInjuryAlert(){
   bar.hidden=false;
   bar.onclick=function(){if(typeof goTab==="function")goTab("plantilla");if(typeof setPlantillaSection==="function")setPlantillaSection("jugadores")};
 }
+function placeTacticsInSquad(){
+  var card=document.getElementById("tactics-card");
+  var target=document.getElementById("plantilla-campo");
+  var pitchCard=target&&target.querySelector(".card");
+  if(card&&target&&pitchCard&&card.parentNode!==target){
+    target.insertBefore(card,pitchCard.nextSibling);
+    card.style.display="";
+  }
+}
+function clearStaleNotices(){
+  var t=document.getElementById("toast");
+  if(t){t.textContent="";t.classList.remove("show")}
+  var old=document.getElementById("injury-alert-bar");
+  if(old)old.remove();
+}
+window.addEventListener("pageshow",clearStaleNotices);
 function render(){
   var d=ensure();if(!d)return;
-  renderWeek(d);renderTraining(d);renderInternationalScout();renderStats();renderTicker(d);placeHomeSections();refreshInjuryAlert();
+  renderWeek(d);renderTraining(d);renderInternationalScout();renderStats();renderTicker(d);placeHomeSections();refreshInjuryAlert();placeTacticsInSquad();
   if(!marketWindow().open)document.querySelectorAll("#pane-mercado button").forEach(function(b){
     if(/signPlayer|buyPlayer|negotiate|loanInPlayer|acceptOffer|counterOffer/.test(b.getAttribute("onclick")||""))b.disabled=true;
   });
