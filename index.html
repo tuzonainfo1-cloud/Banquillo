@@ -1004,6 +1004,7 @@ details.fold>summary::-webkit-details-marker{display:none}
       </div>
 
       <div class="home-center" id="home-center"></div>
+      <div id="ui-finance-mini" hidden></div>
 
       <div class="home-side">
         <div class="grid-2" id="home-stats" style="grid-template-columns:1fr 1fr">
@@ -1515,6 +1516,23 @@ function nationalityFlag(country){
     "Serbia":'<rect width="30" height="6.67" fill="#c6363c"/><rect y="6.67" width="30" height="6.66" fill="#0c4076"/><rect y="13.33" width="30" height="6.67" fill="#fff"/>',
     "Croacia":'<rect width="30" height="6.67" fill="#ff0000"/><rect y="6.67" width="30" height="6.66" fill="#fff"/><rect y="13.33" width="30" height="6.67" fill="#171796"/><path d="M11 7h8v6h-8z" fill="#f5f5f5" stroke="#d00" stroke-width=".6"/>'
   };
+  Object.assign(flags,{
+    "Bélgica":'<rect width="10" height="20" fill="#111"/><rect x="10" width="10" height="20" fill="#fae042"/><rect x="20" width="10" height="20" fill="#ed2939"/>',
+    "Polonia":'<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#dc143c"/>',
+    "Noruega":'<rect width="30" height="20" fill="#ba0c2f"/><path d="M8 0h6v20H8zM0 7h30v6H0z" fill="#fff"/><path d="M9.5 0h3v20h-3zM0 8.5h30v3H0z" fill="#00205b"/>',
+    "Suecia":'<rect width="30" height="20" fill="#006aa7"/><path d="M8 0h3v20H8zM0 8h30v3H0z" fill="#fecc00"/>',
+    "Finlandia":'<rect width="30" height="20" fill="#fff"/><path d="M8 0h5v20H8zM0 8h30v5H0z" fill="#003580"/>',
+    "Grecia":'<rect width="30" height="20" fill="#0d5eaf"/><path d="M0 4h30v2H0zM0 8h30v2H0zM0 12h30v2H0zM0 16h30v2H0z" fill="#fff"/><path d="M6 0h3v10H6zM0 3.5h15v3H0z" fill="#fff"/>',
+    "Ucrania":'<rect width="30" height="10" fill="#0057b7"/><rect y="10" width="30" height="10" fill="#ffd700"/>',
+    "Costa de Marfil":'<rect width="10" height="20" fill="#f77f00"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#009e60"/>',
+    "Camerún":'<rect width="10" height="20" fill="#007a5e"/><rect x="10" width="10" height="20" fill="#ce1126"/><rect x="20" width="10" height="20" fill="#fcd116"/><path d="M15 7l1 2.2 2.4.2-1.8 1.5.6 2.4-2.2-1.2-2.2 1.2.6-2.4-1.8-1.5 2.4-.2z" fill="#fcd116"/>',
+    "Argelia":'<rect width="15" height="20" fill="#006233"/><rect x="15" width="15" height="20" fill="#fff"/><circle cx="16" cy="10" r="5" fill="#d21034"/><circle cx="18" cy="8.5" r="4" fill="#fff"/><path d="M21 5l1.2 2.5 2.8.2-2.1 1.8.7 2.7-2.6-1.5-2.4 1.5.7-2.7-2.1-1.8 2.8-.2z" fill="#d21034"/>',
+    "Túnez":'<rect width="30" height="20" fill="#e70013"/><circle cx="15" cy="10" r="6" fill="#fff"/><circle cx="17" cy="10" r="4" fill="#e70013"/><path d="M20 6l1.1 2.3 2.5.2-1.9 1.6.6 2.4-2.3-1.3-2.2 1.3.6-2.4-1.9-1.6 2.5-.2z" fill="#fff"/>',
+    "Corea del Sur":'<rect width="30" height="20" fill="#fff"/><path d="M10 7a5 5 0 0 1 10 0 5 5 0 0 1-10 0" fill="#cd2e3a"/><path d="M10 7a5 5 0 0 0 10 0 5 5 0 0 1-10 0" fill="#0047a0"/><path d="M3 3l5 2M22 15l5 2M3 17l5-2M22 5l5-2" stroke="#111" stroke-width="2"/>',
+    "México":'<rect width="10" height="20" fill="#006847"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ce1126"/><circle cx="15" cy="10" r="2" fill="#8b6b32"/>',
+    "Colombia":'<rect width="30" height="10" fill="#fcd116"/><rect y="10" width="30" height="5" fill="#003893"/><rect y="15" width="30" height="5" fill="#ce1126"/>',
+    "Chile":'<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#d52b1e"/><rect width="10" height="10" fill="#0039a6"/><path d="M5 2l1 2.3 2.4.2-1.8 1.5.6 2.4L5 7.1 2.8 8.4l.6-2.4L1.6 4.5 4 4.3z" fill="#fff"/>'
+  });
   const art=flags[country]||'<rect width="30" height="20" fill="#6b7280"/><circle cx="15" cy="10" r="5" fill="#fff"/>';
   return '<svg class="national-flag" role="img" aria-label="'+String(country||"Nacionalidad")+'" viewBox="0 0 30 20" width="18" height="12" xmlns="http://www.w3.org/2000/svg">'+art+'<rect x=".4" y=".4" width="29.2" height="19.2" rx="1.5" fill="none" stroke="rgba(0,0,0,.3)" stroke-width=".8"/></svg>';
 }
@@ -1544,6 +1562,22 @@ const NATIONAL_NAMES={
   "Turquía":{first:["Arda","Hakan","Kerem","Cenk","Emre","Yusuf","Orkun","İsmail","Barış"],last:["Güler","Çalhanoğlu","Aktürkoğlu","Tosun","Yılmaz","Kökçü","Demiral","Ünder","Kaya","Özcan"]},
   "Serbia":{first:["Dušan","Luka","Aleksandar","Filip","Nikola","Sergej","Nemanja","Miloš","Andrija"],last:["Vlahović","Jović","Mitrović","Kostić","Milinković-Savić","Tadić","Pavlović","Milenković","Lukić","Stojković"]},
   "Croacia":{first:["Luka","Joško","Mateo","Ivan","Marcelo","Ante","Josip","Andrej","Martin"],last:["Modrić","Gvardiol","Kovačić","Perišić","Brozović","Rebić","Livaković","Kramarić","Baturina","Šutalo"]}
+
+  ,"Bélgica":{first:["Noah","Arthur","Liam","Milan","Jules","Lucas","Nathan","Mathis","Théo","Simon"],last:["Peeters","Janssens","Maes","Jacobs","Mertens","Willems","Claes","Goossens","Wouters","De Smet"]}
+  ,"Polonia":{first:["Jakub","Kacper","Piotr","Mateusz","Szymon","Filip","Bartosz","Michał","Wojciech","Dawid"],last:["Nowak","Kowalski","Wiśniewski","Wójcik","Kowalczyk","Kamiński","Lewandowski","Zieliński","Szymański","Woźniak"]}
+  ,"Noruega":{first:["Erling","Martin","Oscar","Sander","Magnus","Andreas","Elias","Isak","Kristian","Henrik"],last:["Haaland","Ødegaard","Hansen","Johansen","Olsen","Larsen","Andersen","Pedersen","Nilsen","Berg"]}
+  ,"Suecia":{first:["Alexander","Viktor","Hugo","Elias","William","Lucas","Emil","Noah","Oliver","Albin"],last:["Andersson","Johansson","Karlsson","Nilsson","Eriksson","Larsson","Olsson","Persson","Svensson","Gustafsson"]}
+  ,"Finlandia":{first:["Lukas","Eetu","Onni","Leo","Oliver","Aapo","Elias","Joel","Rasmus","Niko"],last:["Korhonen","Virtanen","Mäkinen","Nieminen","Mäkelä","Hämäläinen","Laine","Heikkinen","Koskinen","Järvinen"]}
+  ,"Grecia":{first:["Giorgos","Kostas","Dimitris","Nikos","Giannis","Vasilis","Christos","Petros","Andreas","Stavros"],last:["Papadopoulos","Pappas","Papas","Nikolaidis","Georgiou","Dimitriou","Vlachos","Antoniou","Kostas","Makris"]}
+  ,"Ucrania":{first:["Andriy","Oleksandr","Mykhailo","Dmytro","Vladyslav","Artem","Maksym","Denys","Yaroslav","Serhiy"],last:["Shevchenko","Bondarenko","Kovalenko","Melnyk","Tkachenko","Boyko","Kovalchuk","Kravchenko","Oliynyk","Polishchuk"]}
+  ,"Costa de Marfil":{first:["Sébastien","Wilfried","Franck","Yaya","Ibrahim","Simon","Nicolas","Christian","Oumar","Amad"],last:["Kessié","Zaha","Kouamé","Sangaré","Diallo","Traoré","Konaté","Touré","Bamba","Fofana"]}
+  ,"Camerún":{first:["André","Vincent","Karl","Bryan","Frank","Jean","Eric","Samuel","Christian","Fabrice"],last:["Onana","Aboubakar","Anguissa","Choupo-Moting","Toko","Mbeumo","Epassy","Nkoulou","Bassogog","Ekambi"]}
+  ,"Argelia":{first:["Riyad","Ismaël","Youcef","Amine","Houssem","Saïd","Farès","Mohamed","Rachid","Adem"],last:["Mahrez","Bennacer","Atal","Aouar","Bensebaïni","Slimani","Belaili","Mandi","Boudaoui","Gouiri"]}
+  ,"Túnez":{first:["Wahbi","Ellyes","Hannibal","Youssef","Ali","Naïm","Seif","Aymen","Montassar","Firas"],last:["Khazri","Skhiri","Mejbri","Msakni","Abdi","Laïdouni","Talbi","Jaziri","Dräger","Ben Slimane"]}
+  ,"Corea del Sur":{first:["Min-jae","Heung-min","Kang-in","Hwang","Jae-sung","Seung-ho","Woo-yeong","Hyun-woo","Dong-jun","Jun-ho"],last:["Kim","Lee","Park","Choi","Jung","Kang","Cho","Yoon","Jang","Lim"]}
+  ,"México":{first:["Santiago","Hirving","Edson","Raúl","Julián","Diego","Alexis","Luis","Orbelín","César"],last:["Hernández","González","Rodríguez","Martínez","López","Pérez","Sánchez","Ramírez","Torres","Flores"]}
+  ,"Colombia":{first:["Luis","James","Jhon","Juan","Rafael","Yáser","Jorge","Daniel","Kevin","Mateo"],last:["Díaz","Rodríguez","Mina","Cuadrado","Arias","Borré","Sánchez","Córdoba","Mosquera","Sinisterra"]}
+  ,"Chile":{first:["Alexis","Ben","Darío","Marcelino","Víctor","Brayan","Lucas","Eduardo","Gabriel","Claudio"],last:["Sánchez","Brereton","Núñez","Núñez","Osorio","Vidal","Maripán","Pulgar","Aránguiz","Medel"]}
 };
 const NATIONAL_LEAGUE_WEIGHTS={
  "Liga Española":["España","España","España","España","España","España","España","España","España","Portugal","Portugal","Argentina","Argentina","Brasil","Brasil","Francia","Francia","Marruecos","Uruguay","Países Bajos","Senegal","Nigeria"],
@@ -1551,6 +1585,9 @@ const NATIONAL_LEAGUE_WEIGHTS={
  "Serie A":["Italia","Italia","Italia","Italia","Italia","Italia","Italia","Italia","Italia","Italia","Francia","Francia","Argentina","Argentina","Brasil","Brasil","Portugal","Países Bajos","Serbia","Croacia","Suiza","Nigeria"],
  "Bundesliga":["Alemania","Alemania","Alemania","Alemania","Alemania","Alemania","Alemania","Alemania","Alemania","Alemania","Austria","Austria","Suiza","Suiza","Francia","Francia","Países Bajos","Dinamarca","Japón","Turquía","Serbia","Croacia"]
 };
+["Liga Española","Premier League","Serie A","Bundesliga"].forEach(function(league){
+  NATIONAL_LEAGUE_WEIGHTS[league].push("Bélgica","Polonia","Noruega","Suecia","Finlandia","Grecia","Ucrania","Costa de Marfil","Camerún","Argelia","Túnez","Corea del Sur","México","Colombia","Chile");
+});
 function nationalityForLeague(league,clubName,academy){
  const weights=(NATIONAL_LEAGUE_WEIGHTS[league]||NATIONAL_LEAGUE_WEIGHTS["Liga Española"]).slice();
  const home=({"Liga Española":"España","Premier League":"Inglaterra","Serie A":"Italia","Bundesliga":"Alemania"})[league]||"España";
