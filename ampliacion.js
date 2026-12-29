@@ -518,6 +518,62 @@ document.addEventListener("change",function(e){
 });
 window.addEventListener("resize",function(){if(state.fm5)renderTicker(state.fm5)});
 wrap("renderAll",function(o,t,a){var r=o.apply(t,a);render();return r});
+
+/* Audio original generado con Web Audio: ambiente de grada y celebración de gol. */
+var audioCtx=null,crowdSource=null,crowdGain=null,soundOn=false;
+function audioReady(){
+  var C=window.AudioContext||window.webkitAudioContext;
+  if(!C)return false;
+  if(!audioCtx)audioCtx=new C();
+  if(audioCtx.state==="suspended")audioCtx.resume();
+  return true;
+}
+function stopCrowd(){
+  if(crowdGain&&audioCtx){try{crowdGain.gain.setTargetAtTime(0,audioCtx.currentTime,.25)}catch(e){}}
+  if(crowdSource){try{crowdSource.stop(audioCtx.currentTime+1)}catch(e){}crowdSource=null}
+  crowdGain=null;
+}
+function startCrowd(){
+  if(!soundOn||!audioReady()||crowdSource)return;
+  var buffer=audioCtx.createBuffer(1,audioCtx.sampleRate*3,audioCtx.sampleRate);
+  var data=buffer.getChannelData(0);
+  for(var i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(.35+Math.random()*.65);
+  var src=audioCtx.createBufferSource();src.buffer=buffer;src.loop=true;
+  var band=audioCtx.createBiquadFilter();band.type="bandpass";band.frequency.value=620;band.Q.value=.55;
+  var gain=audioCtx.createGain();gain.gain.value=.0001;
+  src.connect(band);band.connect(gain);gain.connect(audioCtx.destination);
+  gain.gain.setTargetAtTime(.035,audioCtx.currentTime,1.4);
+  src.start();crowdSource=src;crowdGain=gain;
+}
+function playGoalSound(){
+  if(!soundOn||!audioReady())return;
+  var now=audioCtx.currentTime;
+  [523,659,784].forEach(function(freq,i){
+    var osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+    osc.type="sawtooth";osc.frequency.setValueAtTime(freq,now+i*.12);
+    gain.gain.setValueAtTime(.0001,now+i*.12);
+    gain.gain.exponentialRampToValueAtTime(.09,now+i*.12+.035);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+i*.12+.48);
+    osc.connect(gain);gain.connect(audioCtx.destination);
+    osc.start(now+i*.12);osc.stop(now+i*.12+.5);
+  });
+  var cheer=audioCtx.createBufferSource(),buf=audioCtx.createBuffer(1,audioCtx.sampleRate*.75,audioCtx.sampleRate),d=buf.getChannelData(0);
+  for(var j=0;j<d.length;j++)d[j]=(Math.random()*2-1);
+  cheer.buffer=buf;
+  var filter=audioCtx.createBiquadFilter();filter.type="bandpass";filter.frequency.value=1050;
+  var cg=audioCtx.createGain();cg.gain.setValueAtTime(.0001,now);cg.gain.linearRampToValueAtTime(.12,now+.12);cg.gain.exponentialRampToValueAtTime(.0001,now+.72);
+  cheer.connect(filter);filter.connect(cg);cg.connect(audioCtx.destination);cheer.start(now);cheer.stop(now+.75);
+}
+function toggleSound(){
+  soundOn=!soundOn;
+  var b=document.getElementById("btn-sound");
+  if(soundOn){audioReady();startCrowd();if(b)b.innerHTML="🔊 <span>Sonido ON</span>";toast("Sonido activado: ambiente de grada y goles.");}
+  else{stopCrowd();if(b)b.innerHTML="🔇 <span>Sonido OFF</span>";toast("Sonido desactivado.");}
+}
+wrap("startLive",function(o,t,a){var r=o.apply(t,a);if(soundOn)startCrowd();return r});
+wrap("flashGoal",function(o,t,a){playGoalSound();return o.apply(t,a)});
+wrap("finishLeagueMatch",function(o,t,a){stopCrowd();return o.apply(t,a)});
+window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,toggleSound:toggleSound};
 render();
 /* la barra del diario se recoloca cuando mejora.js termina de montar la interfaz */
 setTimeout(render,500);
