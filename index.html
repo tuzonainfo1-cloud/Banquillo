@@ -873,6 +873,16 @@ details.fold>summary::-webkit-details-marker{display:none}
 .injury-alert-bar{position:fixed;z-index:75;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(620px,calc(100% - 24px));padding:9px 13px;border:1px solid rgba(220,38,38,.35);border-radius:12px;background:rgba(255,245,245,.97);color:#991b1b;box-shadow:0 6px 22px rgba(0,0,0,.18);font-size:12px;font-weight:800;text-align:left;cursor:pointer}
 .injury-alert-bar[hidden]{display:none!important}
 .injury-alert-bar span{font-weight:600;color:#7f1d1d}
+
+/* Mejoras de legibilidad y fecha de la partida */
+.topbar-date{font-size:11px;font-weight:700;color:#31536a;letter-spacing:.1px;margin-top:2px}
+.topbar-sub{color:#3d5a70}
+.card-title,.fold-head,.subnav-btn{color:#173b55}
+.card-sub,.card p,.card label,.card small:not(.badge),.card .muted,.card .empty-state{color:#344f63}
+.card .table-wrap th,.card table th{color:#24445d}
+.card .table-wrap td,.card table td{color:#243e52}
+.card input,.card select,.card textarea{color:#18364d}
+@media(max-width:700px){.topbar-date{font-size:10px}.topbar-sub{font-size:10.5px}}
 </style>
 </head>
 <body>
@@ -885,6 +895,7 @@ details.fold>summary::-webkit-details-marker{display:none}
     <div style="min-width:0">
       <div class="topbar-team" id="ui-team">Real Madrid</div>
       <div class="topbar-sub" id="ui-round">Jornada 1/38</div>
+      <div class="topbar-date" id="ui-date">15 de agosto de 2026</div>
     </div>
   </div>
   <div class="topbar-right">
@@ -1011,11 +1022,6 @@ details.fold>summary::-webkit-details-marker{display:none}
           <div class="bar" id="ui-confidence-bar" style="margin-top:9px"><i></i></div>
           <p class="card-sub">Confianza de la directiva: sube ganando a rivales fuertes y cumpliendo el objetivo.</p>
         </div>
-
-        <details class="card fold" id="home-finance">
-          <summary class="fold-head"><span class="fold-title">Finanzas de la semana</span><span class="fold-hint" id="fold-hint-finance"></span></summary>
-          <div class="fold-body"><div id="ui-finance-mini"></div></div>
-        </details>
 
         <details class="card fold" id="home-news">
           <summary class="fold-head"><span class="fold-title">Noticias del club y el mercado</span><span class="fold-hint" id="fold-hint-news"></span></summary>
@@ -1262,8 +1268,8 @@ details.fold>summary::-webkit-details-marker{display:none}
     </div>
     <div id="club-ajustes" style="display:none">
       <div class="card" id="settings-club-tools">
-        <div class="card-title">Instalaciones, partida y guía</div>
-        <p class="card-sub">Gestiona las instalaciones del club, guarda o recupera tu carrera y consulta cómo funciona Banquillo.</p>
+        <div class="card-title">Ajustes del juego</div>
+        <p class="card-sub">Configura las notificaciones, el sonido, la instalación y las preferencias de tu partida.</p>
       </div>
       <div class="cards-grid">
         <div class="card">
@@ -1305,6 +1311,7 @@ details.fold>summary::-webkit-details-marker{display:none}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
     Diario</button>
   <button class="nav-btn" data-tab="plantilla" onclick="goTab('plantilla')">
+    <span class="nav-dot" id="dot-plantilla" style="display:none"></span>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 3 7l2.5 3L8 8.5V21h8V8.5L18.5 10 21 7l-5-4a4 4 0 0 1-8 0Z"/></svg>
     Plantilla</button>
   <button class="nav-btn" data-tab="cantera" onclick="goTab('cantera')">
@@ -2889,6 +2896,11 @@ function renderHeader(){
   $("ui-round").textContent=state.round>38
     ?divisionLabel()+" · Temporada "+seasonLabel()+" finalizada"
     :tierLabel()+" división · J"+state.round+"/38 · "+seasonLabel()+(row&&row.pj?" · "+pos+".º":"");
+  const fmDay=state.fm5&&Number.isFinite(Number(state.fm5.day))?Number(state.fm5.day):0;
+  const gameDayDate=new Date(state.year,7,15+(Math.min(state.round,38)-1)*7);
+  gameDayDate.setDate(gameDayDate.getDate()+((6-gameDayDate.getDay()+7)%7));
+  gameDayDate.setDate(gameDayDate.getDate()-(5-Math.min(fmDay,5)));
+  $("ui-date").textContent=gameDayDate.toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"});
   $("ui-conf-tag").textContent="Conf. "+Math.round(state.confidence)+"%";
   $("ui-conf-tag").title="Confianza de la directiva: "+Math.round(state.confidence)+"%";
   const b=$("ui-budget");
@@ -2897,6 +2909,10 @@ function renderHeader(){
   const youthReady=clamp(team.str-2,58,72);
   $("dot-cantera").style.display=state.academy.some(p=>p.ovr>=youthReady)?"block":"none";
   $("dot-cantera").textContent=state.academy.filter(p=>p.ovr>=youthReady).length||"";
+  const injuredCount=(state.squad||[]).filter(p=>Number(p.inj)>0).length;
+  $("dot-plantilla").style.display=injuredCount?"block":"none";
+  $("dot-plantilla").textContent=injuredCount||"";
+  $("dot-plantilla").title=injuredCount?injuredCount+" jugador(es) lesionado(s)":"";
   const newOffers=(state.offers||[]).filter(o=>!o.seen).length;
   $("dot-mercado").style.display=newOffers?"block":"none";
   $("dot-mercado").textContent=newOffers||"";
@@ -3643,8 +3659,7 @@ function renderClub(){
         · Afición <strong>${Math.round(cl.fansSat)}/100</strong>
         · ${cl.members.toLocaleString("es-ES")} socios · ${fmtFans(cl.followers)} seguidores</div>
     </div>`;
-  if(ui.clubSection==="instalaciones")ui.clubSection="ajustes";
-  const secs=[["manager","Manager"],["aficion","Afición"],["oficina","Oficina"],["patrocinios","Patrocinios"],["ajustes","Ajustes"]];
+  const secs=[["manager","Manager"],["aficion","Afición"],["oficina","Oficina"],["patrocinios","Patrocinios"],["instalaciones","Instalaciones"],["ajustes","Ajustes"]];
   $("club-subnav").innerHTML=secs.map(([id,label])=>
     `<button class="subnav-btn ${ui.clubSection===id?"active":""}" onclick="setClubSection('${id}')"
       aria-pressed="${ui.clubSection===id}">${label}</button>`).join("");
