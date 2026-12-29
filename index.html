@@ -1739,7 +1739,7 @@ function genMarket(){
     /* Club de origen: tu división o, a veces, la de arriba (descartes fichables) */
     const clubDiv=div===1?1:(Math.random()<0.7?div:div-1);
     const club=pick(dataTeams(lg,clubDiv))[0];
-    items.push({...pl,ask:marketAskingPrice(pl,false)),club:club===state.userTeam?"Agente libre":club,offers:0});
+    items.push({...pl,ask:marketAskingPrice(pl,false),club:club===state.userTeam?"Agente libre":club,offers:0});
   }
   return items;
 }
