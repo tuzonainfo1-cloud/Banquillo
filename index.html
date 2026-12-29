@@ -874,15 +874,21 @@ details.fold>summary::-webkit-details-marker{display:none}
 .injury-alert-bar[hidden]{display:none!important}
 .injury-alert-bar span{font-weight:600;color:#7f1d1d}
 
-/* Mejoras de legibilidad y fecha de la partida */
-.topbar-date{font-size:11px;font-weight:700;color:#31536a;letter-spacing:.1px;margin-top:2px}
-.topbar-sub{color:#3d5a70}
-.card-title,.fold-head,.subnav-btn{color:#173b55}
-.card-sub,.card p,.card label,.card small:not(.badge),.card .muted,.card .empty-state{color:#344f63}
-.card .table-wrap th,.card table th{color:#24445d}
-.card .table-wrap td,.card table td{color:#243e52}
-.card input,.card select,.card textarea{color:#18364d}
-@media(max-width:700px){.topbar-date{font-size:10px}.topbar-sub{font-size:10.5px}}
+/* Legibilidad: contraste adaptado al tema oscuro azul */
+.topbar-date{font-size:11px;font-weight:800;color:var(--text);letter-spacing:.1px;margin-top:2px}
+.topbar-sub{color:var(--muted)}
+.card-title,.fold-head,.subnav-btn{color:var(--text)}
+.card-sub,.card p,.card label,.card small:not(.badge),.card .muted,.card .empty-state{color:var(--muted)}
+.card .table-wrap th,.card table th{color:var(--text)}
+.card .table-wrap td,.card table td{color:var(--text)}
+.card input,.card select,.card textarea{color:var(--text)}
+.card .field{color:var(--muted)}
+.card .field select,.card .field input{color:var(--text)}
+@media(max-width:700px){
+  .topbar-date{font-size:10px}
+  .topbar-sub{font-size:10.5px}
+  .squad-head .field,.market-filters .field{font-size:10px;gap:4px}
+}
 </style>
 </head>
 <body>
