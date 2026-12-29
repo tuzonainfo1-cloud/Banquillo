@@ -420,6 +420,7 @@ css.textContent=[
  "@keyframes fmd{to{transform:translateX(-100%)}}",
  "@media(prefers-reduced-motion:reduce){#fm-diario .t span{animation:none;padding-left:0}}",
  "body.live-on #fm-diario{display:none}",
+ "#event-box{display:none!important}",
  ".container{padding-bottom:46px}"
 ].join("");
 document.head.appendChild(css);
@@ -449,7 +450,7 @@ function renderWeek(d){
     h+='<div class="match-day-card"><div class="card-title">⚽ Día de partido</div><div class="match-day-opponent">'+esc(fixture.h)+' <b>VS</b> '+esc(fixture.a)+'</div>'+
       '<div class="card-sub">'+(fixture.h===state.userTeam?"Jugamos en casa":"Jugamos fuera")+' · '+esc(divisionLabel())+' · Jornada '+state.round+'</div>'+
       '<div class="w-row" style="margin-top:12px"><button class="btn btn-primary" data-w="play">▶ Jugar partido</button><button class="btn btn-ghost" data-w="sim">Simular partido</button></div>'+
-      '<div class="w-row" style="margin-top:8px"><button class="btn btn-ghost" data-w="hymn">🎺 Himno del club</button><button class="btn btn-ghost" data-w="chant">📣 Cántico local</button><button class="btn btn-ghost" data-w="rival-chant">📣 Cántico visitante</button></div></div>';
+      '<div class="w-item"><small>El ambiente de grada, el himno original y los cánticos se reproducen automáticamente durante el encuentro si tienes el sonido activado.</small></div></div>';
   }else h+='<div class="w-item"><b>Temporada finalizada</b><small>Consulta el resumen para preparar el próximo curso.</small></div>';
   if(d.log.length)h+='<div class="w-item"><small>'+esc(String(d.log[d.log.length-1]))+'</small></div>';
   var week=card("fm5-week",homeMain,eventBox?eventBox.nextElementSibling:lastBox);
@@ -457,7 +458,7 @@ function renderWeek(d){
   week.innerHTML=h;
   var decisions=card("fm5-decisions",homeMain,week.nextElementSibling);
   homeMain.insertBefore(decisions,week.nextElementSibling);
-  decisions.innerHTML='<div class="card-title">Decisiones de la semana</div><p class="card-sub">Cada semana surgen situaciones distintas. Tus elecciones afectan al vestuario, la afición, el presupuesto y la directiva.</p>'+
+  decisions.innerHTML='<div class="card-title">Decisiones de la semana</div><p class="card-sub">Una única sección reúne las situaciones del vestuario, el club y la directiva. Cada semana puedes resolver hasta tres asuntos.</p>'+
     d.dec.map(function(x,i){
       var ev=DEC[x.i];if(!ev)return "";
       return '<div class="w-decision"><div class="w-decision-head"><b>'+esc(ev[0])+'</b><span class="badge '+(x.done?"badge-ok":"badge-blue")+'">'+(x.done?"Resuelta":"Pendiente")+'</span></div><p>'+esc(ev[1])+'</p>'+
@@ -506,6 +507,38 @@ function renderTicker(){
   var bar=document.getElementById("fm-diario");
   if(bar)bar.remove();
 }
+function renderInternationalScout(){
+  var el=document.getElementById("international-scout");
+  if(!el||!state)return;
+  var countries=Object.keys(NATIONAL_NAMES||{}).filter(function(c){return c!=="España"&&c!=="Inglaterra"});
+  var d=ensure(),cost=[.25,.09,.035][(state.division||1)-1];
+  var cooldown=d.scoutLastRound&&state.round<d.scoutLastRound+3;
+  el.innerHTML='<div class="card-title">🌍 Ojeadores internacionales</div>'+
+    '<p class="card-sub">Envía un ojeador a otro país para descubrir un juvenil de esa nacionalidad. Cada misión cuesta '+fmtM2(cost)+' y requiere tres jornadas entre viajes.</p>'+
+    '<div class="controls-row"><label class="field">País de búsqueda<select id="international-scout-country">'+countries.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join("")+'</select></label>'+
+    '<button class="btn btn-blue" style="align-self:end" onclick="FM_Amp.scoutInternational()" '+(state.academy.length>=8||cooldown||state.budget<cost?'disabled':'')+'>Enviar ojeador · '+fmtM2(cost)+'</button></div>'+
+    '<p class="card-sub" style="margin-top:8px">'+(state.academy.length>=8?'La cantera está llena. Promociona o libera una plaza.':cooldown?'El ojeador está de viaje. Disponible desde la jornada '+(d.scoutLastRound+3)+'.':'Los jugadores descubiertos se incorporan directamente a tu cantera con nombre y bandera de su país.')+'</p>';
+}
+function scoutInternational(){
+  if(!state||live)return;
+  var d=ensure(),sel=document.getElementById("international-scout-country");
+  var country=sel&&sel.value;
+  if(!country||!NATIONAL_NAMES[country]){toast("Selecciona un país para la búsqueda.");return}
+  if(state.academy.length>=8){toast("La cantera está llena. Libera una plaza primero.");return}
+  if(d.scoutLastRound&&state.round<d.scoutLastRound+3){toast("El ojeador sigue de viaje. Vuelve en la jornada "+(d.scoutLastRound+3)+".");return}
+  var cost=[.25,.09,.035][(state.division||1)-1];
+  if(state.budget<cost){toast("No hay presupuesto suficiente para enviar al ojeador.");return}
+  spend(cost,"Ojeador internacional · "+country);
+  var youth=addYouth(true);
+  var pool=NATIONAL_NAMES[country],used=new Set(state.squad.concat(state.academy).filter(function(p){return p.id!==youth.id}).map(function(p){return p.name}));
+  var name="",tries=0;
+  do{name=pick(pool.first)+" "+pick(pool.last);tries++}while(used.has(name)&&tries<40);
+  youth.name=name;youth.nacionalidad=country;youth.canterano=true;
+  d.scoutLastRound=state.round;
+  paper("CANTERA INTERNACIONAL","Nuevo talento descubierto en "+country,name+" · "+youth.age+" años · "+youth.pos+" · potencial "+youth.pot+".");
+  if(typeof notify==="function")notify("news","Ojeador internacional",name+" ("+country+") se incorpora a la cantera.",{browser:false});
+  save();renderAll();toast("🌍 "+name+" descubierto en "+country+" y añadido a la cantera.");
+}
 function openPaper(){
   var d=ensure();
   var latest=(d.news||[]).filter(function(n){return !n.year||num(n.year)===state.year});
@@ -551,9 +584,25 @@ function placeHomeSections(){
   var cards=["home-stats","home-board"].map(function(id){return document.getElementById(id)}).filter(Boolean);
   cards.forEach(function(el){side.insertBefore(el,news)});
 }
+function moveClubToolsToSettings(){
+  var source=document.querySelector("#club-instalaciones .cards-grid");
+  var target=document.getElementById("settings-club-tools");
+  if(source&&target&&!target.querySelector(".cards-grid"))target.appendChild(source);
+}
+function refreshInjuryAlert(){
+  var bar=document.getElementById("injury-alert-bar");
+  if(!bar||!state)return;
+  var hurt=(state.squad||[]).filter(function(p){return num(p.inj)>0});
+  if(!hurt.length){bar.hidden=true;bar.innerHTML="";return}
+  var names=hurt.slice(0,3).map(function(p){return esc(p.name)+" ("+num(p.inj)+" d)"});
+  bar.innerHTML="🚑 "+hurt.length+" jugador"+(hurt.length===1?" lesionado":"es lesionados")+" · "+names.join(" · ")+(hurt.length>3?" · y "+(hurt.length-3)+" más":"")+" <span>— Ver plantilla</span>";
+  bar.hidden=false;
+  bar.onclick=function(){if(typeof goTab==="function")goTab("plantilla");if(typeof setPlantillaSection==="function")setPlantillaSection("jugadores")};
+}
 function render(){
   var d=ensure();if(!d)return;
-  renderWeek(d);renderTraining(d);renderStats();renderTicker(d);placeHomeSections();
+  moveClubToolsToSettings();
+  renderWeek(d);renderTraining(d);renderInternationalScout();renderStats();renderTicker(d);placeHomeSections();refreshInjuryAlert();
   if(!marketWindow().open)document.querySelectorAll("#pane-mercado button").forEach(function(b){
     if(/signPlayer|buyPlayer|negotiate|loanInPlayer|acceptOffer|counterOffer/.test(b.getAttribute("onclick")||""))b.disabled=true;
   });
@@ -565,9 +614,6 @@ document.addEventListener("click",function(e){
     else if(b.dataset.w==="match")toMatch();
     else if(b.dataset.w==="play")startLive();
     else if(b.dataset.w==="sim")simInstant();
-    else if(b.dataset.w==="hymn")playHymn(state.userTeam);
-    else if(b.dataset.w==="chant")playChant(state.userTeam);
-    else if(b.dataset.w==="rival-chant"){var f=userFixture();playChant(f?(f.h===state.userTeam?f.a:f.h):"Rival")}
     else decide(Number(b.dataset.dec),Number(b.dataset.op));
     return;
   }
@@ -582,7 +628,7 @@ window.addEventListener("resize",function(){if(state.fm5)renderTicker(state.fm5)
 wrap("renderAll",function(o,t,a){var r=o.apply(t,a);render();return r});
 
 /* Audio original generado con Web Audio: ambiente de grada y celebración de gol. */
-var audioCtx=null,crowdSource=null,crowdGain=null,soundOn=false;
+var audioCtx=null,crowdSource=null,crowdGain=null,soundOn=false,chantTimer=null;
 function audioReady(){
   var C=window.AudioContext||window.webkitAudioContext;
   if(!C)return false;
@@ -640,7 +686,6 @@ function playHymn(name){
     gain.gain.exponentialRampToValueAtTime(.0001,t+tempo*.92);
     osc.connect(gain);gain.connect(audioCtx.destination);osc.start(t);osc.stop(t+tempo);
   });
-  toast("🎺 Himno original de "+name+".");
 }
 function playChant(name){
   if(!soundOn){toast("Activa Sonido para escuchar los cánticos.");return}
@@ -657,7 +702,6 @@ function playChant(name){
   var bass=audioCtx.createOscillator(),bg=audioCtx.createGain();bass.type="square";bass.frequency.value=95+(seed%5)*9;
   bg.gain.setValueAtTime(.0001,now);bg.gain.linearRampToValueAtTime(.035,now+.08);bg.gain.exponentialRampToValueAtTime(.0001,now+2.2);
   bass.connect(bg);bg.connect(audioCtx.destination);bass.start(now);bass.stop(now+2.2);
-  toast("📣 La grada canta por "+name+".");
 }
 function toggleSound(){
   soundOn=!soundOn;
@@ -665,10 +709,23 @@ function toggleSound(){
   if(soundOn){audioReady();startCrowd();if(b)b.innerHTML="🔊 <span>Sonido ON</span>";toast("Sonido activado: ambiente de grada y goles.");}
   else{stopCrowd();if(b)b.innerHTML="🔇 <span>Sonido OFF</span>";toast("Sonido desactivado.");}
 }
-wrap("startLive",function(o,t,a){var r=o.apply(t,a);if(soundOn){startCrowd();setTimeout(function(){playChant(state.userTeam)},700)}return r});
+wrap("startLive",function(o,t,a){
+  var r=o.apply(t,a);
+  if(soundOn){
+    startCrowd();
+    if(chantTimer)clearInterval(chantTimer);
+    setTimeout(function(){playHymn(state.userTeam);playChant(state.userTeam)},900);
+    chantTimer=setInterval(function(){
+      if(!soundOn||!document.body.classList.contains("live-on")){clearInterval(chantTimer);chantTimer=null;return}
+      var f=userFixture(),club=f?(f.h===state.userTeam?f.a:f.h):state.userTeam;
+      playChant(club);
+    },32000);
+  }
+  return r;
+});
 wrap("flashGoal",function(o,t,a){playGoalSound();return o.apply(t,a)});
-wrap("finishLeagueMatch",function(o,t,a){stopCrowd();return o.apply(t,a)});
-window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,toggleSound:toggleSound,playHymn:playHymn,playChant:playChant};
+wrap("finishLeagueMatch",function(o,t,a){stopCrowd();if(chantTimer){clearInterval(chantTimer);chantTimer=null}return o.apply(t,a)});
+window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,toggleSound:toggleSound,scoutInternational:scoutInternational};
 render();
 /* la barra del diario se recoloca cuando mejora.js termina de montar la interfaz */
 setTimeout(render,500);
