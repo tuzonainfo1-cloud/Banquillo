@@ -66,22 +66,8 @@
 
   // --- 2. Panel de botones rápidos ---
   function addQuickPanel(){
-    if(document.getElementById("pro-quick-panel")) return;
-    var topbar = document.querySelector("header.topbar");
-    if(!topbar) return;
-    var panel = document.createElement("div");
-    panel.id = "pro-quick-panel";
-    panel.innerHTML =
-      '<button class="q-btn save" id="q-save">💾 Guardar partida</button>' +
-      '<button class="q-btn" id="q-load">📂 Cargar</button>' +
-      '<button class="q-btn" id="q-export">⬇ Exportar</button>' +
-      '<button class="q-btn" data-tab="inicio">🏠 Inicio</button>' +
-      '<button class="q-btn" data-tab="plantilla">👥 Plantilla</button>' +
-      '<button class="q-btn" data-tab="cantera">🌱 Cantera</button>' +
-      '<button class="q-btn" data-tab="mercado">💰 Mercado</button>' +
-      '<button class="q-btn" data-tab="torneos">🏆 Torneos</button>' +
-      '<button class="q-btn" data-tab="club">🏟️ Club</button>';
-    topbar.parentNode.insertBefore(panel, topbar.nextSibling);
+    var existing=document.getElementById("pro-quick-panel");
+    if(existing)existing.remove();
   }
 
   // --- 3. Badge ---
@@ -209,7 +195,6 @@
 
   // --- Init ---
   function init(){
-    addQuickPanel();
     addBadge();
     addTopIndicator();
     bindNav();
