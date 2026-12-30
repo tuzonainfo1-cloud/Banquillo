@@ -479,7 +479,7 @@ function renderWeek(d){
   if(!isMatch){
     var nextName=DIAS[Math.min(d.day+1,MATCH)];
     h+='<div class="w-item"><b>Hoy: '+dayName+'</b> · '+training.n+'<small>'+training.d+'</small></div>'+
-      '<div class="w-row"><button class="btn btn-primary" data-w="day">⏭ Avanzar al '+nextName+'</button></div>'+
+      '<div class="w-row"><button class="btn btn-primary" data-w="day">⏭ Avanzar al '+nextName+'</button><button class="btn btn-blue" data-w="match">⚽ Ir al partido</button></div>'+
       '<div class="w-item"><small>Próximo partido: '+esc(fixture?(fixture.h===state.userTeam?fixture.a:fixture.h):"Pendiente")+' · Sábado</small></div>';
   }else if(state.round<=38&&fixture){
     h+='<div class="match-day-card"><div class="card-title">⚽ Día de partido</div><div class="match-day-opponent">'+esc(fixture.h)+' <b>VS</b> '+esc(fixture.a)+'</div>'+
@@ -487,7 +487,16 @@ function renderWeek(d){
       '<div class="w-row" style="margin-top:12px"><button class="btn btn-primary" data-w="play">▶ Jugar partido</button><button class="btn btn-ghost" data-w="sim">Simular partido</button></div>'+
       '<div class="w-item"><small>Activa «Sonido» para oír la grada, el silbato y los goles.</small></div></div>';
   }else h+='<div class="w-item"><b>Temporada finalizada</b><small>Consulta el resumen para preparar el próximo curso.</small></div>';
-  if(d.log.length)h+='<div class="w-item"><small>'+esc(String(d.log[d.log.length-1]))+'</small></div>';
+  var pending=d.dec.filter(function(x){return !x.done&&DEC[x.i]}).map(function(x){return DEC[x.i][0]});
+  if(pending.length)h+='<div class="w-item"><b>📌 Eventos pendientes</b><small>'+pending.slice(0,3).map(esc).join(" · ")+'</small></div>';
+  [["Copa",state.cup,"cup"],[state.euroComp||"Europa",state.euro,"euro"]].forEach(function(entry){
+    var comp=entry[1],kind=entry[2];
+    if(!comp||!comp.alive||comp.champion)return;
+    var detail=comp.draw?"Sorteo: "+comp.draw.opponent.name+" · "+(comp.draw.home?"En casa":"Fuera"):"Sorteo pendiente · eliminatoria por confirmar";
+    h+='<div class="w-item"><b>🎲 '+esc(entry[0])+'</b><small>'+esc(detail)+'</small>'+
+      (!comp.draw?'<button class="btn btn-ghost btn-sm" style="margin-top:7px" onclick="drawKnockout(\''+kind+'\')">Realizar sorteo</button>':'')+'</div>';
+  });
+  if(d.log.length)h+='<div class="w-item"><small>Último evento: '+esc(String(d.log[d.log.length-1]))+'</small></div>';
   var week=card("fm5-week",homeMain,eventBox?eventBox.nextElementSibling:lastBox);
   var banner=document.getElementById("match-banner");
   homeMain.insertBefore(week,banner?banner.nextElementSibling:homeMain.firstChild);
@@ -690,7 +699,98 @@ document.addEventListener("change",function(e){
 window.addEventListener("resize",function(){if(state.fm5)renderTicker(state.fm5)});
 wrap("renderAll",function(o,t,a){var r=o.apply(t,a);render();return r});
 
-window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,deletePaper:deletePaper,clearPaper:clearPaper,scoutInternational:scoutInternational};
+/* ---------- Audio procedural: ambiente relajante y estadio ---------- */
+var sound={ctx:null,master:null,enabled:false,mode:"ambient",sources:[],timer:null};
+function audioContext(){
+  if(sound.ctx)return sound.ctx;
+  var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+  sound.ctx=new C();sound.master=sound.ctx.createGain();sound.master.gain.value=.18;
+  sound.master.connect(sound.ctx.destination);return sound.ctx;
+}
+function clearAudio(){
+  if(sound.timer){clearInterval(sound.timer);sound.timer=null}
+  sound.sources.forEach(function(s){try{s.stop&&s.stop()}catch(e){}try{s.disconnect&&s.disconnect()}catch(e){}});
+  sound.sources=[];
+}
+function tone(freq,type,gain,detune){
+  var c=audioContext();if(!c)return null;
+  var o=c.createOscillator(),g=c.createGain();o.type=type||"sine";o.frequency.value=freq;o.detune.value=detune||0;
+  g.gain.value=gain||.02;o.connect(g);g.connect(sound.master);o.start();sound.sources.push(o,g);return {osc:o,gain:g};
+}
+function softPad(){
+  var c=audioContext();if(!c)return;
+  clearAudio();sound.mode="ambient";
+  var chords=[[130.81,164.81,196],[110,146.83,174.61],[98,130.81,164.81],[116.54,146.83,174.61]];
+  var nodes=chords[0].map(function(f){return tone(f,"sine",.018)});
+  var index=0;
+  sound.timer=setInterval(function(){
+    if(!sound.enabled||sound.mode!=="ambient")return;
+    index=(index+1)%chords.length;
+    nodes.forEach(function(n,i){if(n&&n.osc)n.osc.frequency.setTargetAtTime(chords[index][i],c.currentTime,2.4)});
+  },8500);
+}
+function stadium(){
+  var c=audioContext();if(!c)return;
+  clearAudio();sound.mode="match";
+  var buffer=c.createBuffer(1,c.sampleRate*2,c.sampleRate),data=buffer.getChannelData(0);
+  for(var i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.34;
+  var src=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();
+  src.buffer=buffer;src.loop=true;filter.type="bandpass";filter.frequency.value=620;filter.Q.value=.55;
+  gain.gain.value=.045;src.connect(filter);filter.connect(gain);gain.connect(sound.master);src.start();sound.sources.push(src,filter,gain);
+  var chant=[110,146.83,164.81,146.83],step=0;
+  var choir=[0,1,2].map(function(i){return tone(chant[i],"triangle",.008,(i-1)*8)});
+  sound.timer=setInterval(function(){
+    if(!sound.enabled||sound.mode!=="match")return;
+    step++;
+    choir.forEach(function(n,i){if(n&&n.osc)n.osc.frequency.setTargetAtTime(chant[(step+i)%chant.length],c.currentTime,.25)});
+    if(choir[0])choir[0].gain.gain.setTargetAtTime(.025+(step%4===0?.025:0),c.currentTime,.12);
+  },850);
+}
+function soundEffect(kind){
+  if(!sound.enabled)return;
+  var c=audioContext();if(!c)return;var now=c.currentTime;
+  if(kind==="whistle"||kind==="half"||kind==="final"){
+    [0,kind==="whistle"?.22:.34].forEach(function(delay){
+      var o=c.createOscillator(),g=c.createGain();o.type="sine";
+      o.frequency.setValueAtTime(1850,now+delay);o.frequency.exponentialRampToValueAtTime(1250,now+delay+.42);
+      g.gain.setValueAtTime(.0001,now+delay);g.gain.exponentialRampToValueAtTime(.11,now+delay+.035);g.gain.exponentialRampToValueAtTime(.0001,now+delay+.48);
+      o.connect(g);g.connect(sound.master);o.start(now+delay);o.stop(now+delay+.5);
+    });return;
+  }
+  if(kind==="goal"){
+    [392,523.25,659.25,783.99].forEach(function(f,i){
+      var o=c.createOscillator(),g=c.createGain();o.type="triangle";o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,now+i*.09);g.gain.exponentialRampToValueAtTime(.10,now+i*.09+.06);g.gain.exponentialRampToValueAtTime(.0001,now+i*.09+.75);
+      o.connect(g);g.connect(sound.master);o.start(now+i*.09);o.stop(now+i*.09+.8);
+    });
+  }
+}
+function updateSoundButton(){
+  var b=document.getElementById("btn-sound");if(!b)return;
+  b.innerHTML=(sound.enabled?"🔊":"🔇")+' <span>Sonido</span>';
+  b.title=sound.enabled?(sound.mode==="match"?"Ambiente de estadio activado":"Música relajante activada"):"Activar música relajante y sonido de estadio";
+}
+function toggleSound(){
+  sound.enabled=!sound.enabled;
+  if(sound.enabled){
+    var c=audioContext();if(c&&c.state==="suspended")c.resume();
+    if(sound.mode==="match")stadium();else softPad();
+    soundEffect("whistle");
+  }else{clearAudio();sound.mode="ambient"}
+  updateSoundButton();
+}
+function matchStart(){
+  if(!sound.enabled)return;
+  var c=audioContext();if(c&&c.state==="suspended")c.resume();
+  stadium();soundEffect("whistle");updateSoundButton();
+}
+function matchEnd(kind){
+  if(sound.enabled){soundEffect(kind==="final"?"final":"half");softPad()}
+  updateSoundButton();
+}
+function goalSound(){soundEffect("goal")}
+window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,deletePaper:deletePaper,clearPaper:clearPaper,scoutInternational:scoutInternational,
+  toggleSound:toggleSound,matchStart:matchStart,matchEnd:matchEnd,goal:goalSound};
 render();
 /* la barra del diario se recoloca cuando mejora.js termina de montar la interfaz */
 setTimeout(render,500);
