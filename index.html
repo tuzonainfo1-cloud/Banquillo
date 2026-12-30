@@ -172,9 +172,25 @@ label.field select,label.field input{text-transform:none;letter-spacing:0;color:
 .live-score{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums}
 .live-min{background:var(--red-d);color:#fca5a5;border:1px solid rgba(248,113,113,.5);font-weight:900;
   padding:3px 10px;border-radius:8px;font-size:13px;font-variant-numeric:tabular-nums}
-.live-pitch{position:relative;width:100%;height:250px;border-radius:14px;overflow:hidden;margin-bottom:12px;
-  background:repeating-linear-gradient(90deg,#15803d 0 44px,#166534 44px 88px);border:2px solid rgba(255,255,255,.8)}
-@media(max-width:560px){.live-pitch{height:215px}}
+.live-pitch{position:relative;width:100%;height:270px;border-radius:5px;overflow:hidden;margin:0;
+  background:repeating-linear-gradient(90deg,#15803d 0 44px,#166534 44px 88px);border:8px solid #8b929c;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.85),0 8px 18px rgba(0,0,0,.4)}
+@media(max-width:560px){.live-pitch{height:230px;border-width:6px}}
+.stadium-lights{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;
+  background:linear-gradient(180deg,#263449,#101827);border:1px solid #41536b;border-radius:12px 12px 0 0;color:#fde68a;font-size:15px;text-shadow:0 0 12px rgba(250,204,21,.55)}
+.stadium-lights b{font-size:10px;letter-spacing:1.2px;color:#e2e8f0;text-align:center}
+.stadium-stand{height:35px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(90deg,#26384d 0 10px,#354a63 10px 20px);border-left:8px solid #667386;border-right:8px solid #667386;color:#e2e8f0;font-size:12px;letter-spacing:1.5px;text-shadow:0 0 5px #fff}
+.stadium-north{border-top:5px solid #64748b}
+.stadium-south{border-bottom:5px solid #64748b;margin-bottom:8px}
+.stadium-atmosphere{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:7px 10px;margin-bottom:10px;border-radius:0 0 10px 10px;background:#0b1422;border:1px solid #26384d;color:#9fb0c3;font-size:9px;font-weight:900;letter-spacing:.7px}
+.match-rivalry{min-height:0;margin-top:8px;text-align:center}
+.match-rivalry span{display:inline-block;padding:5px 11px;border-radius:99px;background:rgba(239,68,68,.15);border:1px solid rgba(248,113,113,.35);color:#fecaca;font-weight:900;font-size:11px}
+.match-rivalry small{display:block;color:#fca5a5;font-size:10px;margin-top:3px}
+.coach-profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.coach-profile-grid>div{background:rgba(255,255,255,.035);border:1px solid var(--border);border-radius:10px;padding:9px}
+.coach-profile-grid span{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;font-weight:800;letter-spacing:.5px}
+.coach-profile-grid strong{display:block;font-size:12px;margin-top:3px}
+@media(max-width:560px){.coach-profile-grid{grid-template-columns:1fr 1fr}.stadium-lights{font-size:11px}.stadium-lights b{font-size:8px}.stadium-stand{height:27px;font-size:9px}.stadium-atmosphere{font-size:8px}}
 .live-pitch .line-mid{position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,255,255,.55)}
 .live-pitch .circle{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border:2px solid rgba(255,255,255,.55);border-radius:50%}
 .live-pitch .box{position:absolute;top:50%;transform:translateY(-50%);height:52%;width:44px;border:2px solid rgba(255,255,255,.55)}
@@ -1002,6 +1018,7 @@ details.fold>summary::-webkit-details-marker{display:none}
             </div>
             <div class="club-side" id="away-crest"></div>
           </div>
+          <div id="match-rivalry" class="match-rivalry"></div>
         </div>
 
         <div id="season-end-box"></div>
@@ -1012,11 +1029,15 @@ details.fold>summary::-webkit-details-marker{display:none}
             <span class="live-score" id="live-score"></span>
             <span class="live-min" id="live-min">0'</span>
           </div>
+          <div class="stadium-lights"><span>◉</span><span>◉</span><b id="stadium-match-label">NOCHE DE FÚTBOL · GRADA EN PIE</b><span>◉</span><span>◉</span></div>
+          <div class="stadium-stand stadium-north"><span>● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ●</span></div>
           <div class="live-pitch" id="live-pitch" aria-hidden="true">
             <div class="line-mid"></div><div class="circle"></div>
             <div class="box left"></div><div class="box right"></div>
             <div class="goal-flash" id="goal-flash">¡GOL!</div>
           </div>
+          <div class="stadium-stand stadium-south"><span>● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ●</span></div>
+          <div class="stadium-atmosphere"><span>🏟️ ESTADIO</span><span>AFICIÓN LOCAL · AFICIÓN VISITANTE</span><span>90 MINUTOS DE PASIÓN</span></div>
           <div id="live-stats"></div>
           <div class="feed" id="live-feed" aria-live="polite" aria-label="Crónica del partido"></div>
           <div class="live-dock">
@@ -2532,6 +2553,34 @@ function userFixture(round){
   if(r<1||r>38)return null;
   return state.fixtures[r-1].find(m=>m.h===state.userTeam||m.a===state.userTeam)||null;
 }
+const CLUB_RIVALRIES=[
+  ["Real Madrid","Atlético de Madrid","Derbi madrileño","Rivalidad histórica de la capital"],
+  ["Real Madrid","Barcelona","El Clásico","Una de las grandes rivalidades del fútbol mundial"],
+  ["Barcelona","Espanyol","Derbi barcelonés","Rivalidad local de Barcelona"],
+  ["Sevilla","Real Betis","Gran Derbi","La ciudad se divide en dos colores"],
+  ["Valencia","Levante","Derbi valenciano","Rivalidad local de Valencia"],
+  ["Athletic Club","Real Sociedad","Derbi vasco","Duelo de orgullo vasco"],
+  ["Celta de Vigo","Deportivo de La Coruña","Derbi gallego","Rivalidad histórica de Galicia"],
+  ["Osasuna","Real Zaragoza","Derbi del Ebro","Duelo regional del valle del Ebro"],
+  ["Liverpool","Everton","Derbi de Merseyside","La ciudad de Liverpool se paraliza"],
+  ["Manchester United","Manchester City","Derbi de Mánchester","Orgullo y dominio de la ciudad"],
+  ["Arsenal","Tottenham Hotspur","Derbi del norte de Londres","Rivalidad histórica del norte londinense"],
+  ["Chelsea","Arsenal","Derbi de Londres","Duelo entre grandes de la capital"],
+  ["Inter","AC Milan","Derby della Madonnina","Milán se divide en dos aficiones"],
+  ["Juventus","Torino","Derby della Mole","El gran derbi de Turín"],
+  ["Roma","Lazio","Derby della Capitale","La rivalidad de la capital italiana"],
+  ["Bayern Munich","Borussia Dortmund","Der Klassiker","Duelo por la hegemonía alemana"],
+  ["Borussia Dortmund","Schalke 04","Derbi del Ruhr","Rivalidad histórica de la cuenca del Ruhr"],
+  ["PSG","Olympique de Marseille","Le Classique","La gran rivalidad del fútbol francés"]
+];
+function clubKey(n){return String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"")}
+function rivalryInfo(a,b){
+  const ka=clubKey(a),kb=clubKey(b);
+  const aliases=[["atleticodemadrid","atletico"],["barcelona","fcbarcelona"],["espanyol","rcdespanyol"],["realbetis","betis"],["sevilla","sevillafc"],["athleticclub","athleticbilbao"],["celtadevigo","celta"],["deportivodelacoruna","deportivo"],["tottenhamhotspur","tottenham"],["manchesterunited","manutd"],["manchestercity","mancity"],["bayernmunich","bayern"],["borussiadortmund","dortmund"],["olympiquedemarseille","marseille"]];
+  const same=(x,y)=>x===y||x.includes(y)||y.includes(x)||aliases.some(p=>(x.includes(p[0])&&y.includes(p[1]))||(x.includes(p[1])&&y.includes(p[0])));
+  for(const r of CLUB_RIVALRIES){if((same(ka,clubKey(r[0]))&&same(kb,clubKey(r[1])))||(same(ka,clubKey(r[1]))&&same(kb,clubKey(r[0]))))return {name:r[2],desc:r[3],key:clubKey(r[0]+"-"+r[1])};}
+  return null;
+}
 function effRating(p,slotPos){
   return p.ovr-posPenalty(p.pos,slotPos)+(p.cond-85)*0.045+(p.moral-70)*0.03+(p.forma-6.8)*0.7-(p.inj>0?14:0)-(p.susp>0?14:0);
 }
@@ -3109,6 +3158,9 @@ function renderInicio(){
     $("ui-banner-meta").textContent=mine
       ?"Tu estadio · Aforo "+capacity().toLocaleString("es-ES")
       :"Estadio de "+away.name;
+    const derby=rivalryInfo(home.name,away.name);
+    const derbyEl=$("match-rivalry");
+    if(derbyEl)derbyEl.innerHTML=derby?'<span>🔥 '+esc(derby.name)+'</span><small>'+esc(derby.desc)+'</small>':"";
   }
   $("play-controls").style.display=done||live?"none":"";
   $("tactics-card").style.display=done?"none":"block";
@@ -3674,6 +3726,7 @@ function ensureManagerCareer(){
   const m=state.manager;
   m.reputation=clamp(Number(m.reputation??50),0,100);
   m.seasonsManaged=Math.max(0,Number(m.seasonsManaged)||0);
+  m.matches=Math.max(0,Number(m.matches)||0);m.wins=Math.max(0,Number(m.wins)||0);m.draws=Math.max(0,Number(m.draws)||0);m.losses=Math.max(0,Number(m.losses)||0);
   if(!Array.isArray(m.offers))m.offers=[];
   if(!Array.isArray(m.history))m.history=[];
   if(!m.club)m.club=state.userTeam;
@@ -3773,6 +3826,9 @@ function rejectManagerOffer(index){
 function renderManager(){
   const m=ensureManagerCareer();
   const bar=Math.round(m.reputation);
+  const coachStatus=bar>=85?"Entrenador de élite":bar>=70?"Técnico consagrado":bar>=55?"Entrenador respetado":bar>=40?"Técnico en crecimiento":"Entrenador emergente";
+  const coachStyle=(state.mentality==="ofensiva"?"Ofensivo":state.mentality==="defensiva"?"Pragmático":"Equilibrado")+" · presión "+state.press;
+  const winRate=m.matches?Math.round(m.wins/m.matches*100):0;
   const offers=m.offers.length?m.offers.map((o,i)=>`
     <div class="card" style="margin:10px 0;border-color:rgba(250,204,21,.35)">
       <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
@@ -3793,7 +3849,13 @@ function renderManager(){
           <div class="stat-tile"><b>${esc(state.userTeam)}</b><span>Club actual</span></div>
         </div>
         <div class="bar" style="margin-top:10px"><i style="width:${bar}%"></i></div>
-        <p class="card-sub">La reputación crece con los objetivos cumplidos, los ascensos y los títulos. Las ofertas llegan al cerrar la liga.</p>
+        <div class="coach-profile-grid">
+          <div><span>Prestigio</span><strong>${coachStatus}</strong></div>
+          <div><span>Balance de partidos</span><strong>${m.wins}V · ${m.draws}E · ${m.losses}D</strong></div>
+          <div><span>Victorias</span><strong>${winRate}%</strong></div>
+          <div><span>Identidad táctica</span><strong>${coachStyle}</strong></div>
+        </div>
+        <p class="card-sub">Tu perfil evoluciona con los resultados, la gestión del vestuario, los objetivos y la identidad táctica que aplicas.</p>
         <div class="card-title" style="margin-top:14px">Herramientas del entrenador</div>
         <p class="card-sub">Acciones limitadas: úsalas cuando el vestuario o el equipo lo necesiten.</p>
         <div class="action-grid">
@@ -4922,6 +4984,10 @@ function finishLeagueMatch(sim){
   }
   state.fixtures[round-1].forEach(m=>{if(m.hg==null)simOtherMatch(m)});
   const result=applySimToPlayers(sim,true);
+  const manager=ensureManagerCareer();
+  manager.matches++;
+  if(result>0)manager.wins++;else if(result===0)manager.draws++;else manager.losses++;
+  const derby=rivalryInfo(state.userTeam,sim.opp.name);
 
   let gate=0,attendance=0;
   if(sim.userHome){
@@ -4965,6 +5031,16 @@ function finishLeagueMatch(sim){
   const followerDrift=(result>0?0.006:result<0?-0.003:0.001)+(cl.fansSat>72?0.002:cl.fansSat<42?-0.003:0);
   cl.followers=Math.max(500,Math.round(cl.followers*(1+followerDrift)));
   cl.reputation=clamp(cl.reputation+(result>0?0.12:result<0?-0.12:0),0,100);
+  if(derby){
+    cl.rivalries=cl.rivalries&&typeof cl.rivalries==="object"?cl.rivalries:{};
+    const rr=cl.rivalries[derby.key]||(cl.rivalries[derby.key]={played:0,wins:0,draws:0,losses:0});
+    rr.played++;if(result>0)rr.wins++;else if(result===0)rr.draws++;else rr.losses++;
+    const derbySwing=result>0?2.2:result<0?-2.2:0.5;
+    cl.fansSat=clamp(cl.fansSat+derbySwing,0,100);
+    state.confidence=clamp(state.confidence+(result>0?0.7:result<0?-0.7:0),2,100);
+    addNews((result>0?"Victoria en ":"Resultado en ")+derby.name+" frente a "+sim.opp.name+". "+(result>0?"La afición celebra el triunfo en el derbi.":result<0?"La derrota escuece entre los aficionados.":"El derbi termina en tablas."));
+    notify("result",derby.name,scoreLine(sim)+". "+(result>0?"La afición celebra una victoria especial.":result<0?"La rivalidad deja una derrota dolorosa.":"Reparto de puntos en el derbi."),{toast:false,important:true,round});
+  }
 
   state.lastResult={
     round,home:sim.userHome?state.userTeam:sim.opp.name,
@@ -5031,9 +5107,13 @@ function startLive(){
   $("live-box").style.display="block";
   $("play-controls").style.display="none";
   buildLivePitch(sim);
+  const derby=rivalryInfo(state.userTeam,opp.name);
+  $("stadium-match-label").textContent=derby?derby.name.toUpperCase()+" · PARTIDO DE ALTA TENSIÓN":(userHome?"TU ESTADIO · GRADA LOCAL":"ESTADIO VISITANTE");
   $("live-feed").innerHTML="";
   addFeed(`Comienza el partido: ${esc(scoreLine(sim))}. Atacas hacia la derecha.`,0,"");
   addFeed(`Tu XI valora ${xiInfo().avg.toFixed(1)}; ${esc(opp.name)} tiene fuerza ${opp.str}. Mentalidad ${state.mentality}, presión ${state.press}.`,0,"");
+  const derby=rivalryInfo(state.userTeam,opp.name);
+  if(derby)addFeed("🔥 "+esc(derby.name)+": la rivalidad entre clubes y aficiones añade tensión al ambiente.",0,"");
   resetLiveControls();
   updateLiveUI(sim);
   window.scrollTo(0,0);
