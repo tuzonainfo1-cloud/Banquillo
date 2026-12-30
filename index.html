@@ -4785,8 +4785,9 @@ function weightedPick(items,weightFn){
 function createSim(opp,userHome){
   const info=xiInfo();
   const oppStr=opp.str+rand(-1.6,1.6);
+  const derby=rivalryInfo(state.userTeam,opp.name);
   const sim={
-    opp,userHome,min:0,gu:0,go:0,
+    opp,userHome,rivalry:derby,min:0,gu:0,go:0,
     onPitch:state.lineup.map((id,slot)=>({id,slot,entered:0})),
     usedOut:new Set(),subs:0,minutes:{},
     shotsU:0,shotsO:0,onU:0,onO:0,xgU:0,xgO:0,possU:0,cornersU:0,cornersO:0,
@@ -4810,8 +4811,9 @@ function recalcSim(sim){
   const press={baja:[-0.4,0.2],media:[0,0],alta:[0.7,-0.3]}[state.press];
   const missing=Math.max(0,11-entries.length)*1.7;
   const fanBoost=sim.userHome&&state.club?clamp((state.club.fansSat-62)/38,-0.5,0.65):0;
-  sim.att=(line("DEL")*0.62+line("MED")*0.38)+f.att+ment[0]+press[0]+(sim.userHome?1.1:0)+fanBoost-missing;
-  sim.def=(line("DEF")*0.55+line("POR")*0.25+line("MED")*0.20)+f.def+ment[1]+press[1]+(sim.userHome?0.7:0)+fanBoost*0.7-missing;
+  const derbyBoost=sim.rivalry?(sim.userHome?0.55:-0.12):0;
+  sim.att=(line("DEL")*0.62+line("MED")*0.38)+f.att+ment[0]+press[0]+(sim.userHome?1.1:0)+fanBoost+derbyBoost-missing;
+  sim.def=(line("DEF")*0.55+line("POR")*0.25+line("MED")*0.20)+f.def+ment[1]+press[1]+(sim.userHome?0.7:0)+fanBoost*0.7+derbyBoost*0.5-missing;
   sim.mid=line("MED")-missing*0.6;
 }
 function benchAvailable(sim){
