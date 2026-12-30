@@ -3229,7 +3229,7 @@ function renderPlantilla(){
         ${p.loanListed?'<span class="badge badge-loan">Cedible</span>':""}
         ${p.loanFrom?'<span class="badge badge-loan">Cedido por '+esc(p.loanFrom)+'</span>':""}</div>
         <div class="p-meta">
-          <span>${p.age} años</span><span title="Nacionalidad">${nationalityFlag(p.nacionalidad||"España")}</span>${p.canterano?'<span class="badge badge-ok">Canterano</span>':""}<span>Valor ${fmtM(p.val)}</span>
+          <span>${p.age} años</span><span title="Nacionalidad">${nationalityFlag(p.nacionalidad||"España")}</span>${p.canterano?'<span class="badge badge-ok">Canterano</span>':""}<span>Valor ${fmtM2(p.val)}</span>
           <span class="meta-2">Salario ${(p.salario*1000).toFixed(0)} mil€/sem</span>
           <span class="meta-2">Contrato ${p.years} ${p.years===1?"año":"años"}</span>
           <span class="meta-2">${p.goles} goles · ${p.asist} asist.</span>
@@ -3408,7 +3408,7 @@ function renderMercado(){
             <span class="badge ${o.type==="loan"?"badge-loan":"badge-sale"}">${o.type==="loan"?"Cesión":"Traspaso"}</span>
             ${p.listed&&o.type==="sale"?'<span class="badge badge-sale">Estaba en venta</span>':""}</div>
           <div class="p-meta"><span>${p.pos} · valoración ${p.ovr} · ${p.age} años</span>
-            <span>Valor de mercado ${fmtM(p.val)}</span>
+            <span>Valor de mercado ${fmtM2(p.val)}</span>
             <span>${p.goles} goles · forma ${p.forma.toFixed(1)}</span></div>
           <div class="p-meta"><span>Caduca tras la jornada ${Math.min(o.expiresRound,38)}</span>
             ${o.type==="loan"?`<span>Ellos pagan el ${o.wageSharePct} % de su salario hasta final de temporada</span>`
@@ -3439,7 +3439,7 @@ function renderMercado(){
       <div class="p-main">
         <div class="p-name">${esc(p.name)} ${p.loanListed?'<span class="badge badge-loan">Cedible</span>':""}
           ${state.lineup.includes(p.id)?'<span class="badge badge-ok">XI</span>':""}</div>
-        <div class="p-meta"><span>${p.age} años</span><span>Valor ${fmtM(p.val)}</span>
+        <div class="p-meta"><span>${p.age} años</span><span>Valor ${fmtM2(p.val)}</span>
           <span>Salario ${(p.salario*1000).toFixed(0)} mil€/sem</span></div>
       </div>
       <div class="p-actions">
@@ -3998,8 +3998,8 @@ function confirmSell(id){
   const ageRisk=p.age>=33?0.90:p.age>=30?0.96:1;
   const offer=Math.max(0.03,Math.round(p.val*demand*ageRisk*100)/100);
   openModal(`<h2 id="modal-title">Vender a ${esc(p.name)}</h2>
-    <p>Oferta negociada: <strong style="color:#4ade80">${fmtM(offer)}</strong> por ${esc(p.name)}
-    (${p.pos}, valoración ${p.ovr}, ${p.age} años, valor individual ${fmtM(p.val)}). El importe varía según edad, demanda y si lo has puesto en venta.
+    <p>Oferta negociada: <strong style="color:#4ade80">${fmtM2(offer)}</strong> por ${esc(p.name)}
+    (${p.pos}, valoración ${p.ovr}, ${p.age} años, valor individual ${fmtM2(p.val)}). El importe varía según edad, demanda y si lo has puesto en venta.
     Te ahorrarás su salario de ${(p.salario*1000).toFixed(0)} mil€ semanales.
     ${isIdol(p)?"Es un ídolo de la afición: su salida sentará mal en la grada.":""}
     ${state.lineup.includes(p.id)?"Es titular: tu XI se reordenará automáticamente.":""}</p>
@@ -4014,11 +4014,11 @@ function sellPlayer(id,offer){
   state.offers=(state.offers||[]).filter(o=>o.playerId!==id);
   if(wasXI)state.lineup=computeBestXI();
   earn(offer,"Venta de "+p.name);
-  addNews(p.name+" traspasado por "+fmtM(offer)+".");
-  notify("transfer","Venta cerrada",p.name+" traspasado por "+fmtM(offer)+".",{toast:false,browser:false});
+  addNews(p.name+" traspasado por "+fmtM2(offer)+".");
+  notify("transfer","Venta cerrada",p.name+" traspasado por "+fmtM2(offer)+".",{toast:false,browser:false});
   ui.selectedId=null;
   closeModal();
-  toast(p.name+" traspasado por "+fmtM(offer)+".");
+  toast(p.name+" traspasado por "+fmtM2(offer)+".");
   save();renderAll();
 }
 function train(focus){
