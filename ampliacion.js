@@ -785,7 +785,7 @@ function matchStart(){
 }
 function halfTime(){soundEffect("half")}
 function matchEnd(kind){
-  if(sound.enabled){soundEffect(kind==="final"?"final":"half");softPad()}
+  if(sound.enabled&&sound.mode==="match"){soundEffect(kind==="final"?"final":"half");softPad()}
   updateSoundButton();
 }
 function goalSound(){soundEffect("goal")}
