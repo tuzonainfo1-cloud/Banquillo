@@ -128,7 +128,7 @@ function clearPaper(){
   d.news=[];d.weekly=[];state.news=[];
   d.paperSeen=d.paperSeq||0;
   save();closeModal();toast("Diario y archivo de mensajes vaciados.");
-  updateBel();renderAll();
+  updateBell();renderAll();
 }
 function money(m){return Math.max(.01,r2(Math.abs(m)*F()))}
 function effects(e,label){
@@ -656,6 +656,15 @@ function render(){
     badge.style.display=unread?"block":"none";
     badge.textContent=unread>9?"9+":String(unread||"");
   }
+  ["plantilla","cantera","mercado","torneos"].forEach(function(tab){
+    var btn=document.querySelector('.bottom-nav [data-tab="'+tab+'"]');
+    if(!btn)return;
+    var badge=btn.querySelector(".nav-dot");
+    if(!badge){badge=document.createElement("span");badge.className="nav-dot";btn.appendChild(badge)}
+    var count=(state.notifications||[]).filter(function(n){return !n.read&&n.tab===tab}).length;
+    badge.style.display=count?"block":"none";
+    badge.textContent=count>9?"9+":String(count||"");
+  });
   renderWeek(d);renderTraining(d);renderInternationalScout();renderStats();renderTicker(d);placeHomeSections();refreshInjuryAlert();placeTacticsInSquad();
   if(!marketWindow().open)document.querySelectorAll("#pane-mercado button").forEach(function(b){
     if(/signPlayer|buyPlayer|negotiate|loanInPlayer|acceptOffer|counterOffer/.test(b.getAttribute("onclick")||""))b.disabled=true;
