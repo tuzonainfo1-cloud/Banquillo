@@ -957,26 +957,6 @@ details.fold>summary::-webkit-details-marker{display:none}
   #play-controls{grid-template-columns:repeat(2,minmax(0,1fr));}
   #play-controls #btn-advance-day,#play-controls #btn-go-match{display:flex;align-items:center;justify-content:center}
 }
-
-/* Tema claro clásico de Banquillo: azul cielo, tarjetas claras y texto legible. */
-:root{--bg:#dcebf0;--surface:#edf5f8;--surface2:#e3eef3;--surface3:#d4e4eb;--border:#aec4ce;--text:#18364a;--muted:#526d7d;--faint:#718995;--green:#19b85b;--green-d:#d9f5e4;--blue:#0874b9;--blue-d:#dceef8;--gold:#bd8b25;--orange:#c76a24;--red:#c64747;--red-d:#f8e1e1;--radius:16px}
-body{background:linear-gradient(135deg,#d9e8ed 0%,#eaf3f6 55%,#d4e5eb 100%)!important;color:var(--text)!important}
-.topbar{background:rgba(235,245,248,.96)!important;border-bottom:1px solid #b5cbd4!important;box-shadow:0 3px 14px rgba(39,70,86,.12)!important}
-.card,.panel,.modal,.stat-tile,.action-card,.paper-shell,.w-item,.w-decision,.match-day-card{background:rgba(246,250,252,.94)!important;color:var(--text)!important;border-color:var(--border)!important;box-shadow:0 5px 16px rgba(48,77,91,.10)!important}
-.card-sub,.muted,.empty,.paper-muted,.w-today,.w-item small{color:var(--muted)!important}
-h1,h2,h3,h4,.card-title,.stat-tile b,.action-card strong{color:var(--text)!important}
-input,select,textarea{background:#f8fbfc!important;color:#18364a!important;border:1px solid #a9c2ce!important}
-.btn-ghost{background:#e2edf2!important;border-color:#aec4ce!important;color:#17394e!important}
-.btn-blue{background:#d7eaf5!important;color:#075b91!important;border-color:#a6c8da!important}
-.badge-blue{background:#d9edf8!important;color:#075e96!important}.badge-ok{background:#d9f4e3!important;color:#18713b!important}.badge-gold{background:#f8edcf!important;color:#805d12!important}.badge-warn{background:#f9dfdf!important;color:#a52e2e!important}
-.bar{background:#d1e0e6!important}
-.bottom-nav{background:rgba(239,247,250,.97)!important;border-top:1px solid #b5cbd4!important;box-shadow:0 -4px 16px rgba(39,70,86,.10)!important}
-.nav-btn,.subnav-btn,.q-btn{color:#466274!important}.nav-btn.active,.subnav-btn.active,.q-btn.active{color:#075e96!important;background:#dcecf4!important}
-.modal-backdrop{background:rgba(31,53,65,.48)!important}
-.paper-story,.paper-issue,.w-plan,.w-day{border-color:#b9cdd5!important}
-.w-day{background:#e5eff3!important;color:#456173!important}.w-day.now{background:#cce6f4!important;color:#075b91!important}.w-day.done{background:#d9f1e2!important;color:#267443!important}
-.match-day-card{background:linear-gradient(135deg,#f3f9fc,#dcecf3)!important}.rivalry-strip{background:#fff0d9!important;color:#81510c!important}.fm-youth-offer{background:#e6f2f7!important}
-
 </style>
 </head>
 <body>
@@ -3712,22 +3692,14 @@ function prepareManagerSeason(summary){
   m.reputation=clamp(m.reputation+delta,0,100);
   m.seasonsManaged++;
   m.club=state.userTeam;
-  /* La directiva puede rescindir el contrato tras una temporada muy mala. */
-  const dismissed=!m.dismissed&&m.reputation<22&&!summary.objectiveMet&&summary.pos>=16;
-  if(dismissed){
-    m.dismissed=true;m.dismissedYear=state.year;m.dismissedClub=state.userTeam;
-    m.dismissalReason="Objetivos incumplidos y resultados deportivos por debajo de lo exigido.";
-    notify("manager","Despido del entrenador",state.userTeam+" ha decidido rescindir tu contrato. Tu reputación determinará las ofertas de otros clubes.",{toast:false,browser:false,key:"manager-dismissed-"+state.year,tab:"club",section:"manager"});
-    addNews("La directiva anunció la destitución del entrenador tras una temporada por debajo de los objetivos.");
-  }
-  m.history.unshift({year:state.year,club:state.userTeam,division:state.division,position:summary.pos,objectiveMet:summary.objectiveMet,reputation:m.reputation,detail:dismissed?"Despido tras una temporada decepcionante.":undefined});
+  m.history.unshift({year:state.year,club:state.userTeam,division:state.division,position:summary.pos,objectiveMet:summary.objectiveMet,reputation:m.reputation});
   m.history=m.history.slice(0,12);
   m.lastEvaluatedYear=state.year;
-  const count=m.reputation>=75?3:m.reputation>=55?2:m.reputation>=35?1:(m.dismissed&&m.reputation>=15?1:0);
+  const count=m.reputation>=75?3:m.reputation>=55?2:m.reputation>=35?1:0;
   const strength=xiInfo().avg;
   const candidates=[];
   [1,2,3].forEach(div=>(state.divisions[div]||[]).forEach(t=>{
-    if(t.name===state.userTeam||(!m.dismissed&&div>state.division))return;
+    if(t.name===state.userTeam||div>state.division)return;
     const gap=Math.abs((t.str||60)-strength);
     if(gap<=10+m.reputation*.16)candidates.push({club:t.name,league:state.league,division:div,strength:t.str,gap});
   }));
@@ -3784,7 +3756,6 @@ function acceptManagerOffer(index){
   state.year=oldYear+1;
   state.manager=career;
   state.manager.club=offer.club;
-  state.manager.dismissed=false;state.manager.dismissedYear=null;state.manager.dismissedClub=null;state.manager.dismissalReason="";
   state.manager.offers=[];
   state.manager.lastEvaluatedYear=oldYear;
   addNews("Nuevo entrenador: "+offer.club+" anuncia un nuevo proyecto deportivo.");
@@ -3823,7 +3794,6 @@ function renderManager(){
         </div>
         <div class="bar" style="margin-top:10px"><i style="width:${bar}%"></i></div>
         <p class="card-sub">La reputación crece con los objetivos cumplidos, los ascensos y los títulos. Las ofertas llegan al cerrar la liga.</p>
-        ${m.dismissed?'<div class="w-item" style="border-left:4px solid #c64747"><b>⚠️ Has sido destituido por '+esc(m.dismissedClub||"tu anterior club")+'</b><small>'+esc(m.dismissalReason||"La directiva ha decidido cambiar de entrenador.")+' Tu reputación condiciona los próximos proyectos disponibles.</small></div>':'<div class="w-item"><b>Situación contractual: en el cargo</b><small>La directiva evaluará tu rendimiento al finalizar la temporada. Un incumplimiento grave puede acabar en destitución.</small></div>'}
         <div class="card-title" style="margin-top:14px">Herramientas del entrenador</div>
         <p class="card-sub">Acciones limitadas: úsalas cuando el vestuario o el equipo lo necesiten.</p>
         <div class="action-grid">
