@@ -266,14 +266,14 @@ function toMatch(){
   if(live)return;
   var d=ensure();
   if(d.day>=MATCH){
-    var target=document.getElementById("live-box")||document.getElementById("match-banner");
+    var target=document.getElementById("match-banner");
     if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
     toast("⚽ Día de partido: elige jugar o simular el encuentro.");
     return;
   }
   while(d.day<MATCH&&state.round<=38)advance(true);
   save();renderAll();
-  var target=document.getElementById("live-box")||document.getElementById("match-banner");
+  var target=document.getElementById("match-banner");
   if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
   toast("⚽ Has llegado al día de partido: "+dateLabel(d)+".");
 }
