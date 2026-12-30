@@ -315,13 +315,14 @@ tr.me.zone-ucl td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
 /* ---------- Navegación inferior ---------- */
 .bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:60;
   background:rgba(7,11,18,.96);backdrop-filter:blur(14px);border-top:1px solid var(--border);
-  display:grid;grid-template-columns:repeat(7,1fr);
+  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));
   padding:6px 4px calc(6px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
 .nav-btn{background:none;border:none;color:var(--muted);font-size:10.5px;font-weight:700;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   padding:7px 0 5px;min-height:52px;border-radius:12px;position:relative}
 .nav-btn svg{width:21px;height:21px}
 .nav-btn.active{color:var(--blue);background:rgba(56,189,248,.10)}
+.nav-sound-btn{color:var(--blue)}.nav-sound-btn:active{background:rgba(56,189,248,.16)}
 .nav-dot{position:absolute;top:3px;right:calc(50% - 19px);background:var(--gold);color:#1c1503;
   font-size:9px;font-weight:900;padding:1px 5px;border-radius:99px;min-width:16px}
 @media(min-width:900px){
@@ -1399,6 +1400,9 @@ details.fold>summary::-webkit-details-marker{display:none}
     <span class="nav-dot" id="dot-torneos" style="display:none"></span>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4"/><path d="M12 14v3M8 21h8M12 17v4"/></svg>
     Torneos</button>
+  <button class="nav-btn nav-sound-btn" type="button" onclick="FM_Amp.toggleSound()" aria-label="Activar música y sonido" title="Música y sonido">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    <span id="nav-sound-label">Sonido</span></button>
   <button class="nav-btn" data-tab="club" onclick="goTab('club')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13"/><path d="M2 21h20"/><path d="M9 21v-5h6v5"/><circle cx="12" cy="10" r="2"/></svg>
     Club</button>
