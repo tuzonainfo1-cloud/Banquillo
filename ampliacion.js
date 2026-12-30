@@ -519,6 +519,7 @@ function ensureTopActions(){
 function renderWeek(d){
   ensureTopActions();
   var banner=document.getElementById("match-banner"),liveBox=document.getElementById("live-box");
+  var playControls=document.getElementById("play-controls");
   if(banner&&liveBox&&banner.parentNode===liveBox.parentNode&&liveBox.previousElementSibling!==banner)banner.after(liveBox);
   var crowd=document.getElementById("live-attendance");
   if(crowd){
@@ -545,8 +546,7 @@ function renderWeek(d){
     h+='<div class="match-day-card"><div class="card-title">⚽ Día de partido</div><div class="match-day-opponent">'+esc(fixture.h)+' <b>VS</b> '+esc(fixture.a)+'</div>'+
       '<div class="card-sub">'+(fixture.h===state.userTeam?"Jugamos en casa":"Jugamos fuera")+' · '+esc(divisionLabel())+' · Jornada '+state.round+'</div>'+
       (rivalryInfo(fixture.h,fixture.a)?'<div class="rivalry-strip">🔥 '+esc(rivalryInfo(fixture.h,fixture.a))+' · Partido de máxima rivalidad. La afición espera una respuesta.</div>':'')+
-      '<div class="w-row" style="margin-top:12px"><button class="btn btn-primary" data-w="play">▶ Jugar partido</button><button class="btn btn-ghost" data-w="sim">Simular partido</button></div>'+
-      '<div class="w-item"><small>Activa «Sonido» para oír la grada, el silbato y los goles.</small></div></div>';
+      '<div class="w-item"><small>El acceso para jugar o simular el encuentro aparece junto al marcador, en la parte superior.</small></div></div>';
   }else h+='<div class="w-item"><b>Temporada finalizada</b><small>Consulta el resumen para preparar el próximo curso.</small></div>';
   var pending=d.dec.filter(function(x){return !x.done&&DEC[x.i]}).map(function(x){return DEC[x.i][0]});
   if(pending.length)h+='<div class="w-item"><b>📌 Eventos pendientes</b><small>'+pending.slice(0,3).map(esc).join(" · ")+'</small></div>';
@@ -584,14 +584,24 @@ function renderWeek(d){
       (d.last.costs||[]).map(function(c){return esc(String(c[0]))+" "+fmtM2(num(c[1]))}).join(" · ")+'</small></div>':
       '<div class="w-item"><small>El desglose aparece tras el primer partido.</small></div>');
   var advanceBtn=document.getElementById("btn-advance-day");
-  var goMatchBtn=document.getElementById("btn-go-match");
-  var playControls=document.getElementById("play-controls");
-  if(advanceBtn)advanceBtn.style.display=(!isMatch&&state.round<=38)?"":"none";
-  if(goMatchBtn)goMatchBtn.style.display=(!isMatch&&state.round<=38)?"":"none";
+  var topDay=document.getElementById("fm-top-day");
+  var topMatch=document.getElementById("fm-top-match");
   var playBtn=document.getElementById("btn-play"),simBtn=document.getElementById("btn-sim");
-  if(playBtn)playBtn.style.display=(isMatch&&state.round<=38)?"":"none";
-  if(simBtn)simBtn.style.display=(isMatch&&state.round<=38)?"":"none";
-  if(playControls)playControls.style.display=state.round<=38?"":"none";
+  var matchDay=isMatch&&state.round<=38;
+  /* En jornada de partido se oculta el calendario y se suben las acciones al marcador. */
+  week.style.display=matchDay?"none":"";
+  if(topDay)topDay.style.display=matchDay?"none":"";
+  if(topMatch)topMatch.style.display=matchDay?"none":"";
+  if(advanceBtn)advanceBtn.style.display="none";
+  if(playBtn)playBtn.style.display=matchDay?"":"none";
+  if(simBtn)simBtn.style.display=matchDay?"":"none";
+  if(playControls){
+    playControls.style.display=matchDay?"":"none";
+    if(matchDay&&banner&&banner.parentNode===homeMain){
+      homeMain.insertBefore(playControls,banner.nextSibling);
+      if(liveBox&&liveBox.parentNode===homeMain)homeMain.insertBefore(liveBox,playControls.nextSibling);
+    }
+  }
 }
 function renderTraining(d){
   var btn=document.querySelector("[data-train]");if(!btn)return;
@@ -805,7 +815,7 @@ function render(){
     badge.style.display=count?"block":"none";
     badge.textContent=count>9?"9+":String(count||"");
   });
-  renderWeek(d);renderTraining(d);renderInternationalScout();renderStats();renderTicker(d);placeHomeSections();refreshInjuryAlert();placeTacticsInSquad();
+  renderWeek(d);renderTraining(d);renderInternationalScout();renderStats();renderSquadGlobalStats();renderTicker(d);placeHomeSections();refreshInjuryAlert();placeTacticsInSquad();
   if(!marketWindow().open)document.querySelectorAll("#pane-mercado button").forEach(function(b){
     if(/signPlayer|buyPlayer|negotiate|loanInPlayer|acceptOffer|counterOffer/.test(b.getAttribute("onclick")||""))b.disabled=true;
   });
