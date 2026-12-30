@@ -775,7 +775,6 @@ function toggleSound(){
   if(sound.enabled){
     var c=audioContext();if(c&&c.state==="suspended")c.resume();
     if(sound.mode==="match")stadium();else softPad();
-    soundEffect("whistle");
   }else{clearAudio();sound.mode="ambient"}
   updateSoundButton();
 }
@@ -784,13 +783,14 @@ function matchStart(){
   var c=audioContext();if(c&&c.state==="suspended")c.resume();
   stadium();soundEffect("whistle");updateSoundButton();
 }
+function halfTime(){soundEffect("half")}
 function matchEnd(kind){
   if(sound.enabled){soundEffect(kind==="final"?"final":"half");softPad()}
   updateSoundButton();
 }
 function goalSound(){soundEffect("goal")}
 window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,deletePaper:deletePaper,clearPaper:clearPaper,scoutInternational:scoutInternational,
-  toggleSound:toggleSound,matchStart:matchStart,matchEnd:matchEnd,goal:goalSound};
+  toggleSound:toggleSound,matchStart:matchStart,halfTime:halfTime,matchEnd:matchEnd,goal:goalSound};
 render();
 /* la barra del diario se recoloca cuando mejora.js termina de montar la interfaz */
 setTimeout(render,500);
