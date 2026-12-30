@@ -641,6 +641,32 @@ function scoutInternational(){
   if(typeof notify==="function")notify("news","Ojeador internacional",name+" ("+country+") se incorpora a la cantera.",{browser:false});
   save();renderAll();toast("🌍 "+name+" descubierto en "+country+" y añadido a la cantera.");
 }
+function renderSquadGlobalStats(){
+  var host=document.getElementById("plantilla-campo");if(!host)return;
+  var box=document.getElementById("squad-global-stats");
+  if(!box){box=document.createElement("section");box.id="squad-global-stats";box.className="card";host.appendChild(box);}
+  var ps=state.squad||[],avg=ps.length?ps.reduce(function(n,p){return n+num(p.ovr)},0)/ps.length:0;
+  var cond=ps.length?ps.reduce(function(n,p){return n+num(p.cond)},0)/ps.length:0;
+  var morale=ps.length?ps.reduce(function(n,p){return n+num(p.moral)},0)/ps.length:0;
+  var goals=ps.reduce(function(n,p){return n+num(p.goles)},0),assists=ps.reduce(function(n,p){return n+num(p.asist)},0);
+  var injured=ps.filter(function(p){return num(p.inj)>0}).length,young=ps.filter(function(p){return num(p.edad)>0&&num(p.edad)<=21}).length;
+  box.innerHTML='<div class="card-title">📊 Estadísticas globales de la plantilla</div><div class="squad-global-grid">'+
+    [['Jugadores',ps.length],['Valoración media',avg.toFixed(1)],['Condición media',Math.round(cond)+'%'],['Moral media',Math.round(morale)+'/100'],['Goles',goals],['Asistencias',assists],['Lesionados',injured],['Sub-22',young]].map(function(x){return '<div class="stat-tile"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>'}).join('')+'</div>';
+}
+function socialFeedHTML(d){
+  d.social=d.social||{likes:0,comments:0,shares:0};
+  var round=Math.min(38,state.round||1),club=state.userTeam,wins=state.wins||0,losses=state.losses||0;
+  var comments=[['📣 Peña '+club,'¡Vamos equipo! Esta temporada hay que luchar hasta el final.'],['💬 Aficionado veterano',wins>losses?'Se nota el trabajo del míster. El equipo compite mucho mejor.':'Hay que reaccionar, todavía queda temporada.'],['🎙️ Radio local','La afición debate el rendimiento de la plantilla y las decisiones del entrenador.'],['🧣 Fondo de animación','El próximo partido es una final para nosotros. ¡Que se note en la grada!']];
+  return '<section class="social-club"><div class="social-top"><div><div class="social-kicker">REDES DEL CLUB</div><h3>📱 '+esc(club)+' · Comunidad</h3></div><span class="social-live">● EN DIRECTO</span></div><p class="social-intro">La conversación de la afición durante la temporada · Jornada '+round+'</p>'+
+    comments.map(function(c,i){return '<article class="social-post"><div class="social-avatar">'+['🏟️','🧣','🎙️','💙'][i]+'</div><div class="social-body"><b>'+esc(c[0])+'</b><p>'+esc(c[1])+'</p><small>Hace '+(i+1)+' h · Jornada '+round+'</small></div></article>'}).join('')+
+    '<div class="social-actions"><button class="btn btn-ghost btn-sm" onclick="FM_Amp.reactSocial(\'likes\')">❤️ Me gusta · '+d.social.likes+'</button><button class="btn btn-ghost btn-sm" onclick="FM_Amp.reactSocial(\'comments\')">💬 Comentar · '+d.social.comments+'</button><button class="btn btn-ghost btn-sm" onclick="FM_Amp.reactSocial(\'shares\')">🔁 Compartir · '+d.social.shares+'</button></div></section>';
+}
+function reactSocial(kind){
+  var d=ensure();d.social=d.social||{likes:0,comments:0,shares:0};
+  if(!['likes','comments','shares'].includes(kind))return;
+  d.social[kind]=num(d.social[kind])+1;save();openPaper();
+  toast(kind==='likes'?'Has reaccionado a la publicación del club.':kind==='comments'?'Has participado en la conversación.':'Has compartido la publicación.');
+}
 function openPaper(){
   var d=ensure();
   d.paperSeen=d.paperSeq||0;save();
