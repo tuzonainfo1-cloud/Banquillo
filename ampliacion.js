@@ -1048,7 +1048,7 @@ function fmRenderYouthOffers(){
 }
 function fmFanReaction(){
   var d=ensure(),r=state.lastResult;if(!d||!r)return;
-  var win=r.hg>r.ag,draw=r.hg===r.ag,derby=typeof rivalryInfo==="function"?rivalryInfo(r.home,r.away):"";
+  var userHome=r.home===state.userTeam,win=userHome?r.hg>r.ag:r.ag>r.hg,draw=r.hg===r.ag,derby=typeof rivalryInfo==="function"?rivalryInfo(r.home,r.away):"";
   var roll=Math.random();
   if(derby&&win&&roll<.65){
     state.club.fansSat=clamp(state.club.fansSat+1.6,0,100);
@@ -1068,7 +1068,7 @@ function fmFanReaction(){
 }
 function fmRecordMilestones(){
   var d=ensure(),r=state.lastResult;if(!d||!r)return;
-  var scoreDiff=r.hg-r.ag;
+  var scoreDiff=(r.home===state.userTeam?1:-1)*(r.hg-r.ag);
   if(Math.abs(scoreDiff)>=4)fmHistory("Una goleada para el recuerdo",r.home+" "+r.hg+" - "+r.ag+" "+r.away,"RÉCORD");
   if(state.round===39){
     var pos=userPosition();
@@ -1100,7 +1100,7 @@ wrap("renderCantera",function(o,t,a){var r=o.apply(t,a);fmRenderYouthOffers();re
 wrap("advance",function(o,t,a){var r=o.apply(t,a);fmProcessYouthLoans();if(ensure().day===1)fmGenerateYouthOffer();fmTeamStrength();return r});
 wrap("createSim",function(o,t,a){fmTeamStrength();return o.apply(t,a)});
 ["signPlayer","sellPlayer","promoteYouth","acceptOffer","confirmSell","loanInPlayer"].forEach(function(n){
-  wrap(n,function(o,t,a){var r=o.apply(t,a);fmTeamStrength();return r});
+  wrap(n,function(o,t,a){var r=o.apply(t,a);fmTeamStrength();save();if(typeof renderAll==="function")renderAll();return r});
 });
 wrap("finishLeagueMatch",function(o,t,a){
   var r=o.apply(t,a);fmFanReaction();fmRecordMilestones();
