@@ -2605,7 +2605,25 @@ const EVENTS=[
            {label:"Quedárselo y apostar por él (confianza +2)",fx:()=>state.confidence=clamp(state.confidence+2,0,100)}]},
  {title:"Acto benéfico",text:"El ayuntamiento pide jugadores para un acto solidario. Da buena imagen, pero resta una tarde de descanso.",
   choices:[{label:"Acudir (confianza +3, condición −2)",fx:()=>{state.confidence=clamp(state.confidence+3,0,100);state.squad.forEach(p=>p.cond=clamp(p.cond-2,30,100))}},
-           {label:"Declinar educadamente",fx:()=>{}}]}
+           {label:"Declinar educadamente",fx:()=>{}}]},
+ {title:"Un titular pide más protagonismo",text:"Un jugador importante se ha quejado de sus minutos. La situación puede afectar al ambiente del vestuario.",
+  choices:[{label:"Hablar con él y prometer más minutos (moral +7)",fx:()=>{var p=state.squad.slice().sort((a,b)=>a.moral-b.moral)[0];if(p)p.moral=clamp(p.moral+7,20,99);state.confidence=clamp(state.confidence+1,0,100)}},
+           {label:"Mantener la meritocracia (moral −2, reputación +1)",fx:()=>{squadMorale(-2);var m=ensureManagerCareer();m.reputation=clamp(m.reputation+1,0,100)}}]},
+ {title:"Oferta inesperada por una estrella",text:"Un club extranjero pregunta por uno de tus jugadores mejor valorados. Una venta importante podría financiar varios refuerzos.",
+  choices:[{label:"Escuchar ofertas (confianza +1)",fx:()=>{state.confidence=clamp(state.confidence+1,0,100);addNews("La directiva está dispuesta a escuchar ofertas por jugadores importantes.")}},
+           {label:"Declararlo intransferible (moral +3)",fx:()=>squadMorale(3)}]},
+ {title:"Tensión en el vestuario",text:"Dos jugadores han discutido durante un entrenamiento. El cuerpo técnico recomienda intervenir antes de que afecte al grupo.",
+  choices:[{label:"Reunión y mediación (−0,05 M€, moral +4)",fx:()=>{if(state.budget>=.05){spend(.05,"Mediación en el vestuario");squadMorale(4)}else squadMorale(1)}},
+           {label:"Dejar que lo resuelvan (moral −3)",fx:()=>squadMorale(-3)}]},
+ {title:"Un canterano sorprende al cuerpo técnico",text:"Un juvenil ha destacado en los entrenamientos y pide una oportunidad. Puede ser el momento de acelerar su progresión.",
+  choices:[{label:"Premiar su esfuerzo (mejora +1)",fx:()=>{var p=state.academy.slice().sort((a,b)=>(b.pot-b.ovr)-(a.pot-a.ovr))[0];if(p&&p.ovr<p.pot)p.ovr++;else state.confidence=clamp(state.confidence+1,0,100)}},
+           {label:"Esperar y no precipitarse (confianza +1)",fx:()=>state.confidence=clamp(state.confidence+1,0,100)}]},
+ {title:"La prensa cuestiona tu planteamiento",text:"Tras una mala semana, varios medios ponen en duda tu sistema. Tu respuesta puede unir al equipo o aumentar la presión.",
+  choices:[{label:"Asumir la responsabilidad (moral +3, reputación +1)",fx:()=>{squadMorale(3);var m=ensureManagerCareer();m.reputation=clamp(m.reputation+1,0,100)}},
+           {label:"Exigir una reacción a los jugadores (moral −2, confianza +2)",fx:()=>{squadMorale(-2);state.confidence=clamp(state.confidence+2,0,100)}}]},
+ {title:"Un patrocinador quiere renegociar",text:"La empresa principal ofrece ampliar su apoyo si el club mejora su exposición. Puedes aceptar el compromiso o mantener las condiciones actuales.",
+  choices:[{label:"Aceptar el reto (+0,25 M€, confianza +1)",fx:()=>{earn(.25,"Renegociación de patrocinio");state.confidence=clamp(state.confidence+1,0,100)}},
+           {label:"Mantener el acuerdo actual (sin cambios)",fx:()=>{}}]}
 ];
 function squadMorale(d){state.squad.forEach(p=>p.moral=clamp(p.moral+d,20,99))}
 function makeEvent(){
@@ -3710,6 +3728,22 @@ function managerAction(kind){
     m.lastTacticsRound=state.round;
     addNews("El primer equipo completó una sesión táctica extra.");
     toast("Sesión táctica completada. La forma del equipo ha mejorado.");
+  }else if(kind==="individual"){
+    if(m.lastIndividualRound&&state.round<m.lastIndividualRound+5){toast("Podrás volver a reunirte con un jugador en la jornada "+(m.lastIndividualRound+5)+".");return}
+    var target=state.squad.slice().sort((a,b)=>a.moral-b.moral)[0];
+    if(!target){toast("No hay jugadores disponibles para la reunión.");return}
+    target.moral=clamp(target.moral+9,20,99);
+    state.confidence=clamp(state.confidence+1,0,100);
+    m.lastIndividualRound=state.round;
+    addNews("El entrenador mantuvo una reunión individual con "+target.name+" para resolver su situación.");
+    toast("Reunión positiva con "+target.name+". Su moral ha mejorado.");
+  }else if(kind==="media"){
+    if(m.lastMediaRound&&state.round<m.lastMediaRound+6){toast("La próxima comparecencia estará disponible en la jornada "+(m.lastMediaRound+6)+".");return}
+    m.reputation=clamp(m.reputation+1,0,100);
+    state.confidence=clamp(state.confidence+2,0,100);
+    m.lastMediaRound=state.round;
+    addNews("El entrenador compareció ante los medios y reforzó la confianza en el proyecto.");
+    toast("Comparecencia completada. Mejora la confianza de la directiva y tu reputación.");
   }
   save();renderAll();renderClub();
 }
@@ -3765,6 +3799,8 @@ function renderManager(){
         <div class="action-grid">
           <div class="action-card"><strong>🗣️ Charla motivacional</strong><p class="card-sub">Refuerza la moral de la plantilla y la confianza del grupo.</p><button class="btn btn-blue btn-sm" style="width:100%" onclick="managerAction('talk')" ${(m.lastTalkRound&&state.round<m.lastTalkRound+4)?"disabled":""}>${(m.lastTalkRound&&state.round<m.lastTalkRound+4)?"Disponible en J"+(m.lastTalkRound+4):"Dar charla al equipo"}</button></div>
           <div class="action-card"><strong>📋 Sesión táctica extra</strong><p class="card-sub">Repasa movimientos y automatismos. Cuesta 0,12 M€ y mejora la forma del equipo.</p><button class="btn btn-blue btn-sm" style="width:100%" onclick="managerAction('tactics')" ${state.budget<.12||(m.lastTacticsRound&&state.round<m.lastTacticsRound+4)?"disabled":""}>${(m.lastTacticsRound&&state.round<m.lastTacticsRound+4)?"Disponible en J"+(m.lastTacticsRound+4):"Organizar sesión · 0,12 M€"}</button></div>
+          <div class="action-card"><strong>🤝 Reunión individual</strong><p class="card-sub">Atiende al jugador con la moral más baja. Mejora su ánimo y refuerza el grupo. Cada 5 jornadas.</p><button class="btn btn-blue btn-sm" style="width:100%" onclick="managerAction('individual')" ${(m.lastIndividualRound&&state.round<m.lastIndividualRound+5)?"disabled":""}>${(m.lastIndividualRound&&state.round<m.lastIndividualRound+5)?"Disponible en J"+(m.lastIndividualRound+5):"Reunirse con un jugador"}</button></div>
+          <div class="action-card"><strong>🎙️ Comparecencia ante medios</strong><p class="card-sub">Refuerza la confianza en el proyecto y tu reputación. Cada 6 jornadas.</p><button class="btn btn-blue btn-sm" style="width:100%" onclick="managerAction('media')" ${(m.lastMediaRound&&state.round<m.lastMediaRound+6)?"disabled":""}>${(m.lastMediaRound&&state.round<m.lastMediaRound+6)?"Disponible en J"+(m.lastMediaRound+6):"Hablar con la prensa"}</button></div>
         </div>
       </div>
       <div class="card"><div class="card-title">Mercado de entrenadores</div>${offers}</div>
