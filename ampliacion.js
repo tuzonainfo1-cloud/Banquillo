@@ -412,6 +412,12 @@ css.textContent=[
  ".w-day{text-align:center;padding:7px 2px;border-radius:9px;background:var(--surface3);font-size:11px;font-weight:800;border:1px solid var(--border)}",
  ".w-day.done{opacity:.55}.w-day.now{background:var(--green);color:#052e16;border-color:transparent}",
  ".match-day-card{padding:10px 0}",
+ ".rivalry-strip{margin:8px auto 2px;padding:8px 11px;max-width:620px;text-align:center;border:1px solid rgba(208,151,45,.45);border-radius:10px;background:linear-gradient(90deg,rgba(117,77,0,.12),rgba(208,151,45,.2),rgba(117,77,0,.12));color:#8a5a00;font-weight:850;font-size:12px}",
+ ".live-box{position:relative;overflow:hidden;background:linear-gradient(180deg,#0b2035 0,#102d45 30%,#0b2035 100%);border:1px solid #b68b3c!important;box-shadow:0 12px 32px rgba(0,0,0,.35),inset 0 0 45px rgba(120,170,205,.12)}",
+ ".live-box:before{content:'🏟  GRADA NORTE  ·  AFICIÓN LOCAL';display:block;text-align:center;padding:8px 10px;margin:-1px -1px 12px;background:repeating-linear-gradient(90deg,#172e46 0 22px,#203d59 22px 44px);color:#e8d7a8;font-size:10px;font-weight:900;letter-spacing:1.6px;border-bottom:3px solid #b68b3c}",
+ ".live-box:after{content:'ILUMINACIÓN DEL ESTADIO  ✦  ✦  ✦';display:block;text-align:center;margin:10px -2px -2px;padding:8px;color:#d9e8f4;font-size:9px;letter-spacing:2px;background:linear-gradient(90deg,transparent,rgba(214,231,245,.14),transparent)}",
+ ".live-pitch{box-shadow:0 0 0 5px #25394b,0 0 0 8px #b68b3c,0 10px 24px rgba(0,0,0,.42);background:repeating-linear-gradient(90deg,#187642 0 44px,#126238 44px 88px)!important}",
+ ".live-head{padding:8px 10px;border-radius:10px;background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(214,175,89,.12));border:1px solid rgba(214,175,89,.35)}",
  ".match-day-opponent{display:flex;justify-content:center;align-items:center;gap:12px;font-size:clamp(18px,3vw,26px);font-weight:900;padding:12px 4px;text-align:center}",
  ".match-day-opponent b{font-size:12px;color:var(--gold)}",
  ".badge-gold{color:#754d00!important;background:rgba(212,155,0,.18)!important;border:1px solid rgba(117,77,0,.22)}",
@@ -465,7 +471,30 @@ function card(id,parent,before){
   if(!el){el=document.createElement("div");el.id=id;el.className="card";parent.insertBefore(el,before||null)}
   return el;
 }
+function rivalryInfo(a,b){
+  var pairs=[
+    ["Real Madrid","Atlético de Madrid","Derbi madrileño"],["Real Madrid","FC Barcelona","El Clásico"],
+    ["FC Barcelona","Espanyol","Derbi barcelonés"],["Sevilla","Real Betis","El Gran Derbi"],
+    ["Valencia","Levante","Derbi valenciano"],["Athletic Club","Real Sociedad","Derbi vasco"],
+    ["Celta","Deportivo","Derbi gallego"],["Liverpool","Everton","Derbi de Merseyside"],
+    ["Manchester United","Manchester City","Derbi de Manchester"],["Arsenal","Tottenham","Derbi del norte de Londres"],
+    ["Inter","AC Milan","Derbi della Madonnina"],["Roma","Lazio","Derbi della Capitale"],
+    ["Bayern Múnich","Borussia Dortmund","Der Klassiker"],["PSG","Olympique de Marsella","Le Classique"]
+  ];
+  function norm(v){return String(v||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"")}
+  var x=norm(a),y=norm(b);
+  for(var i=0;i<pairs.length;i++){var p=pairs[i],u=norm(p[0]),v=norm(p[1]);if((x===u&&y===v)||(x===v&&y===u))return p[2]}
+  return "";
+}
+function ensureTopActions(){
+  var bar=document.querySelector(".topbar-right");
+  if(!bar||document.getElementById("fm-top-day"))return;
+  var day=document.createElement("button");day.id="fm-top-day";day.type="button";day.className="btn btn-primary btn-sm topbar-action";day.innerHTML="⏭ <span>Avanzar día</span>";day.title="Avanzar un día";day.dataset.w="day";
+  var match=document.createElement("button");match.id="fm-top-match";match.type="button";match.className="btn btn-blue btn-sm topbar-action";match.innerHTML="⚽ <span>Ir al partido</span>";match.title="Avanzar hasta el próximo partido";match.dataset.w="match";
+  var saveButton=bar.querySelector("button");bar.insertBefore(match,saveButton||bar.firstChild);bar.insertBefore(day,match);
+}
 function renderWeek(d){
+  ensureTopActions();
   var homeMain=document.querySelector("#pane-inicio .home-main");
   var eventBox=document.getElementById("event-box");
   var lastBox=document.getElementById("last-result-box");
@@ -479,11 +508,12 @@ function renderWeek(d){
   if(!isMatch){
     var nextName=DIAS[Math.min(d.day+1,MATCH)];
     h+='<div class="w-item"><b>Hoy: '+dayName+'</b> · '+training.n+'<small>'+training.d+'</small></div>'+
-      '<div class="w-row"><button class="btn btn-primary" data-w="day">⏭ Avanzar al '+nextName+'</button><button class="btn btn-blue" data-w="match">⚽ Ir al partido</button></div>'+
+      '<div class="w-item"><small>Usa los accesos superiores para avanzar el calendario o ir directamente al partido.</small></div>'+
       '<div class="w-item"><small>Próximo partido: '+esc(fixture?(fixture.h===state.userTeam?fixture.a:fixture.h):"Pendiente")+' · Sábado</small></div>';
   }else if(state.round<=38&&fixture){
     h+='<div class="match-day-card"><div class="card-title">⚽ Día de partido</div><div class="match-day-opponent">'+esc(fixture.h)+' <b>VS</b> '+esc(fixture.a)+'</div>'+
       '<div class="card-sub">'+(fixture.h===state.userTeam?"Jugamos en casa":"Jugamos fuera")+' · '+esc(divisionLabel())+' · Jornada '+state.round+'</div>'+
+      (rivalryInfo(fixture.h,fixture.a)?'<div class="rivalry-strip">🔥 '+esc(rivalryInfo(fixture.h,fixture.a))+' · Partido de máxima rivalidad. La afición espera una respuesta.</div>':'')+
       '<div class="w-row" style="margin-top:12px"><button class="btn btn-primary" data-w="play">▶ Jugar partido</button><button class="btn btn-ghost" data-w="sim">Simular partido</button></div>'+
       '<div class="w-item"><small>Activa «Sonido» para oír la grada, el silbato y los goles.</small></div></div>';
   }else h+='<div class="w-item"><b>Temporada finalizada</b><small>Consulta el resumen para preparar el próximo curso.</small></div>';
