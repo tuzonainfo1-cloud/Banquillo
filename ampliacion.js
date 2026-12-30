@@ -597,10 +597,10 @@ function renderWeek(d){
   var topMatch=document.getElementById("fm-top-match");
   var playBtn=document.getElementById("btn-play"),simBtn=document.getElementById("btn-sim");
   var matchDay=isMatch&&state.round<=38;
-  /* En jornada de partido se oculta el calendario y se suben las acciones al marcador. */
-  week.style.display=matchDay?"none":"";
-  if(topDay)topDay.style.display=matchDay?"none":"";
-  if(topMatch)topMatch.style.display=matchDay?"none":"";
+  /* El calendario permanece visible también en jornada de partido. */
+  week.style.display="";
+  if(topDay)topDay.style.display=state.round<=38?"":"none";
+  if(topMatch)topMatch.style.display=state.round<=38?"":"none";
   if(advanceBtn)advanceBtn.style.display="none";
   if(playBtn)playBtn.style.display=matchDay?"":"none";
   if(simBtn)simBtn.style.display=matchDay?"":"none";
