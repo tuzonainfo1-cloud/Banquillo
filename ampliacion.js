@@ -101,6 +101,8 @@ function ensure(){
       obj:null,youth:0,capOk:0,weeks:0,last:null,gala:0};
   }
   if(!Array.isArray(d.weekly))d.weekly=[];
+  if(d.paperSeq==null)d.paperSeq=(d.news||[]).length;
+  if(d.paperSeen==null)d.paperSeen=0;
   if(!Array.isArray(d.plan)||d.plan.length!==5)d.plan=PLAN.slice();
   d.plan=d.plan.map(function(k){return SES[k]?k:"tactica"});
   if(!INT[d.int])d.int="media";
@@ -115,6 +117,18 @@ function paper(tag,title,body){
   var d=state.fm5;
   d.news.unshift({tag:tag,title:title,body:body||"",round:Math.min(state.round,38),year:state.year});
   d.news=d.news.slice(0,30);
+  d.paperSeq=(d.paperSeq||0)+1;
+}
+function deletePaper(index){
+  var d=ensure();if(!d||!d.news[index])return;
+  d.news.splice(index,1);save();openPaper();
+}
+function clearPaper(){
+  var d=ensure();if(!d)return;
+  d.news=[];d.weekly=[];state.news=[];
+  d.paperSeen=d.paperSeq||0;
+  save();closeModal();toast("Diario y archivo de mensajes vaciados.");
+  updateBel();renderAll();
 }
 function money(m){return Math.max(.01,r2(Math.abs(m)*F()))}
 function effects(e,label){
@@ -475,7 +489,8 @@ function renderWeek(d){
   }else h+='<div class="w-item"><b>Temporada finalizada</b><small>Consulta el resumen para preparar el próximo curso.</small></div>';
   if(d.log.length)h+='<div class="w-item"><small>'+esc(String(d.log[d.log.length-1]))+'</small></div>';
   var week=card("fm5-week",homeMain,eventBox?eventBox.nextElementSibling:lastBox);
-  homeMain.insertBefore(week,eventBox?eventBox.nextElementSibling:lastBox);
+  var banner=document.getElementById("match-banner");
+  homeMain.insertBefore(week,banner?banner.nextElementSibling:homeMain.firstChild);
   week.innerHTML=h;
   var decisions=card("fm5-decisions",homeMain,week.nextElementSibling);
   homeMain.insertBefore(decisions,week.nextElementSibling);
@@ -564,6 +579,7 @@ function scoutInternational(){
 }
 function openPaper(){
   var d=ensure();
+  d.paperSeen=d.paperSeq||0;save();
   var latest=(d.news||[]).filter(function(n){return !n.year||num(n.year)===state.year});
   var lead=latest[0];
   var reports=(d.weekly||[]).map(function(w){
@@ -575,7 +591,8 @@ function openPaper(){
       (heads?'<div class="paper-grid">'+heads+'</div>':'<p class="paper-muted">Semana sin titulares destacados.</p>')+'</section>';
   }).join("");
   var headlines=latest.slice(0,8).map(function(n,i){
-    return '<article class="paper-story '+(i===0?'paper-lead':'')+'"><span class="paper-tag">'+esc(String(n.tag||"CLUB"))+'</span><h4>'+esc(String(n.title||"Noticia"))+'</h4><p>'+esc(String(n.body||""))+'</p></article>';
+    var index=d.news.indexOf(n);
+    return '<article class="paper-story '+(i===0?'paper-lead':'')+'"><span class="paper-tag">'+esc(String(n.tag||"CLUB"))+'</span><h4>'+esc(String(n.title||"Noticia"))+'</h4><p>'+esc(String(n.body||""))+'</p><button class="btn btn-ghost btn-sm" onclick="FM_Amp.deletePaper('+index+')">Borrar mensaje</button></article>';
   }).join("");
   var clubNews=(state.news||[]).slice(0,5).map(function(n){
     var title=typeof n==="string"?n:(n.text||n.title||"Novedades del club");
@@ -587,7 +604,7 @@ function openPaper(){
     '<div class="paper-section-title">Últimas noticias</div>'+(headlines||'<p class="paper-muted">Todavía no hay noticias destacadas esta semana.</p>')+
     (clubNews?'<div class="paper-section-title">En el entorno del club</div>'+clubNews:'')+
     '<div class="paper-section-title">Archivo de ediciones semanales</div>'+(reports||'<p class="paper-muted">La primera edición semanal se publicará al completar la próxima jornada.</p>')+
-    '<button class="btn btn-ghost" onclick="closeModal()">Cerrar diario</button></div>');
+    '<div class="btn-row"><button class="btn btn-danger" onclick="FM_Amp.clearPaper()">Borrar mensajes y archivo</button><button class="btn btn-ghost" onclick="closeModal()">Cerrar diario</button></div></div>');
   var modalBox=document.getElementById("modal-box");
   if(modalBox){modalBox.classList.add("paper-modal");modalBox.style.maxWidth="760px";}
 }
@@ -631,6 +648,14 @@ function clearStaleNotices(){
 window.addEventListener("pageshow",clearStaleNotices);
 function render(){
   var d=ensure();if(!d)return;
+  var paperBtn=document.querySelector('.bottom-nav [aria-label="Abrir diario"]');
+  if(paperBtn){
+    var badge=paperBtn.querySelector(".nav-dot");
+    if(!badge){badge=document.createElement("span");badge.className="nav-dot";paperBtn.appendChild(badge)}
+    var unread=Math.max(0,(d.paperSeq||0)-(d.paperSeen||0));
+    badge.style.display=unread?"block":"none";
+    badge.textContent=unread>9?"9+":String(unread||"");
+  }
   renderWeek(d);renderTraining(d);renderInternationalScout();renderStats();renderTicker(d);placeHomeSections();refreshInjuryAlert();placeTacticsInSquad();
   if(!marketWindow().open)document.querySelectorAll("#pane-mercado button").forEach(function(b){
     if(/signPlayer|buyPlayer|negotiate|loanInPlayer|acceptOffer|counterOffer/.test(b.getAttribute("onclick")||""))b.disabled=true;
@@ -656,7 +681,7 @@ document.addEventListener("change",function(e){
 window.addEventListener("resize",function(){if(state.fm5)renderTicker(state.fm5)});
 wrap("renderAll",function(o,t,a){var r=o.apply(t,a);render();return r});
 
-window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,scoutInternational:scoutInternational};
+window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,deletePaper:deletePaper,clearPaper:clearPaper,scoutInternational:scoutInternational};
 render();
 /* la barra del diario se recoloca cuando mejora.js termina de montar la interfaz */
 setTimeout(render,500);
