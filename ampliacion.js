@@ -423,6 +423,20 @@ css.textContent=[
  ".rivalry-strip{margin:8px auto 2px;padding:8px 11px;max-width:620px;text-align:center;border:1px solid rgba(208,151,45,.45);border-radius:10px;background:linear-gradient(90deg,rgba(117,77,0,.12),rgba(208,151,45,.2),rgba(117,77,0,.12));color:#8a5a00;font-weight:850;font-size:12px}",
  ".rivalry-feed{color:#f5d58b!important;font-weight:800;background:rgba(160,111,25,.16);border-left:3px solid #c99a3b;padding:8px 10px;border-radius:7px}",
  ".live-box{position:relative;overflow:hidden;background:linear-gradient(180deg,#0b2035 0,#102d45 30%,#0b2035 100%);border:1px solid #b68b3c!important;box-shadow:0 12px 32px rgba(0,0,0,.35),inset 0 0 45px rgba(120,170,205,.12)}",
+ ".live-box{background:linear-gradient(180deg,#eaf4fb 0%,#dcebf5 100%)!important;color:#132b3e!important;border:2px solid #9db8c9!important;box-shadow:0 12px 30px rgba(24,56,78,.2)!important}",
+ ".live-box .live-head{background:linear-gradient(100deg,#123b58,#1b5874)!important;color:#fff!important;padding:12px 15px!important;border:1px solid #d5b66b!important}",
+ ".live-box .live-score{color:#fff!important;font-size:clamp(22px,3vw,30px)!important;text-shadow:0 2px 3px #071b2b}",
+ ".live-box .live-min{background:#fff!important;color:#9b2424!important;border:2px solid #c34a4a!important;font-weight:950}",
+ ".live-box .feed{background:#f8fbfd!important;color:#173248!important;border:1px solid #b8cbd7!important}",
+ ".live-box .feed *{color:#173248!important}",
+ ".live-box:before{background:repeating-linear-gradient(90deg,#dce8f0 0 22px,#c7d9e5 22px 44px)!important;color:#173248!important;border-bottom-color:#b68b3c!important}",
+ ".live-box:after{color:#244b64!important;background:linear-gradient(90deg,transparent,rgba(40,93,125,.12),transparent)!important}",
+ ".live-box .live-pitch{border:5px solid #d7e5ed!important;box-shadow:0 0 0 3px #b68b3c,0 8px 18px rgba(0,0,0,.2)!important}",
+ ".squad-global-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}",
+ ".social-club{margin:14px 0;padding:14px;border:1px solid #a9c2d2;border-radius:16px;background:linear-gradient(145deg,#edf5fa,#dceaf3);color:#18364b}",
+ ".social-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.social-kicker{font-size:10px;letter-spacing:1.6px;font-weight:900;color:#52758a}.social-top h3{margin:3px 0;font-size:17px}.social-live{font-size:10px;color:#28784e;font-weight:900}.social-intro{font-size:12px;color:#587386;margin:4px 0 12px}",
+ ".social-post{display:flex;gap:10px;padding:10px 0;border-top:1px solid #c4d6e1}.social-avatar{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:50%;background:#c9dce8}.social-body{min-width:0}.social-body b{font-size:12px}.social-body p{margin:3px 0;color:#25475c;font-size:13px}.social-body small{font-size:10px;color:#668296}.social-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}",
+ "@media(max-width:700px){.squad-global-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.social-actions .btn{flex:1;min-width:105px}}",
  ".live-box:before{content:'🏟  GRADA NORTE  ·  AFICIÓN LOCAL';display:block;text-align:center;padding:8px 10px;margin:-1px -1px 12px;background:repeating-linear-gradient(90deg,#172e46 0 22px,#203d59 22px 44px);color:#e8d7a8;font-size:10px;font-weight:900;letter-spacing:1.6px;border-bottom:3px solid #b68b3c}",
  ".live-box:after{content:'ILUMINACIÓN DEL ESTADIO  ✦  ✦  ✦';display:block;text-align:center;margin:10px -2px -2px;padding:8px;color:#d9e8f4;font-size:9px;letter-spacing:2px;background:linear-gradient(90deg,transparent,rgba(214,231,245,.14),transparent)}",
  ".live-pitch{box-shadow:0 0 0 5px #25394b,0 0 0 8px #b68b3c,0 10px 24px rgba(0,0,0,.42);background:repeating-linear-gradient(90deg,#187642 0 44px,#126238 44px 88px)!important}",
@@ -504,6 +518,8 @@ function ensureTopActions(){
 }
 function renderWeek(d){
   ensureTopActions();
+  var banner=document.getElementById("match-banner"),liveBox=document.getElementById("live-box");
+  if(banner&&liveBox&&banner.parentNode===liveBox.parentNode&&liveBox.previousElementSibling!==banner)banner.after(liveBox);
   var homeMain=document.querySelector("#pane-inicio .home-main");
   var eventBox=document.getElementById("event-box");
   var lastBox=document.getElementById("last-result-box");
@@ -651,6 +667,7 @@ function openPaper(){
   openModal('<div class="paper-shell">'+hero+
     '<div class="paper-section-title">Últimas noticias</div>'+(headlines||'<p class="paper-muted">Todavía no hay noticias destacadas esta semana.</p>')+
     (clubNews?'<div class="paper-section-title">En el entorno del club</div>'+clubNews:'')+
+    socialFeedHTML(d)+
     '<div class="paper-section-title">Archivo de ediciones semanales</div>'+(reports||'<p class="paper-muted">La primera edición semanal se publicará al completar la próxima jornada.</p>')+
     '<div class="btn-row"><button class="btn btn-danger" onclick="FM_Amp.clearPaper()">Borrar mensajes y archivo</button><button class="btn btn-ghost" onclick="closeModal()">Cerrar diario</button></div></div>');
   var modalBox=document.getElementById("modal-box");
@@ -881,7 +898,7 @@ function matchEnd(kind){
   updateSoundButton();
 }
 function goalSound(){soundEffect("goal")}
-window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,deletePaper:deletePaper,clearPaper:clearPaper,scoutInternational:scoutInternational,
+window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,deletePaper:deletePaper,clearPaper:clearPaper,reactSocial:reactSocial,renderSquadGlobalStats:renderSquadGlobalStats,scoutInternational:scoutInternational,
   toggleSound:toggleSound,matchStart:matchStart,halfTime:halfTime,matchEnd:matchEnd,goal:goalSound};
 render();
 /* la barra del diario se recoloca cuando mejora.js termina de montar la interfaz */
