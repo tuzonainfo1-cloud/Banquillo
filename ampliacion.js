@@ -1107,13 +1107,27 @@ wrap("finishLeagueMatch",function(o,t,a){
   if(state.round%4===1)fmGenerateYouthOffer();
   save();return r;
 });
+wrap("drawKnockout",function(o,t,a){
+  var kind=a[0],r=o.apply(t,a),comp=kind==="cup"?state.cup:state.euro;
+  if(comp&&comp.draw)paper("SORTEO", "Rival confirmado en "+(kind==="cup"?"Copa Nacional":state.euroComp), "El sorteo empareja al club con "+comp.draw.opponent.name+". "+(comp.draw.home?"Jugaremos en casa.":"Jugaremos a domicilio."));
+  return r;
+});
 wrap("playKnockout",function(o,t,a){
-  var kind=a[0],before=kind==="cup"?!!state.cup.champion:!!state.euro.champion;
+  var kind=a[0],compBefore=kind==="cup"?state.cup:state.euro;
+  var before=!!(compBefore&&compBefore.champion),stageBefore=compBefore?compBefore.stage:0,lastBefore=compBefore?compBefore.last:"";
   var r=o.apply(t,a),comp=kind==="cup"?state.cup:state.euro;
-  if(!before&&comp&&comp.champion){
-    fmHistory("Campeones de "+(kind==="cup"?"la Copa Nacional":state.euroComp),"El club conquista el trofeo tras superar todas las eliminatorias.","TÍTULO");
-    state.club.fansSat=clamp(state.club.fansSat+5,0,100);
-    paper("AFICIÓN","La afición toma las calles","Celebración multitudinaria tras conquistar "+(kind==="cup"?"la Copa Nacional":state.euroComp)+".");
+  var title=kind==="cup"?"la Copa Nacional":state.euroComp;
+  if(comp&&comp.last&&comp.last!==lastBefore){
+    if(comp.champion&&!before){
+      fmHistory("Campeones de "+title,"El club conquista el trofeo tras superar todas las eliminatorias.","TÍTULO");
+      state.club.fansSat=clamp(state.club.fansSat+5,0,100);
+      paper("AFICIÓN","La afición toma las calles","Celebración multitudinaria tras conquistar "+title+".");
+    }else if(comp.stage>stageBefore){
+      fmHistory("Clasificados en "+title,comp.last+". El equipo sigue avanzando hacia el título.","COPA");
+      paper("COPA","El sueño continúa en "+title,comp.last+". La afición ya espera el siguiente sorteo.");
+    }else if(!comp.alive){
+      fmHistory("Fin del camino en "+title,comp.last+". El club queda eliminado y ya piensa en la próxima edición.","COPA");
+    }
     save();
   }
   return r;
