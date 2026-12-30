@@ -479,7 +479,7 @@ function renderWeek(d){
   if(!isMatch){
     var nextName=DIAS[Math.min(d.day+1,MATCH)];
     h+='<div class="w-item"><b>Hoy: '+dayName+'</b> · '+training.n+'<small>'+training.d+'</small></div>'+
-      '<div class="w-row"><button class="btn btn-primary" data-w="day">⏭ Avanzar al '+nextName+'</button></div>'+
+      '<div class="w-row"><button class="btn btn-primary" data-w="day">⏭ Avanzar al '+nextName+'</button><button class="btn btn-blue" data-w="match">⚽ Ir al partido</button></div>'+
       '<div class="w-item"><small>Próximo partido: '+esc(fixture?(fixture.h===state.userTeam?fixture.a:fixture.h):"Pendiente")+' · Sábado</small></div>';
   }else if(state.round<=38&&fixture){
     h+='<div class="match-day-card"><div class="card-title">⚽ Día de partido</div><div class="match-day-opponent">'+esc(fixture.h)+' <b>VS</b> '+esc(fixture.a)+'</div>'+
