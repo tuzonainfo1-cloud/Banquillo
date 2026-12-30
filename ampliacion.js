@@ -547,8 +547,7 @@ function renderWeek(d){
     '<div class="w-days">'+DIAS.map(function(n,i){return '<div class="w-day'+(i<d.day?" done":i===d.day?" now":"")+'">'+(i===MATCH?"⚽ ":"")+n.slice(0,3)+'</div>'}).join("")+'</div>';
   if(!isMatch){
     var nextName=DIAS[Math.min(d.day+1,MATCH)];
-    h+='<div class="w-mobile-actions"><button class="btn btn-primary" data-w="day">⏭ Avanzar día</button><button class="btn btn-blue" data-w="match">⚽ Ir al partido</button></div>'+
-      '<div class="w-item"><b>Hoy: '+dayName+'</b> · '+training.n+'<small>'+training.d+'</small></div>'+
+    h+='<div class="w-item"><b>Hoy: '+dayName+'</b> · '+training.n+'<small>'+training.d+'</small></div>'+
       '<div class="w-item"><small>Usa los accesos superiores para avanzar el calendario o ir directamente al partido.</small></div>'+
       '<div class="w-item"><small>Próximo partido: '+esc(fixture?(fixture.h===state.userTeam?fixture.a:fixture.h):"Pendiente")+' · Sábado</small></div>';
   }else if(state.round<=38&&fixture){
@@ -597,10 +596,10 @@ function renderWeek(d){
   var topMatch=document.getElementById("fm-top-match");
   var playBtn=document.getElementById("btn-play"),simBtn=document.getElementById("btn-sim");
   var matchDay=isMatch&&state.round<=38;
-  /* El calendario permanece visible también en jornada de partido. */
-  week.style.display="";
-  if(topDay)topDay.style.display=state.round<=38?"":"none";
-  if(topMatch)topMatch.style.display=state.round<=38?"":"none";
+  /* En jornada de partido se oculta el calendario y se suben las acciones al marcador. */
+  week.style.display=matchDay?"none":"";
+  if(topDay)topDay.style.display=matchDay?"none":"";
+  if(topMatch)topMatch.style.display=matchDay?"none":"";
   if(advanceBtn)advanceBtn.style.display="none";
   if(playBtn)playBtn.style.display=matchDay?"":"none";
   if(simBtn)simBtn.style.display=matchDay?"":"none";
@@ -881,19 +880,13 @@ function softPad(){
   var c=audioContext();if(!c)return;
   clearAudio();sound.mode="ambient";
   var chords=[[130.81,164.81,196],[110,146.83,174.61],[98,130.81,164.81],[116.54,146.83,174.61]];
-  var nodes=chords[0].map(function(f){return tone(f,"sine",.014)});
-  /* Melodía ambiental original de Banquillo: arpegio suave, sin audio comercial. */
-  var melody=tone(261.63,"triangle",.009),notes=[261.63,329.63,392,329.63,293.66,349.23,440,349.23];
-  var tick=0,index=0;
+  var nodes=chords[0].map(function(f){return tone(f,"sine",.018)});
+  var index=0;
   sound.timer=setInterval(function(){
     if(!sound.enabled||sound.mode!=="ambient")return;
-    tick++;
-    if(melody&&melody.osc)melody.osc.frequency.setTargetAtTime(notes[tick%notes.length],c.currentTime,.12);
-    if(tick%8===0){
-      index=(index+1)%chords.length;
-      nodes.forEach(function(n,i){if(n&&n.osc)n.osc.frequency.setTargetAtTime(chords[index][i],c.currentTime,2.2)});
-    }
-  },760);
+    index=(index+1)%chords.length;
+    nodes.forEach(function(n,i){if(n&&n.osc)n.osc.frequency.setTargetAtTime(chords[index][i],c.currentTime,2.4)});
+  },8500);
 }
 function stadium(){
   var c=audioContext();if(!c)return;
@@ -955,187 +948,7 @@ function matchEnd(kind){
   updateSoundButton();
 }
 function goalSound(){soundEffect("goal")}
-
-/* ---------- Expansión: cantera, afición, memoria histórica y fuerza real ---------- */
-function fmHistory(title,body,tag){
-  var d=ensure();if(!d)return;
-  if(!Array.isArray(d.history))d.history=[];
-  var key=String(state.year)+"-"+String(state.round)+"-"+title;
-  if(d.history.some(function(x){return x.key===key}))return;
-  var item={key:key,year:state.year,round:Math.min(state.round,38),title:title,body:body,tag:tag||"HISTORIA"};
-  d.history.unshift(item);d.history=d.history.slice(0,40);
-  paper("HISTORIA · "+(tag||"CLUB"),title,body);
-}
-function fmTeamStrength(){
-  if(!state||!state.squad||!state.squad.length)return;
-  var club=teamByName(state.userTeam),info=xiInfo();
-  var avg=state.squad.reduce(function(n,p){return n+num(p.ovr,60)},0)/state.squad.length;
-  var value=Math.round(clamp(info.avg*.78+avg*.22,35,96));
-  club.str=value;
-  if(state.club)state.club.sportingStrength=value;
-  return value;
-}
-function fmProcessYouthLoans(){
-  var d=ensure();if(!d)return;
-  if(!Array.isArray(d.youthLoans))d.youthLoans=[];
-  d.youthLoans.slice().forEach(function(l){
-    if(state.round<l.returnRound)return;
-    var p=state.academy.find(function(x){return x.id===l.playerId});
-    if(p){
-      p.ovr=clamp(p.ovr+ri(1,2),p.ovr,p.pot);p.loaned=false;
-      p.moral=clamp(num(p.moral,75)+5,20,99);
-      paper("CANTERA","Regresa de cesión "+p.name,p.name+" vuelve de "+l.club+" con más experiencia y valoración "+p.ovr+".");
-      addNews(p.name+" regresa de su cesión en "+l.club+".");
-    }
-    d.youthLoans=d.youthLoans.filter(function(x){return x!==l});
-  });
-}
-function fmGenerateYouthOffer(){
-  var d=ensure();if(!d||state.academy.length===0||state.round>38)return;
-  if(!Array.isArray(d.youthOffers))d.youthOffers=[];
-  if(!Array.isArray(d.youthLoans))d.youthLoans=[];
-  if(d.youthOffers.length||Math.random()>.48)return;
-  var pool=state.academy.filter(function(p){return !p.loaned});
-  if(!pool.length)return;
-  var p=pool[Math.floor(Math.random()*pool.length)];
-  var loan=Math.random()<.58;
-  var clubs=["CD Mirandés","Real Murcia","FC Andorra","CD Lugo","SD Tarazona","Recreativo de Huelva","CD Eldense","Alcorcón","Nàstic de Tarragona","Cultural Leonesa"];
-  var fee=loan?Math.max(.01,Math.round((.025+p.ovr*.0008)*100)/100):
-    Math.max(.04,Math.round((playerValue(p.ovr,p.age,p.pos,p.valueFactor)*(.24+p.pot/180))*100)/100);
-  d.youthOffers.push({id:String(p.id)+"-"+state.year+"-"+state.round,playerId:p.id,club:clubs[Math.floor(Math.random()*clubs.length)],type:loan?"loan":"sale",fee:fee,returnRound:state.round+4});
-  paper("CANTERA","Oferta por "+p.name, (loan?"Un club solicita su cesión durante cuatro jornadas.":"Un club presenta una oferta de compra.")+" Propuesta: "+fmtM2(fee)+".");
-  notify("market","Oferta por un canterano",p.name+" ha recibido una propuesta de "+(loan?"cesión":"traspaso")+" de "+d.youthOffers[0].club+".",{tab:"cantera",toast:false,browser:false});
-}
-function fmYouthOfferAction(id,accept){
-  var d=ensure();if(!d)return;
-  var offer=(d.youthOffers||[]).find(function(x){return x.id===id});
-  if(!offer)return;
-  var p=state.academy.find(function(x){return x.id===offer.playerId});
-  if(!p){d.youthOffers=d.youthOffers.filter(function(x){return x.id!==id});save();renderAll();return}
-  if(!accept){
-    d.youthOffers=d.youthOffers.filter(function(x){return x.id!==id});
-    p.moral=clamp(num(p.moral,75)+2,20,99);
-    paper("CANTERA","Oferta rechazada por "+p.name,"El club ha decidido mantener al joven en su proyecto deportivo.");
-    toast("Oferta rechazada. "+p.name+" sigue en la cantera.");
-  }else if(offer.type==="loan"){
-    p.loaned=true;
-    d.youthLoans.push({playerId:p.id,club:offer.club,returnRound:offer.returnRound});
-    paper("CANTERA","Cesión acordada: "+p.name,p.name+" jugará cuatro jornadas en "+offer.club+" para ganar experiencia.");
-    toast(p.name+" se marcha cedido a "+offer.club+".");
-  }else{
-    state.academy=state.academy.filter(function(x){return x.id!==p.id});
-    earn(offer.fee,"Venta de canterano "+p.name);
-    paper("CANTERA","Traspaso de "+p.name,p.name+" deja la cantera rumbo a "+offer.club+" por "+fmtM2(offer.fee)+".");
-    addNews("El canterano "+p.name+" ha sido traspasado a "+offer.club+".");
-    toast("Traspaso cerrado por "+fmtM2(offer.fee)+".");
-  }
-  d.youthOffers=d.youthOffers.filter(function(x){return x.id!==id});
-  save();renderAll();
-}
-function fmRenderYouthOffers(){
-  var d=ensure(),container=document.getElementById("academy-container");
-  if(!d||!container)return;
-  var box=document.getElementById("fm-youth-offers");
-  if(!box){box=document.createElement("div");box.id="fm-youth-offers";container.parentNode.insertBefore(box,container)}
-  var offers=d.youthOffers||[];
-  box.innerHTML='<div class="card-title">Ofertas recibidas por la cantera</div>'+
-    (offers.length?offers.map(function(o){
-      var p=state.academy.find(function(x){return x.id===o.playerId});if(!p)return "";
-      return '<div class="fm-youth-offer"><div class="fm-youth-offer-head"><b>'+esc(p.name)+'</b><span class="badge '+(o.type==="loan"?"badge-blue":"badge-gold")+'">'+(o.type==="loan"?"Cesión · 4 jornadas":"Oferta de compra")+'</span></div>'+
-      '<p class="card-sub">'+esc(o.club)+' · '+p.ovr de valoración · Propuesta: <b>'+fmtM2(o.fee)+'</b>'+(o.type==="loan"?" · Regresa con experiencia":"")+'</p>'+
-      '<div class="btn-row"><button class="btn btn-primary btn-sm" onclick="FM_Amp.youthOffer(\''+o.id+'\',true)">Aceptar</button><button class="btn btn-ghost btn-sm" onclick="FM_Amp.youthOffer(\''+o.id+'\',false)">Rechazar</button></div></div>';
-    }).join(""):'<p class="card-sub">Los clubes podrán solicitar cesiones o presentar ofertas de compra por tus jóvenes promesas durante la temporada.</p>');
-}
-function fmFanReaction(){
-  var d=ensure(),r=state.lastResult;if(!d||!r)return;
-  var userHome=r.home===state.userTeam,win=userHome?r.hg>r.ag:r.ag>r.hg,draw=r.hg===r.ag,derby=typeof rivalryInfo==="function"?rivalryInfo(r.home,r.away):"";
-  var roll=Math.random();
-  if(derby&&win&&roll<.65){
-    state.club.fansSat=clamp(state.club.fansSat+1.6,0,100);
-    state.club.followers=Math.round(num(state.club.followers,10000)*1.012);
-    paper("AFICIÓN","La ciudad celebra el triunfo en el derbi","Las peñas llenan las redes de mensajes y la afición convierte la victoria en una noche especial.");
-    fmHistory("Noche de derbi inolvidable","Victoria ante "+(r.home===state.userTeam?r.away:r.home)+". La afición recordará este resultado.", "DERBI");
-  }else if(win&&roll<.32){
-    paper("AFICIÓN","La grada se viene arriba","Cánticos, banderas y mensajes de apoyo tras una nueva victoria. Crece la ilusión alrededor del equipo.");
-    state.club.fansSat=clamp(state.club.fansSat+.8,0,100);
-  }else if(!win&&!draw&&roll<.28){
-    paper("AFICIÓN","La afición pide una reacción","Las peñas muestran su descontento tras la derrota y reclaman más intensidad para la próxima jornada.");
-    state.club.fansSat=clamp(state.club.fansSat-1.1,0,100);
-    state.squad.forEach(function(p){p.moral=clamp(p.moral-.4,20,99)});
-  }else if(draw&&roll<.18){
-    paper("AFICIÓN","La grada reconoce el esfuerzo","La afición valora el punto conseguido, aunque pide más ambición en los próximos encuentros.");
-  }
-}
-function fmRecordMilestones(){
-  var d=ensure(),r=state.lastResult;if(!d||!r)return;
-  var scoreDiff=(r.home===state.userTeam?1:-1)*(r.hg-r.ag);
-  if(Math.abs(scoreDiff)>=4)fmHistory("Una goleada para el recuerdo",r.home+" "+r.hg+" - "+r.ag+" "+r.away,"RÉCORD");
-  if(state.round===39){
-    var pos=userPosition();
-    if(pos===1)fmHistory("Campeones de liga",""+state.userTeam+" termina la temporada en primera posición y levanta el título de liga.","TÍTULO");
-    if(pos<=2&&(state.division||1)>1)fmHistory("Ascenso conseguido",""+state.userTeam+" logra el ascenso tras una temporada memorable.","ASCENSO");
-  }
-  if(r.attendance>0&&r.attendance>=Math.round(capacity()*.94))fmHistory("Lleno histórico en el estadio",r.attendance.toLocaleString("es-ES")+" espectadores acompañaron al equipo en "+r.home+".","AFICIÓN");
-  var derby=typeof rivalryInfo==="function"?rivalryInfo(r.home,r.away):"";
-  if(derby&&scoreDiff!==0)fmHistory("El derbi queda en la memoria",derby+": "+r.home+" "+r.hg+" - "+r.ag+" "+r.away+".","RIVALIDAD");
-}
-function fmOpenHistory(){
-  var d=ensure(),shell=document.querySelector(".paper-shell");if(!d||!shell)return;
-  var old=document.getElementById("fm-history-archive");if(old)old.remove();
-  var sec=document.createElement("section");sec.id="fm-history-archive";sec.className="paper-issue";
-  sec.innerHTML='<div class="paper-section-title">🏆 Memoria histórica del club</div>'+
-    ((d.history||[]).length?(d.history||[]).map(function(x){return '<article class="paper-story"><span class="paper-tag">'+esc(x.tag||"HISTORIA")+' · '+x.year+'</span><h4>'+esc(x.title)+'</h4><p>'+esc(x.body)+'</p><small>Jornada '+x.round+'</small></article>'}).join(""):'<p class="paper-muted">Los derbis, títulos, ascensos y noches especiales irán formando la historia del club.</p>');
-  var headings=Array.from(shell.querySelectorAll(".paper-section-title"));
-  var archive=headings.find(function(x){return x.textContent.indexOf("Archivo de ediciones")>=0});
-  shell.insertBefore(sec,archive||null);
-}
-function fmMobileCalendarCSS(){
-  var st=document.getElementById("fm-expansion-style");if(st)return;
-  st=document.createElement("style");st.id="fm-expansion-style";
-  st.textContent='.fm-youth-offer{border:1px solid var(--border);border-radius:12px;padding:12px;margin:9px 0;background:rgba(56,189,248,.06)}.fm-youth-offer-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.w-mobile-actions{display:none}.fm-youth-offer .btn-row{margin-top:9px}.fm-youth-offer .btn{min-width:0}@media(max-width:700px){.w-mobile-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.w-mobile-actions .btn{min-height:48px;font-size:13px;padding:10px 7px;margin:0;white-space:nowrap}.w-mobile-actions .btn-primary{box-shadow:0 4px 14px rgba(34,197,94,.22)}.w-mobile-actions .btn-blue{box-shadow:0 4px 14px rgba(56,189,248,.2)}.topbar-action{min-height:42px!important;padding:8px 10px!important;font-size:12px!important}}@media(max-width:390px){.w-mobile-actions{grid-template-columns:1fr}.w-mobile-actions .btn{width:100%}}';
-  document.head.appendChild(st);
-}
-fmMobileCalendarCSS();
-wrap("renderCantera",function(o,t,a){var r=o.apply(t,a);fmRenderYouthOffers();return r});
-wrap("advance",function(o,t,a){var r=o.apply(t,a);fmProcessYouthLoans();if(ensure().day===1)fmGenerateYouthOffer();fmTeamStrength();return r});
-wrap("createSim",function(o,t,a){fmTeamStrength();return o.apply(t,a)});
-["signPlayer","sellPlayer","promoteYouth","acceptOffer","confirmSell","loanInPlayer"].forEach(function(n){
-  wrap(n,function(o,t,a){var r=o.apply(t,a);fmTeamStrength();save();if(typeof renderAll==="function")renderAll();return r});
-});
-wrap("finishLeagueMatch",function(o,t,a){
-  var r=o.apply(t,a);fmFanReaction();fmRecordMilestones();
-  if(state.round%4===1)fmGenerateYouthOffer();
-  save();return r;
-});
-wrap("drawKnockout",function(o,t,a){
-  var kind=a[0],r=o.apply(t,a),comp=kind==="cup"?state.cup:state.euro;
-  if(comp&&comp.draw)paper("SORTEO", "Rival confirmado en "+(kind==="cup"?"Copa Nacional":state.euroComp), "El sorteo empareja al club con "+comp.draw.opponent.name+". "+(comp.draw.home?"Jugaremos en casa.":"Jugaremos a domicilio."));
-  return r;
-});
-wrap("playKnockout",function(o,t,a){
-  var kind=a[0],compBefore=kind==="cup"?state.cup:state.euro;
-  var before=!!(compBefore&&compBefore.champion),stageBefore=compBefore?compBefore.stage:0,lastBefore=compBefore?compBefore.last:"";
-  var r=o.apply(t,a),comp=kind==="cup"?state.cup:state.euro;
-  var title=kind==="cup"?"la Copa Nacional":state.euroComp;
-  if(comp&&comp.last&&comp.last!==lastBefore){
-    if(comp.champion&&!before){
-      fmHistory("Campeones de "+title,"El club conquista el trofeo tras superar todas las eliminatorias.","TÍTULO");
-      state.club.fansSat=clamp(state.club.fansSat+5,0,100);
-      paper("AFICIÓN","La afición toma las calles","Celebración multitudinaria tras conquistar "+title+".");
-    }else if(comp.stage>stageBefore){
-      fmHistory("Clasificados en "+title,comp.last+". El equipo sigue avanzando hacia el título.","COPA");
-      paper("COPA","El sueño continúa en "+title,comp.last+". La afición ya espera el siguiente sorteo.");
-    }else if(!comp.alive){
-      fmHistory("Fin del camino en "+title,comp.last+". El club queda eliminado y ya piensa en la próxima edición.","COPA");
-    }
-    save();
-  }
-  return r;
-});
-wrap("openPaper",function(o,t,a){var r=o.apply(t,a);fmOpenHistory();return r});
-fmTeamStrength();
-
-window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,deletePaper:deletePaper,clearPaper:clearPaper,reactSocial:reactSocial,renderSquadGlobalStats:renderSquadGlobalStats,scoutInternational:scoutInternational,youthOffer:fmYouthOfferAction,teamStrength:fmTeamStrength,
+window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,deletePaper:deletePaper,clearPaper:clearPaper,reactSocial:reactSocial,renderSquadGlobalStats:renderSquadGlobalStats,scoutInternational:scoutInternational,
   toggleSound:toggleSound,matchStart:matchStart,halfTime:halfTime,matchEnd:matchEnd,goal:goalSound};
 render();
 /* la barra del diario se recoloca cuando mejora.js termina de montar la interfaz */
