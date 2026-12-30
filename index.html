@@ -3248,6 +3248,7 @@ function renderPlantilla(){
     :"Elige un enfoque: solo puedes entrenar una vez por jornada.";
   document.querySelectorAll("[data-train]").forEach(b=>b.disabled=state.trainedRound===state.round||state.round>38);
   $("squad-count").textContent=state.squad.length+" jugadores";
+  if(window.FM_Amp&&FM_Amp.renderSquadGlobalStats)FM_Amp.renderSquadGlobalStats();
   $("squad-sort").value=ui.squadSort;
 
   let list=state.squad.slice();
