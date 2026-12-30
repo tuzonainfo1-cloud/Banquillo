@@ -5053,6 +5053,7 @@ function liveTick(){
   const sim=live.sim;
   const {events,goal}=simStep(sim);
   events.forEach(e=>addFeed(e.html,sim.min,e.cls));
+  if(sim.min===45&&window.FM_Amp&&FM_Amp.halfTime)FM_Amp.halfTime();
   if(goal)flashGoal(goal);
   updateLiveUI(sim);
   if(sim.min>=90)finishLive();
