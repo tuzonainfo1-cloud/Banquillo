@@ -520,6 +520,12 @@ function renderWeek(d){
   ensureTopActions();
   var banner=document.getElementById("match-banner"),liveBox=document.getElementById("live-box");
   if(banner&&liveBox&&banner.parentNode===liveBox.parentNode&&liveBox.previousElementSibling!==banner)banner.after(liveBox);
+  var crowd=document.getElementById("live-attendance");
+  if(crowd){
+    var fans=state.club||{},attendance=Math.round(14000+num(fans.fansSat||50)*320+num(fans.reputation||50)*210);
+    attendance=Math.max(8500,Math.min(76000,attendance));
+    crowd.innerHTML="👥 "+attendance.toLocaleString("es-ES")+" espectadores · "+(fans.fansSat>=75?"Gradas entregadas":fans.fansSat>=45?"Buen ambiente":"La afición espera una reacción");
+  }
   var homeMain=document.querySelector("#pane-inicio .home-main");
   var eventBox=document.getElementById("event-box");
   var lastBox=document.getElementById("last-result-box");
