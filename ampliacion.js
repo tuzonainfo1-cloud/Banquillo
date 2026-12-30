@@ -807,16 +807,16 @@ function scanSectionAlerts(d){
   d.noticeSnapshot={squad:nextSquad,academy:nextAcademy,market:nextMarket,ready:true};
 }
 
-function render(){
-  var d=ensure();if(!d)return;
-  scanSectionAlerts(d);
+function updateMobileNavBadges(d){
+  if(!d)return;
   var paperBtn=document.querySelector('.bottom-nav [aria-label="Abrir diario"]');
   if(paperBtn){
-    var badge=paperBtn.querySelector(".nav-dot");
-    if(!badge){badge=document.createElement("span");badge.className="nav-dot";paperBtn.appendChild(badge)}
-    var unread=Math.max(0,(d.paperSeq||0)-(d.paperSeen||0));
-    badge.style.display=unread?"block":"none";
-    badge.textContent=unread>9?"9+":String(unread||"");
+    var paperBadge=paperBtn.querySelector(".nav-dot");
+    if(!paperBadge){paperBadge=document.createElement("span");paperBadge.className="nav-dot";paperBtn.appendChild(paperBadge)}
+    var paperUnread=Math.max(0,(d.paperSeq||0)-(d.paperSeen||0));
+    paperBadge.style.display=paperUnread?"block":"none";
+    paperBadge.textContent=paperUnread>9?"9+":String(paperUnread||"");
+    paperBtn.setAttribute("aria-label",paperUnread?"Periódico, "+paperUnread+" noticias nuevas":"Abrir periódico");
   }
   ["plantilla","cantera","mercado","torneos"].forEach(function(tab){
     var btn=document.querySelector('.bottom-nav [data-tab="'+tab+'"]');
@@ -826,7 +826,20 @@ function render(){
     var count=(state.notifications||[]).filter(function(n){return !n.read&&n.tab===tab}).length;
     badge.style.display=count?"block":"none";
     badge.textContent=count>9?"9+":String(count||"");
+    btn.setAttribute("aria-label",count?tab+", "+count+" avisos sin leer":tab);
   });
+  var soundBtn=document.querySelector(".nav-sound-btn");
+  var soundLabel=document.getElementById("nav-sound-label");
+  if(soundBtn&&soundLabel){
+    soundLabel.textContent=sound.enabled?"Sonido ON":"Sonido";
+    soundBtn.setAttribute("aria-label",sound.enabled?"Desactivar música y sonido":"Activar música y sonido");
+    soundBtn.title=sound.enabled?(sound.mode==="match"?"Ambiente de estadio activado":"Música activada"):"Activar música y sonido";
+  }
+}
+function render(){
+  var d=ensure();if(!d)return;
+  scanSectionAlerts(d);
+  updateMobileNavBadges(d);
   try{renderWeek(d)}catch(err){console.error("Error al dibujar calendario",err);var pane=document.querySelector("#pane-inicio .home-main")||document.querySelector("#pane-inicio");if(pane){var cal=document.getElementById("fm5-week")||document.createElement("div");cal.id="fm5-week";cal.className="card";cal.innerHTML='<div class="card-title">Calendario de la semana</div><p class="card-sub">Recuperando el calendario. Recarga la página si no aparece.</p>';pane.insertBefore(cal,pane.firstChild)}}
   renderTraining(d);renderInternationalScout();renderStats();renderSquadGlobalStats();renderTicker(d);placeHomeSections();refreshInjuryAlert();placeTacticsInSquad();
   if(!marketWindow().open)document.querySelectorAll("#pane-mercado button").forEach(function(b){
@@ -933,6 +946,7 @@ function updateSoundButton(){
   var b=document.getElementById("btn-sound");if(!b)return;
   b.innerHTML=(sound.enabled?"🔊":"🔇")+' <span>Sonido</span>';
   b.title=sound.enabled?(sound.mode==="match"?"Ambiente de estadio activado":"Música relajante activada"):"Activar música relajante y sonido de estadio";
+  updateMobileNavBadges(ensure());
 }
 function toggleSound(){
   sound.enabled=!sound.enabled;
