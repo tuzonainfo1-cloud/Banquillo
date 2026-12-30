@@ -471,7 +471,7 @@ function renderWeek(d){
     h+='<div class="match-day-card"><div class="card-title">⚽ Día de partido</div><div class="match-day-opponent">'+esc(fixture.h)+' <b>VS</b> '+esc(fixture.a)+'</div>'+
       '<div class="card-sub">'+(fixture.h===state.userTeam?"Jugamos en casa":"Jugamos fuera")+' · '+esc(divisionLabel())+' · Jornada '+state.round+'</div>'+
       '<div class="w-row" style="margin-top:12px"><button class="btn btn-primary" data-w="play">▶ Jugar partido</button><button class="btn btn-ghost" data-w="sim">Simular partido</button></div>'+
-      '<div class="w-item"><small>El ambiente de grada, el himno original y los cánticos se reproducen automáticamente durante el encuentro si tienes el sonido activado.</small></div></div>';
+      '<div class="w-item"><small>Activa «Sonido» para oír la grada, el silbato y los goles.</small></div></div>';
   }else h+='<div class="w-item"><b>Temporada finalizada</b><small>Consulta el resumen para preparar el próximo curso.</small></div>';
   if(d.log.length)h+='<div class="w-item"><small>'+esc(String(d.log[d.log.length-1]))+'</small></div>';
   var week=card("fm5-week",homeMain,eventBox?eventBox.nextElementSibling:lastBox);
@@ -608,16 +608,9 @@ function placeHomeSections(){
   cards.forEach(function(el){side.insertBefore(el,news)});
 }
 function refreshInjuryAlert(){
-  /* Evita que el antiguo aviso fijo de lesionados quede pegado al pie. */
+  /* Quita el antiguo aviso fijo de lesionados si quedara en pantalla. */
   var bar=document.getElementById("injury-alert-bar");
-  if(bar){bar.remove();return}
-  if(!state)return;
-  var hurt=(state.squad||[]).filter(function(p){return num(p.inj)>0});
-  if(!hurt.length){bar.hidden=true;bar.innerHTML="";return}
-  var names=hurt.slice(0,3).map(function(p){return esc(p.name)+" ("+num(p.inj)+" d)"});
-  bar.innerHTML="🚑 "+hurt.length+" jugador"+(hurt.length===1?" lesionado":"es lesionados")+" · "+names.join(" · ")+(hurt.length>3?" · y "+(hurt.length-3)+" más":"")+" <span>— Ver plantilla</span>";
-  bar.hidden=false;
-  bar.onclick=function(){if(typeof goTab==="function")goTab("plantilla");if(typeof setPlantillaSection==="function")setPlantillaSection("jugadores")};
+  if(bar)bar.remove();
 }
 function placeTacticsInSquad(){
   var card=document.getElementById("tactics-card");
@@ -663,105 +656,7 @@ document.addEventListener("change",function(e){
 window.addEventListener("resize",function(){if(state.fm5)renderTicker(state.fm5)});
 wrap("renderAll",function(o,t,a){var r=o.apply(t,a);render();return r});
 
-/* Audio original generado con Web Audio: ambiente de grada y celebración de gol. */
-var audioCtx=null,crowdSource=null,crowdGain=null,soundOn=false,chantTimer=null;
-function audioReady(){
-  var C=window.AudioContext||window.webkitAudioContext;
-  if(!C)return false;
-  if(!audioCtx)audioCtx=new C();
-  if(audioCtx.state==="suspended")audioCtx.resume();
-  return true;
-}
-function stopCrowd(){
-  if(crowdGain&&audioCtx){try{crowdGain.gain.setTargetAtTime(0,audioCtx.currentTime,.25)}catch(e){}}
-  if(crowdSource){try{crowdSource.stop(audioCtx.currentTime+1)}catch(e){}crowdSource=null}
-  crowdGain=null;
-}
-function startCrowd(){
-  if(!soundOn||!audioReady()||crowdSource)return;
-  var buffer=audioCtx.createBuffer(1,audioCtx.sampleRate*3,audioCtx.sampleRate);
-  var data=buffer.getChannelData(0);
-  for(var i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(.35+Math.random()*.65);
-  var src=audioCtx.createBufferSource();src.buffer=buffer;src.loop=true;
-  var band=audioCtx.createBiquadFilter();band.type="bandpass";band.frequency.value=620;band.Q.value=.55;
-  var gain=audioCtx.createGain();gain.gain.value=.0001;
-  src.connect(band);band.connect(gain);gain.connect(audioCtx.destination);
-  gain.gain.setTargetAtTime(.035,audioCtx.currentTime,1.4);
-  src.start();crowdSource=src;crowdGain=gain;
-}
-function playGoalSound(){
-  if(!soundOn||!audioReady())return;
-  var now=audioCtx.currentTime;
-  [523,659,784].forEach(function(freq,i){
-    var osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
-    osc.type="sawtooth";osc.frequency.setValueAtTime(freq,now+i*.12);
-    gain.gain.setValueAtTime(.0001,now+i*.12);
-    gain.gain.exponentialRampToValueAtTime(.09,now+i*.12+.035);
-    gain.gain.exponentialRampToValueAtTime(.0001,now+i*.12+.48);
-    osc.connect(gain);gain.connect(audioCtx.destination);
-    osc.start(now+i*.12);osc.stop(now+i*.12+.5);
-  });
-  var cheer=audioCtx.createBufferSource(),buf=audioCtx.createBuffer(1,audioCtx.sampleRate*.75,audioCtx.sampleRate),d=buf.getChannelData(0);
-  for(var j=0;j<d.length;j++)d[j]=(Math.random()*2-1);
-  cheer.buffer=buf;
-  var filter=audioCtx.createBiquadFilter();filter.type="bandpass";filter.frequency.value=1050;
-  var cg=audioCtx.createGain();cg.gain.setValueAtTime(.0001,now);cg.gain.linearRampToValueAtTime(.12,now+.12);cg.gain.exponentialRampToValueAtTime(.0001,now+.72);
-  cheer.connect(filter);filter.connect(cg);cg.connect(audioCtx.destination);cheer.start(now);cheer.stop(now+.75);
-}
-function teamSeed(name){
-  var s=String(name||"Club"),h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;
-}
-function playHymn(name){
-  if(!soundOn){toast("Activa Sonido para escuchar el himno.");return}
-  if(!audioReady())return;
-  var seed=teamSeed(name),root=196+(seed%7)*12,scale=[0,2,4,7,9,12,9,7,4,2,0],now=audioCtx.currentTime,tempo=.31+(seed%5)*.025;
-  scale.forEach(function(step,i){
-    var osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),t=now+i*tempo;
-    osc.type="triangle";osc.frequency.value=root*Math.pow(2,step/12);
-    gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(i===0||i===5?.13:.075,t+.04);
-    gain.gain.exponentialRampToValueAtTime(.0001,t+tempo*.92);
-    osc.connect(gain);gain.connect(audioCtx.destination);osc.start(t);osc.stop(t+tempo);
-  });
-}
-function playChant(name){
-  if(!soundOn){toast("Activa Sonido para escuchar los cánticos.");return}
-  if(!audioReady())return;
-  var seed=teamSeed(name),now=audioCtx.currentTime,tempo=.38+(seed%4)*.045;
-  for(var i=0;i<6;i++){
-    var length=.24,buf=audioCtx.createBuffer(1,Math.floor(audioCtx.sampleRate*length),audioCtx.sampleRate),data=buf.getChannelData(0);
-    for(var j=0;j<data.length;j++)data[j]=(Math.random()*2-1)*Math.sin(Math.PI*j/data.length);
-    var src=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain(),t=now+i*tempo;
-    src.buffer=buf;filter.type="bandpass";filter.frequency.value=650+(seed%5)*115;filter.Q.value=.7;
-    gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(.11,t+.035);gain.gain.exponentialRampToValueAtTime(.0001,t+length);
-    src.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);src.start(t);src.stop(t+length);
-  }
-  var bass=audioCtx.createOscillator(),bg=audioCtx.createGain();bass.type="square";bass.frequency.value=95+(seed%5)*9;
-  bg.gain.setValueAtTime(.0001,now);bg.gain.linearRampToValueAtTime(.035,now+.08);bg.gain.exponentialRampToValueAtTime(.0001,now+2.2);
-  bass.connect(bg);bg.connect(audioCtx.destination);bass.start(now);bass.stop(now+2.2);
-}
-function toggleSound(){
-  soundOn=!soundOn;
-  var b=document.getElementById("btn-sound");
-  if(soundOn){audioReady();startCrowd();if(b)b.innerHTML="🔊 <span>Sonido ON</span>";toast("Sonido activado: ambiente de grada y goles.");}
-  else{stopCrowd();if(b)b.innerHTML="🔇 <span>Sonido OFF</span>";toast("Sonido desactivado.");}
-}
-wrap("startLive",function(o,t,a){
-  var r=o.apply(t,a);
-  if(soundOn){
-    startCrowd();
-    if(chantTimer)clearInterval(chantTimer);
-    setTimeout(function(){playHymn(state.userTeam);playChant(state.userTeam)},900);
-    chantTimer=setInterval(function(){
-      if(!soundOn||!document.body.classList.contains("live-on")){clearInterval(chantTimer);chantTimer=null;return}
-      var f=userFixture(),club=f?(f.h===state.userTeam?f.a:f.h):state.userTeam;
-      playChant(club);
-    },32000);
-  }
-  return r;
-});
-wrap("flashGoal",function(o,t,a){playGoalSound();return o.apply(t,a)});
-wrap("finishLeagueMatch",function(o,t,a){stopCrowd();if(chantTimer){clearInterval(chantTimer);chantTimer=null}return o.apply(t,a)});
-window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,toggleSound:toggleSound,scoutInternational:scoutInternational};
+window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,scoutInternational:scoutInternational};
 render();
 /* la barra del diario se recoloca cuando mejora.js termina de montar la interfaz */
 setTimeout(render,500);

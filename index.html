@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#070b12">
-<meta name="description" content="Banquillo: dirige tu club en 1ª, 2ª o 3ª división, ficha, asciende y gana títulos.">
-<meta name="application-name" content="Banquillo">
+<meta name="description" content="Banquillo Manager: dirige tu club en 1ª, 2ª o 3ª división, ficha, asciende y gana títulos.">
+<meta name="application-name" content="Banquillo Manager">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Banquillo">
+<meta name="apple-mobile-web-app-title" content="Banquillo Manager">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Crect%20width='512'%20height='512'%20rx='96'%20fill='%230a3d24'/%3E%3Crect%20x='56'%20y='86'%20width='400'%20height='340'%20rx='18'%20fill='none'%20stroke='%23ffffff'%20stroke-opacity='.55'%20stroke-width='14'/%3E%3Cpath%20d='M256%2086v340'%20stroke='%23ffffff'%20stroke-opacity='.55'%20stroke-width='14'/%3E%3Ccircle%20cx='256'%20cy='256'%20r='104'%20fill='%23ffffff'/%3E%3Cpolygon%20points='256,196%20313,237%20291,304%20221,304%20199,237'%20fill='%23111827'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Crect%20width='512'%20height='512'%20rx='96'%20fill='%230a3d24'/%3E%3Crect%20x='56'%20y='86'%20width='400'%20height='340'%20rx='18'%20fill='none'%20stroke='%23ffffff'%20stroke-opacity='.55'%20stroke-width='14'/%3E%3Cpath%20d='M256%2086v340'%20stroke='%23ffffff'%20stroke-opacity='.55'%20stroke-width='14'/%3E%3Ccircle%20cx='256'%20cy='256'%20r='104'%20fill='%23ffffff'/%3E%3Cpolygon%20points='256,196%20313,237%20291,304%20221,304%20199,237'%20fill='%23111827'/%3E%3C/svg%3E">
-<title>Banquillo</title>
+<title>Banquillo Manager</title>
 <style>
 :root{
   --bg:#070b12; --surface:#101826; --surface2:#16203280; --surface3:#1a2740;
@@ -1082,7 +1082,7 @@ details.fold>summary::-webkit-details-marker{display:none}
         <details class="card fold" id="download-card-home">
           <summary class="fold-head"><span class="fold-title">Descargar / instalar el juego</span><span class="fold-hint">HTML · app</span></summary>
           <div class="fold-body">
-          <p class="card-sub" style="margin-bottom:11px">Llévate Banquillo a tu PC o móvil y juega sin internet. La partida se guarda en cada dispositivo/navegador; puedes pasarla con <strong>Exportar/Importar partida</strong> en Club → Instalaciones.</p>
+          <p class="card-sub" style="margin-bottom:11px">Llévate Banquillo Manager a tu PC o móvil y juega sin internet. La partida se guarda en cada dispositivo/navegador; puedes pasarla con <strong>Exportar/Importar partida</strong> en Club → Instalaciones.</p>
           <button class="btn btn-blue" onclick="downloadGame()">⬇ Descargar para PC y móvil (HTML)</button>
           <button class="btn btn-ghost" style="margin-bottom:0" onclick="installApp()">📱 Instalar como app</button>
           <div class="install-help" aria-live="polite"></div>
@@ -1387,7 +1387,7 @@ details.fold>summary::-webkit-details-marker{display:none}
 <script>
 "use strict";
 /* ================================================================
-   Banquillo — versión mejorada
+   Banquillo Manager — versión mejorada
    Calendario real 38 jornadas · partido en directo minuto a minuto
    mercado con negociación · cantera · copa/europa por rondas
    finanzas · directiva · guardado automático
@@ -2661,14 +2661,14 @@ function sendBrowserNotification(title,text){
   if(!("Notification" in window)||Notification.permission!=="granted")return;
   const opts={body:text,icon:APP_ICON,tag:"banquillo-"+title};
   try{
-    const n=new Notification("Banquillo · "+title,opts);
+    const n=new Notification("Banquillo Manager · "+title,opts);
     n.onclick=()=>{try{window.focus()}catch(e){} n.close()};
   }catch(e){
     /* En algunos móviles hay que lanzarlas desde el service worker */
     try{
       if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)
         navigator.serviceWorker.getRegistration().then(reg=>{
-          if(reg&&reg.showNotification)reg.showNotification("Banquillo · "+title,opts);
+          if(reg&&reg.showNotification)reg.showNotification("Banquillo Manager · "+title,opts);
         }).catch(()=>{});
     }catch(e2){}
   }
@@ -2855,7 +2855,7 @@ const APP_ICON="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(APP_ICON_S
 let deferredInstallEvent=null;
 function setupInstall(){
   try{
-    const manifest={name:"Banquillo",short_name:"Banquillo",
+    const manifest={name:"Banquillo Manager",short_name:"Banquillo Manager",
       description:"Dirige tu club en 1ª, 2ª o 3ª división: ficha, asciende y gana títulos.",
       lang:"es",start_url:"./",scope:"./",display:"standalone",orientation:"portrait",
       background_color:"#070b12",theme_color:"#070b12",
@@ -2871,8 +2871,8 @@ function setupInstall(){
   });
   window.addEventListener("appinstalled",()=>{
     deferredInstallEvent=null;
-    toast("📱 Banquillo instalado como app. ¡A jugar!");
-    notify("system","App instalada","Banquillo ya está en tu pantalla de inicio o escritorio.",{toast:false,browser:false});
+    toast("📱 Banquillo Manager instalado como app. ¡A jugar!");
+    notify("system","App instalada","Banquillo Manager ya está en tu pantalla de inicio o escritorio.",{toast:false,browser:false});
     save();
   });
 }
@@ -2912,13 +2912,13 @@ function installInstructionsHTML(){
   const isAndroid=/Android/i.test(ua);
   let main,others;
   if(isIOS){
-    main="<strong>En iPhone/iPad (Safari):</strong><ol><li>Pulsa <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba).</li><li>Elige <strong>Añadir a pantalla de inicio</strong>.</li><li>Pulsa <strong>Añadir</strong>: Banquillo quedará como una app más.</li></ol>";
+    main="<strong>En iPhone/iPad (Safari):</strong><ol><li>Pulsa <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba).</li><li>Elige <strong>Añadir a pantalla de inicio</strong>.</li><li>Pulsa <strong>Añadir</strong>: Banquillo Manager quedará como una app más.</li></ol>";
     others="En Android/Chrome: menú ⋮ → Instalar app / Añadir a pantalla de inicio. En PC/Chrome: icono de instalar en la barra de direcciones o menú → Guardar y compartir → Instalar.";
   }else if(isAndroid){
-    main="<strong>En Android (Chrome):</strong><ol><li>Pulsa el menú <strong>⋮</strong> de Chrome.</li><li>Elige <strong>Instalar app</strong> o <strong>Añadir a pantalla de inicio</strong>.</li><li>Confirma y Banquillo quedará como una app más.</li></ol>";
+    main="<strong>En Android (Chrome):</strong><ol><li>Pulsa el menú <strong>⋮</strong> de Chrome.</li><li>Elige <strong>Instalar app</strong> o <strong>Añadir a pantalla de inicio</strong>.</li><li>Confirma y Banquillo Manager quedará como una app más.</li></ol>";
     others="En iPhone/Safari: Compartir → Añadir a pantalla de inicio. En PC/Chrome: icono de instalar en la barra de direcciones o menú → Guardar y compartir → Instalar.";
   }else{
-    main="<strong>En PC (Chrome/Edge):</strong><ol><li>Busca el <strong>icono de instalar</strong> en la barra de direcciones y púlsalo.</li><li>Si no aparece, abre el menú <strong>⋮</strong> → <strong>Guardar y compartir</strong> → <strong>Instalar Banquillo</strong> (en Edge: Aplicaciones → Instalar este sitio como aplicación).</li><li>Confirma y se abrirá en su propia ventana, como una app.</li></ol>";
+    main="<strong>En PC (Chrome/Edge):</strong><ol><li>Busca el <strong>icono de instalar</strong> en la barra de direcciones y púlsalo.</li><li>Si no aparece, abre el menú <strong>⋮</strong> → <strong>Guardar y compartir</strong> → <strong>Instalar Banquillo Manager</strong> (en Edge: Aplicaciones → Instalar este sitio como aplicación).</li><li>Confirma y se abrirá en su propia ventana, como una app.</li></ol>";
     others="En Android/Chrome: menú ⋮ → Instalar app / Añadir a pantalla de inicio. En iPhone/Safari: Compartir → Añadir a pantalla de inicio.";
   }
   return main+'<p class="other-devices">'+others+" Si tu navegador no ofrece instalar, descarga el archivo HTML de arriba: funciona igual, sin internet.</p>";
@@ -2930,7 +2930,7 @@ async function installApp(){
       const choice=await deferredInstallEvent.userChoice;
       deferredInstallEvent=null;
       if(choice&&choice.outcome==="accepted"){
-        toast("📱 Instalando Banquillo como app…");
+        toast("📱 Instalando Banquillo Manager como app…");
         return;
       }
     }catch(e){deferredInstallEvent=null}
@@ -2942,7 +2942,7 @@ async function installApp(){
   const visible=[...document.querySelectorAll(".install-help.show")]
     .find(el=>el.offsetParent!==null);
   if(visible)visible.scrollIntoView({behavior:"smooth",block:"nearest"});
-  toast("📱 Sigue los pasos para añadir Banquillo a tu pantalla de inicio o escritorio.");
+  toast("📱 Sigue los pasos para añadir Banquillo Manager a tu pantalla de inicio o escritorio.");
 }
 
 /* ---------- Navegación ---------- */
@@ -3933,7 +3933,7 @@ function renderAll(){
   ];
   sections.forEach(([name,fn])=>{
     try{fn()}catch(err){
-      console.error("Banquillo: error al dibujar "+name,err);
+      console.error("Banquillo Manager: error al dibujar "+name,err);
       const pane=document.querySelector('[aria-label="'+name.charAt(0).toUpperCase()+name.slice(1)+'"]');
       if(pane&&name!=="cabecera"&&!pane.dataset.renderError){
         pane.dataset.renderError="1";
@@ -5665,7 +5665,7 @@ function importSave(input){
       notify("system","Partida importada",state.userTeam+" ("+divisionLabel()+"), jornada "+Math.min(state.round,38)+" de "+seasonLabel()+".",{toast:false,browser:false});
       save();renderAll();goTab("inicio");
       toast("Partida importada: "+state.userTeam+" ("+divisionLabel()+"), jornada "+Math.min(state.round,38)+".");
-    }catch(e){toast("Ese archivo no es una partida válida de Banquillo.")}
+    }catch(e){toast("Ese archivo no es una partida válida de Banquillo Manager.")}
   };
   reader.readAsText(file);
 }
@@ -5709,6 +5709,7 @@ function deleteSave(){
 </script>
 <script src="mejora.js"></script> 
 <script src="eventos.js"></script>
-<script src="ampliacion.js"></script>
+<script src="ampliacion.js?v=7"></script>
+<script src="partido.js?v=7"></script>
 </body>
 </html>
