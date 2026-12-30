@@ -265,9 +265,17 @@ function advance(quiet){
 function toMatch(){
   if(live)return;
   var d=ensure();
-  if(d.day>=MATCH){toast("Ya es día de partido. Puedes jugarlo o simularlo.");return}
+  if(d.day>=MATCH){
+    var target=document.getElementById("live-box")||document.getElementById("match-banner");
+    if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+    toast("⚽ Día de partido: elige jugar o simular el encuentro.");
+    return;
+  }
   while(d.day<MATCH&&state.round<=38)advance(true);
-  save();renderAll();toast("⚽ Has llegado al día de partido: "+dateLabel(d)+".");
+  save();renderAll();
+  var target=document.getElementById("live-box")||document.getElementById("match-banner");
+  if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+  toast("⚽ Has llegado al día de partido: "+dateLabel(d)+".");
 }
 function decide(n,o){
   var d=ensure(),x=d.dec[n];if(!x||x.done||live)return;
@@ -413,6 +421,7 @@ css.textContent=[
  ".w-day.done{opacity:.55}.w-day.now{background:var(--green);color:#052e16;border-color:transparent}",
  ".match-day-card{padding:10px 0}",
  ".rivalry-strip{margin:8px auto 2px;padding:8px 11px;max-width:620px;text-align:center;border:1px solid rgba(208,151,45,.45);border-radius:10px;background:linear-gradient(90deg,rgba(117,77,0,.12),rgba(208,151,45,.2),rgba(117,77,0,.12));color:#8a5a00;font-weight:850;font-size:12px}",
+ ".rivalry-feed{color:#f5d58b!important;font-weight:800;background:rgba(160,111,25,.16);border-left:3px solid #c99a3b;padding:8px 10px;border-radius:7px}",
  ".live-box{position:relative;overflow:hidden;background:linear-gradient(180deg,#0b2035 0,#102d45 30%,#0b2035 100%);border:1px solid #b68b3c!important;box-shadow:0 12px 32px rgba(0,0,0,.35),inset 0 0 45px rgba(120,170,205,.12)}",
  ".live-box:before{content:'🏟  GRADA NORTE  ·  AFICIÓN LOCAL';display:block;text-align:center;padding:8px 10px;margin:-1px -1px 12px;background:repeating-linear-gradient(90deg,#172e46 0 22px,#203d59 22px 44px);color:#e8d7a8;font-size:10px;font-weight:900;letter-spacing:1.6px;border-bottom:3px solid #b68b3c}",
  ".live-box:after{content:'ILUMINACIÓN DEL ESTADIO  ✦  ✦  ✦';display:block;text-align:center;margin:10px -2px -2px;padding:8px;color:#d9e8f4;font-size:9px;letter-spacing:2px;background:linear-gradient(90deg,transparent,rgba(214,231,245,.14),transparent)}",
