@@ -1521,10 +1521,11 @@ const FACILITY_MAX=5, SCOUT_COST=0.4, MARKET_REFRESH_COST=0.25;
 let state=null, ui={tab:"inicio",selectedId:null,squadSort:"pos",marketSearch:"",marketPos:"ALL",marketSort:"precio",marketSection:"disponibles",clubSection:"aficion",plantillaSection:"campo",torneosSection:"clasificacion",fixtureRound:null,firstRun:false,ng:{league:"Liga Española",division:1,search:""}};
 function nextId(){return state.nextId++}
 function playerValue(ovr,age,pos){
-  let v=1.2*Math.exp((ovr-68)*0.20);
-  if(age<=21)v*=1.12; else if(age<=28)v*=1.15; else if(age<=31)v*=0.8; else if(age<=34)v*=0.45; else v*=0.22;
-  if(pos==="POR")v*=0.55;
-  return Math.max(0.2,Math.round(v*10)/10);
+  let v=1.05*Math.exp((ovr-67)*0.205);
+  if(age<=19)v*=1.18; else if(age<=21)v*=1.14; else if(age<=25)v*=1.10; else if(age<=28)v*=1.03; else if(age<=30)v*=0.91; else if(age<=32)v*=0.76; else if(age<=34)v*=0.57; else v*=0.38;
+  if(pos==="POR")v*=0.78;
+  /* Precio individual: precisión de 10.000 €, sin redondear toda la plantilla a décimas de millón. */
+  return Math.max(0.03,Math.round(v*100)/100);
 }
 function playerSalary(ovr,pos){
   let s=0.0052*Math.exp((ovr-68)*0.165);
@@ -3600,10 +3601,12 @@ function knockoutCardHTML(kind,title,stages,comp,desc,prizeFactor){prizeFactor=p
   else if(!comp.alive)body=`<p class="card-sub" style="color:var(--red);font-weight:700">Eliminado en ${esc(stage?stage.name:"")}. La próxima temporada, a por ella.</p>`;
   else{
     const unlocked=state.round>38||state.round>=stage.unlock;
+    const draw=comp.draw;
     body=`<p class="card-sub">Ronda actual: <strong>${esc(stage.name)}</strong> · Premio si ganas: <strong style="color:#4ade80">${fmtM2(Math.round(stage.prize*prizeFactor*100)/100)}</strong>
-      ${unlocked?"":"· Se desbloquea en la jornada "+stage.unlock}</p>
-      <button class="btn ${kind==="cup"?"btn-blue":"btn-primary"}" style="margin:11px 0 0" ${unlocked?"":"disabled"}
-        onclick="playKnockout('${kind}')">Jugar ${esc(stage.name)}</button>`;
+      ${unlocked?"":"· Se desbloquea en la jornada "+stage.unlock}</p>`+
+      (draw?'<div class="w-item"><b>Sorteo:</b> '+(draw.home?'🏠':'✈️')+' '+esc(draw.opponent.name)+' · Fuerza '+draw.opponent.str+'</div>'+
+        '<button class="btn '+(kind==="cup"?"btn-blue":"btn-primary")+'" style="margin:11px 0 0" '+(unlocked?"":"disabled")+' onclick="playKnockout(\''+kind+'\')">Jugar '+esc(stage.name)+'</button>'
+       :'<button class="btn btn-ghost" style="margin:11px 0 0" '+(unlocked?"":"disabled")+' onclick="drawKnockout(\''+kind+'\')">🎲 Realizar sorteo</button>');
   }
   return `<div class="card-title">${esc(title)}</div>
     <p class="card-sub">${esc(desc)}</p>
@@ -3988,10 +3991,12 @@ function confirmSell(id){
   const p=playerById(id);if(!p)return;
   if(p.loanFrom){toast(p.name+" está cedido por "+p.loanFrom+": no es tuyo para venderlo.");return}
   if(state.squad.length<=16){toast("No puedes vender: la plantilla quedaría por debajo de 16 jugadores.");return}
-  const offer=Math.round(p.val*rand(0.85,1.12)*(p.listed?1.06:1)*10)/10;
+  const demand= p.listed?rand(0.96,1.16):rand(0.78,1.08);
+  const ageRisk=p.age>=33?0.90:p.age>=30?0.96:1;
+  const offer=Math.max(0.03,Math.round(p.val*demand*ageRisk*100)/100);
   openModal(`<h2 id="modal-title">Vender a ${esc(p.name)}</h2>
-    <p>Un club ofrece <strong style="color:#4ade80">${fmtM(offer)}</strong> por ${esc(p.name)}
-    (${p.pos}, valoración ${p.ovr}, ${p.age} años, valor de mercado ${fmtM(p.val)}).
+    <p>Oferta negociada: <strong style="color:#4ade80">${fmtM(offer)}</strong> por ${esc(p.name)}
+    (${p.pos}, valoración ${p.ovr}, ${p.age} años, valor individual ${fmtM(p.val)}). El importe varía según edad, demanda y si lo has puesto en venta.
     Te ahorrarás su salario de ${(p.salario*1000).toFixed(0)} mil€ semanales.
     ${isIdol(p)?"Es un ídolo de la afición: su salida sentará mal en la grada.":""}
     ${state.lineup.includes(p.id)?"Es titular: tu XI se reordenará automáticamente.":""}</p>
@@ -5186,6 +5191,31 @@ function closeLive(){
 }
 
 /* ---------- Copa y Europa por rondas ---------- */
+function drawKnockout(kind){
+  if(live){toast("Termina el partido en directo primero.");return}
+  const comp=kind==="cup"?state.cup:state.euro;
+  const stages=kind==="cup"?CUP_STAGES:EURO_STAGES;
+  const title=kind==="cup"?"Copa Nacional":state.euroComp;
+  if(!comp||!comp.alive||comp.champion)return;
+  const stage=stages[comp.stage];
+  if(state.round<=38&&state.round<stage.unlock){toast(stage.name+" se desbloquea en la jornada "+stage.unlock+".");return}
+  let opp;
+  if(kind==="cup"){
+    const weights=[[0.15,0.35,0.5],[0.35,0.4,0.25],[0.6,0.3,0.1],[0.85,0.15,0],[1,0,0]][comp.stage];
+    let r=Math.random(),oppDiv=1;
+    for(let d=1;d<=3;d++){r-=weights[d-1];if(r<=0){oppDiv=d;break}}
+    const pool=(state.divisions[oppDiv]||[]).filter(t=>t.name!==state.userTeam);
+    const t=pick(pool.length?pool:state.teams.filter(x=>x.name!==state.userTeam));
+    opp={...t,str:Math.round(t.str*0.7+stage.opp*0.3)};
+  }else{
+    const pool=EURO_OPPONENTS.filter(([n])=>n!==state.userTeam);
+    const [name,str]=pick(pool);
+    opp={name,short:name.slice(0,3).toUpperCase(),str:Math.round((str+stage.opp)/2),c1:"#334155",c2:"#0f172a",cap:50000};
+  }
+  comp.draw={opponent:opp,home:Math.random()<0.5,stage:comp.stage};
+  notify("result","Sorteo: "+title, "Tu rival en "+stage.name+" será "+opp.name+".",{toast:false,tab:"torneos"});
+  save();renderAll();toast("Sorteo de "+title+": "+opp.name+".");
+}
 function playKnockout(kind){
   if(live){toast("Termina el partido en directo primero.");return}
   const info=xiInfo();
@@ -5201,21 +5231,9 @@ function playKnockout(kind){
   if(state.round<=38&&state.round<stage.unlock){
     toast(stage.name+" se desbloquea en la jornada "+stage.unlock+".");return;
   }
-  let opp;
-  if(kind==="cup"){
-    /* Rivales de las tres divisiones: modestos al principio, grandes al final */
-    const weights=[[0.15,0.35,0.5],[0.35,0.4,0.25],[0.6,0.3,0.1],[0.85,0.15,0],[1,0,0]][comp.stage];
-    let r=Math.random(),oppDiv=1;
-    for(let d=1;d<=3;d++){r-=weights[d-1];if(r<=0){oppDiv=d;break}}
-    const pool=state.divisions[oppDiv].filter(t=>t.name!==state.userTeam);
-    const t=pick(pool.length?pool:state.teams.filter(x=>x.name!==state.userTeam));
-    opp={...t,str:Math.round(t.str*0.7+stage.opp*0.3)};
-  }else{
-    const pool=EURO_OPPONENTS.filter(([n])=>n!==state.userTeam);
-    const [name,str]=pick(pool);
-    opp={name,short:name.slice(0,3).toUpperCase(),str:Math.round((str+stage.opp)/2),c1:"#334155",c2:"#0f172a",cap:50000};
-  }
-  const userHome=Math.random()<0.5;
+  if(!comp.draw){toast("Primero realiza el sorteo de "+title+".");return}
+  const opp=comp.draw.opponent;
+  const userHome=!!comp.draw.home;
   const sim=createSim(opp,userHome);
   while(sim.min<90)simStep(sim);
   let pens="";
@@ -5233,6 +5251,7 @@ function playKnockout(kind){
       pl.name+" se lesionó en "+title+" y estará de baja "+weeks+" jornada"+(weeks>1?"s":"")+".");
   });
   comp.last=`${stage.name}: ${scoreLine(sim)}${pens}`;
+  comp.draw=null;
   const prizeAmt=Math.round(stage.prize*(kind==="cup"?[1,0.55,0.3][(state.division||1)-1]:1)*100)/100;
   if(won){
     earn(prizeAmt,title+" · "+stage.name);
