@@ -292,12 +292,18 @@ function makeObjectives(){
   var div=state.division||1,club=teamByName(state.userTeam);
   var strength=num(club&&club.str,70),target=num(state.objective,10);
   /* Copa y caja ajustadas al nivel real del club y su división. */
-  var cupT=div===1?(strength>=84?3:strength>=76?2:1):(div===2?(strength>=70?2:1):1);
-  var cashRatio=div===1?(strength>=84?.42:.30):(div===2?.24:.18);
-  var fansTarget=div===1?58:div===2?54:50;
+  /* Los objetivos reflejan el potencial del club y su realidad económica. */
+  var cupT=div===1?(strength>=84?3:strength>=78?2:strength>=70?1:0):
+    (div===2?(strength>=74?2:strength>=66?1:0):(strength>=66?1:0));
+  var cashRatio=div===1?(strength>=84?.22:strength>=76?.16:.10):
+    (div===2?(strength>=70?.14:.08):(strength>=65?.10:.05));
+  var currentFans=num(state.club&&state.club.fansSat,50);
+  var fansTarget=Math.min(68,Math.max(42,Math.round(currentFans+(strength>=80?7:strength>=70?5:3))));
+  var wageTarget=strength>=82?.78:strength>=70?.72:.65;
+  var youthTarget=(div===3||num(state.facilities&&state.facilities.training)>=2)?1:0;
   return {year:state.year,cup:Math.min(cupT,CUP_STAGES.length-1),
-    cash:r2(Math.max(0,state.budget)*cashRatio),fans:fansTarget,youth:1,
-    leagueTarget:target,strength:strength};
+    cash:r2(Math.max(0,state.budget)*cashRatio),fans:fansTarget,youth:youthTarget,
+    wageTarget:wageTarget,leagueTarget:target,strength:strength};
 }
 function objList(){
   var d=state.fm5,o=d.obj,pos=userPosition(),rate=d.weeks?d.capOk/d.weeks:1;
@@ -306,9 +312,9 @@ function objList(){
     ["Liga: "+objectiveText(),pos<=state.objective,"vas "+pos+".º"],
     ["Copa: llegar a "+stage.name,state.cup.champion||state.cup.stage>=o.cup,(state.cup.alive?"en ":"eliminado en ")+CUP_STAGES[state.cup.stage].name],
     ["Acabar con al menos "+fmtM2(num(o.cash))+" en caja",state.budget>=o.cash,"tienes "+fmtM2(state.budget)],
-    ["Sueldos bajo el límite el 80 % de las jornadas",rate>=.8,Math.round(rate*100)+" %"],
+    ["Sueldos bajo el límite el "+Math.round(num(o.wageTarget,.72)*100)+" % de las jornadas",rate>=num(o.wageTarget,.72),Math.round(rate*100)+" %"],
     ["Afición con satisfacción de "+num(o.fans,55)+" o más",state.club.fansSat>=num(o.fans,55),"ahora "+Math.round(state.club.fansSat)],
-    ["Subir un canterano al primer equipo",d.youth>=1,num(d.youth)+" de 1"]
+    ...(num(o.youth)>0?[["Dar oportunidad a un canterano del club",d.youth>=num(o.youth),num(d.youth)+" de "+num(o.youth)]]:[])
   ];
 }
 
@@ -450,7 +456,9 @@ css.textContent=[
 
  "#fm5-home-week{margin-bottom:12px}",
  ".topbar-action{white-space:nowrap}",
- "@media(max-width:560px){.topbar-action{padding:6px 7px!important;font-size:11px!important}.topbar-action span{display:none}}",
+ ".topbar .conf-tag,.topbar .save-tag{display:none!important}",
+ "@media(max-width:700px){.topbar{gap:6px;padding:7px 9px}.topbar-left{gap:6px;min-width:0;flex:1}.topbar-right{gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:62%}.topbar-action{min-height:38px!important;padding:7px 8px!important}.money-tag{font-size:11px;padding:5px 7px}.container{padding-left:9px;padding-right:9px}.home-grid{display:flex;flex-direction:column;gap:10px}.home-main,.home-center,.home-side{width:100%;min-width:0}.card{padding:12px;border-radius:13px}.btn{min-height:42px}.controls-row,.w-choice-grid{grid-template-columns:1fr!important}.w-row{display:grid;grid-template-columns:1fr 1fr}.match-banner,.live-box{width:100%;min-width:0}.live-pitch{min-height:250px}.squad-global-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.paper-modal{width:calc(100vw - 16px)!important;max-width:none!important}.bottom-nav{padding-bottom:env(safe-area-inset-bottom)}}",
+ "@media(max-width:420px){.topbar-right{max-width:58%}.topbar-team{max-width:130px}.topbar-action span{display:none}.money-tag{max-width:78px;overflow:hidden}.w-days{gap:3px}.w-day{font-size:10px;padding:7px 1px}}",
  ".w-row{display:flex;gap:8px;flex-wrap:wrap}.w-row .btn{flex:1;margin:0;min-width:120px}",
  ".w-item{border-top:1px solid var(--border);padding:9px 0;font-size:13px}",
  ".w-item small{color:var(--muted);display:block}",
