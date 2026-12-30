@@ -548,7 +548,7 @@ function renderWeek(d){
   if(!isMatch){
     var nextName=DIAS[Math.min(d.day+1,MATCH)];
     h+='<div class="w-item"><b>Hoy: '+dayName+'</b> · '+training.n+'<small>'+training.d+'</small></div>'+
-      '<div class="w-item"><small>Usa los accesos superiores para avanzar el calendario o ir directamente al partido.</small></div>'+
+      '<div class="w-row"><button class="btn btn-primary" data-w="day">⏭ Avanzar al '+nextName+'</button><button class="btn btn-blue" data-w="match">⚽ Ir al partido</button></div>'+
       '<div class="w-item"><small>Próximo partido: '+esc(fixture?(fixture.h===state.userTeam?fixture.a:fixture.h):"Pendiente")+' · Sábado</small></div>';
   }else if(state.round<=38&&fixture){
     h+='<div class="match-day-card"><div class="card-title">⚽ Día de partido</div><div class="match-day-opponent">'+esc(fixture.h)+' <b>VS</b> '+esc(fixture.a)+'</div>'+
@@ -566,9 +566,13 @@ function renderWeek(d){
       (!comp.draw?'<button class="btn btn-ghost btn-sm" style="margin-top:7px" onclick="drawKnockout(\''+kind+'\')">Realizar sorteo</button>':'')+'</div>';
   });
   if(d.log.length)h+='<div class="w-item"><small>Último evento: '+esc(String(d.log[d.log.length-1]))+'</small></div>';
+  homeMain=homeMain||document.querySelector("#pane-inicio");
+  if(!homeMain)return;
   var week=card("fm5-week",homeMain,eventBox?eventBox.nextElementSibling:lastBox);
   var banner=document.getElementById("match-banner");
-  homeMain.insertBefore(week,banner?banner.nextElementSibling:homeMain.firstChild);
+  var anchor=banner&&banner.parentNode===homeMain?banner.nextElementSibling:homeMain.firstChild;
+  if(anchor===week)anchor=week.nextElementSibling;
+  homeMain.insertBefore(week,anchor||null);
   week.innerHTML=h;
   var decisions=card("fm5-decisions",homeMain,week.nextElementSibling);
   homeMain.insertBefore(decisions,week.nextElementSibling);
@@ -823,7 +827,8 @@ function render(){
     badge.style.display=count?"block":"none";
     badge.textContent=count>9?"9+":String(count||"");
   });
-  renderWeek(d);renderTraining(d);renderInternationalScout();renderStats();renderSquadGlobalStats();renderTicker(d);placeHomeSections();refreshInjuryAlert();placeTacticsInSquad();
+  try{renderWeek(d)}catch(err){console.error("Error al dibujar calendario",err);var pane=document.querySelector("#pane-inicio .home-main")||document.querySelector("#pane-inicio");if(pane){var cal=document.getElementById("fm5-week")||document.createElement("div");cal.id="fm5-week";cal.className="card";cal.innerHTML='<div class="card-title">Calendario de la semana</div><p class="card-sub">Recuperando el calendario. Recarga la página si no aparece.</p>';pane.insertBefore(cal,pane.firstChild)}}
+  renderTraining(d);renderInternationalScout();renderStats();renderSquadGlobalStats();renderTicker(d);placeHomeSections();refreshInjuryAlert();placeTacticsInSquad();
   if(!marketWindow().open)document.querySelectorAll("#pane-mercado button").forEach(function(b){
     if(/signPlayer|buyPlayer|negotiate|loanInPlayer|acceptOffer|counterOffer/.test(b.getAttribute("onclick")||""))b.disabled=true;
   });
