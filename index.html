@@ -934,6 +934,31 @@ details.fold>summary::-webkit-details-marker{display:none}
 }
 
 </style>
+/* Jerarquía común en móvil: el marcador, el calendario y las acciones quedan arriba. */
+@media(max-width:700px){
+  #match-banner{order:1}
+  #fm5-week{order:2}
+  #play-controls{order:3}
+  #season-end-box{order:4}
+  #xi-warning{order:5}
+  #live-box{order:6}
+  #home-stats{order:7}
+  #tactics-card{order:8}
+  #event-box{order:9}
+  #last-result-box{order:10}
+  #fm5-decisions{order:11}
+  #fm5-obj{order:12}
+  #fm5-eco{order:13}
+  #home-board{order:14}
+  #home-finance{order:15}
+  #home-news{order:16}
+  #home-next{order:17}
+  #home-table{order:18}
+  #download-card-home{order:19}
+  #play-controls{grid-template-columns:repeat(2,minmax(0,1fr));}
+  #play-controls #btn-advance-day,#play-controls #btn-go-match{display:flex;align-items:center;justify-content:center}
+}
+
 </head>
 <body>
 
@@ -4966,6 +4991,7 @@ function startLive(){
   const opp=teamByName(userHome?m.a:m.h);
   const sim=createSim(opp,userHome);
   live={sim,speed:1,paused:false,done:false,timer:null};
+  if(window.FM_Amp&&FM_Amp.matchStart)FM_Amp.matchStart();
   document.body.classList.add("live-on");
   $("live-box").style.display="block";
   $("play-controls").style.display="none";
@@ -5034,6 +5060,7 @@ function liveTick(){
   else scheduleTick();
 }
 function flashGoal(side){
+  if(window.FM_Amp&&FM_Amp.goal)FM_Amp.goal(side);
   const f=$("goal-flash");
   f.textContent=side==="user"?"¡GOL!":"Gol rival";
   f.classList.add("show");
@@ -5169,6 +5196,7 @@ function skipLive(){
 }
 function finishLive(){
   const sim=live.sim;
+  if(window.FM_Amp&&FM_Amp.matchEnd)FM_Amp.matchEnd("final");
   live.done=true;
   clearTimeout(live.timer);
   addFeed(`<strong>Final del partido: ${esc(scoreLine(sim))}.</strong> Posesión ${Math.round(sim.possU/90*100)} %, xG ${sim.xgU.toFixed(2).replace(".",",")} – ${sim.xgO.toFixed(2).replace(".",",")}.`,90,"goal");
@@ -5186,6 +5214,7 @@ function finishLive(){
   toast("Final: "+scoreLine(sim));
 }
 function closeLive(){
+  if(window.FM_Amp&&FM_Amp.matchEnd)FM_Amp.matchEnd("close");
   live=null;
   document.body.classList.remove("live-on");
   $("live-box").style.display="none";
