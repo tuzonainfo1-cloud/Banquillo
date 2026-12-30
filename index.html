@@ -1660,10 +1660,11 @@ const NATIONAL_LEAGUE_WEIGHTS={
 function nationalityForLeague(league,clubName,academy){
  const weights=(NATIONAL_LEAGUE_WEIGHTS[league]||NATIONAL_LEAGUE_WEIGHTS["Liga Española"]).slice();
  const home=({"Liga Española":"España","Premier League":"Inglaterra","Serie A":"Italia","Bundesliga":"Alemania"})[league]||"España";
- for(let i=0;i<8;i++)weights.push(home);
- const extra=academy?12:0;
+ /* Cada liga prioriza claramente a sus futbolistas nacionales. */
+ for(let i=0;i<24;i++)weights.push(home);
+ const extra=academy?32:0;
  for(let i=0;i<extra;i++)weights.push(home);
- if(clubName==="Athletic Club"&&league==="Liga Española")for(let i=0;i<8;i++)weights.push("España");
+ if(clubName==="Athletic Club"&&league==="Liga Española")for(let i=0;i<70;i++)weights.push("España");
  return pick(weights);
 }
 function nameForNationality(nationality){
