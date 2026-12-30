@@ -655,8 +655,51 @@ function clearStaleNotices(){
   if(old)old.remove();
 }
 window.addEventListener("pageshow",clearStaleNotices);
+
+/* Alertas contextuales: solo novedades desde que se inicia la partida/carga.
+   Se guardan snapshots para no repetir avisos en cada render. */
+function scanSectionAlerts(d){
+  if(!state||!d||typeof notify!=="function")return;
+  var players=state.squad||[],academy=state.academy||[],market=state.market||[];
+  var snap=d.noticeSnapshot;
+  if(!snap||typeof snap!=="object"){
+    d.noticeSnapshot={
+      squad:Object.fromEntries(players.map(function(p){return [String(p.id),{inj:num(p.inj),susp:num(p.susp)}]})),
+      academy:Object.fromEntries(academy.map(function(p){return [String(p.id),num(p.ovr)]})),
+      market:market.map(function(p){return String(p.id!=null?p.id:p.name)}),
+      ready:true
+    };
+    return;
+  }
+  var nextSquad={},nextAcademy={},nextMarket=market.map(function(p){return String(p.id!=null?p.id:p.name)});
+  players.forEach(function(p){
+    var id=String(p.id),old=snap.squad&&snap.squad[id]||{inj:0,susp:0};
+    nextSquad[id]={inj:num(p.inj),susp:num(p.susp)};
+    if(num(p.inj)>0&&num(old.inj)<=0)
+      notify("injury","Parte médico: "+p.name,p.name+" está lesionado ("+p.inj+" jornadas). Revisa tu alineación.",{tab:"plantilla",browser:false,toast:false,key:"inj-"+state.year+"-"+state.round+"-"+id});
+    if(num(p.susp)>0&&num(old.susp)<=0)
+      notify("injury","Sanción: "+p.name,p.name+" no está disponible por sanción. Revisa tu XI antes del próximo partido.",{tab:"plantilla",browser:false,toast:false,key:"susp-"+state.year+"-"+state.round+"-"+id});
+  });
+  var newMarket=market.filter(function(p){return !(snap.market||[]).includes(String(p.id!=null?p.id:p.name))});
+  if(newMarket.length)
+    notify("market","Nuevos jugadores en el mercado",newMarket.slice(0,3).map(function(p){return p.name}).join(", ")+(newMarket.length>3?" y "+(newMarket.length-3)+" más":""),{tab:"mercado",browser:false,toast:false,key:"market-"+state.year+"-"+state.round+"-"+nextMarket.slice().sort().join("|").slice(0,120)});
+  var newYouth=[],improved=[];
+  academy.forEach(function(p){
+    var id=String(p.id),old=snap.academy&&snap.academy[id];
+    nextAcademy[id]=num(p.ovr);
+    if(old==null)newYouth.push(p.name);
+    else if(num(p.ovr)>num(old))improved.push(p.name+" ("+old+" → "+p.ovr+")");
+  });
+  if(newYouth.length)
+    notify("news","Nuevos talentos en cantera",newYouth.slice(0,3).join(", ")+(newYouth.length>3?" y "+(newYouth.length-3)+" más":""),{tab:"cantera",browser:false,toast:false,key:"youth-new-"+state.year+"-"+state.round+"-"+newYouth.join("|").slice(0,120)});
+  if(improved.length)
+    notify("news","Canteranos que han mejorado",improved.slice(0,3).join(", ")+(improved.length>3?" y "+(improved.length-3)+" más":""),{tab:"cantera",browser:false,toast:false,key:"youth-up-"+state.year+"-"+state.round+"-"+improved.join("|").slice(0,120)});
+  d.noticeSnapshot={squad:nextSquad,academy:nextAcademy,market:nextMarket,ready:true};
+}
+
 function render(){
   var d=ensure();if(!d)return;
+  scanSectionAlerts(d);
   var paperBtn=document.querySelector('.bottom-nav [aria-label="Abrir diario"]');
   if(paperBtn){
     var badge=paperBtn.querySelector(".nav-dot");
@@ -698,6 +741,16 @@ document.addEventListener("change",function(e){
 });
 window.addEventListener("resize",function(){if(state.fm5)renderTicker(state.fm5)});
 wrap("renderAll",function(o,t,a){var r=o.apply(t,a);render();return r});
+/* Entrar en una sección marca como leídos sus avisos y limpia su contador. */
+wrap("goTab",function(o,t,a){
+  var r=o.apply(t,a),tab=a&&a[0];
+  if(state&&Array.isArray(state.notifications)){
+    var changed=false;
+    state.notifications.forEach(function(n){if(!n.read&&n.tab===tab){n.read=true;changed=true}});
+    if(changed){save();updateBell()}
+  }
+  return r;
+});
 
 /* ---------- Audio procedural: ambiente relajante y estadio ---------- */
 var sound={ctx:null,master:null,enabled:false,mode:"ambient",sources:[],timer:null};
