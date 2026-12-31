@@ -63,6 +63,14 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .finance-chart-fill.expense{background:linear-gradient(90deg,#dc2626,#fb7185)}
 .finance-chart-fill.balance{background:linear-gradient(90deg,#16a34a,#4ade80)}
 .finance-chart-value{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.finance-bars{gap:14px;padding:13px;border:1px solid var(--border);border-radius:13px;background:var(--surface2)}
+.finance-bars .finance-chart-row{grid-template-columns:78px minmax(0,1fr) 78px;gap:10px;font-weight:700}
+.finance-bars .finance-chart-track{height:17px;background:var(--surface3);box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+.finance-bars .finance-chart-fill{min-width:2px;transition:width .35s ease}
+.season-calendar-divider{padding:10px 12px;margin:12px 0 5px;border-radius:10px;background:rgba(14,165,233,.12);color:var(--blue);font-size:11px;font-weight:850;letter-spacing:.5px;text-transform:uppercase}
+.topbar .money-tag{white-space:nowrap;flex:none}
+@media(max-width:560px){.topbar{gap:5px;padding:8px 7px}.topbar-right{gap:4px}.topbar .money-tag{font-size:10px;padding:5px 6px}.finance-bars .finance-chart-row{grid-template-columns:57px minmax(0,1fr) 68px;gap:6px;font-size:10.5px}.finance-bars .finance-chart-track{height:14px}.finance-bars .finance-chart-value{font-size:10px}}
+
 .office-sponsor{padding:10px 0;border-bottom:1px solid var(--border)}
 .office-sponsor:last-child{border-bottom:0}
 .save-tag{font-size:11px;color:var(--faint);white-space:nowrap}
@@ -1065,6 +1073,7 @@ details.fold>summary::-webkit-details-marker{display:none}
     </div>
   </div>
   <div class="topbar-right">
+    <span class="money-tag" id="top-budget" title="Presupuesto actual del club">0,00 M€</span>
     <button class="btn btn-blue btn-sm topbar-action" onclick="FM_Pro.save()" title="Guardar partida">💾 <span>Guardar</span></button>
     <button class="btn btn-ghost btn-sm topbar-action" onclick="FM_Pro.load()" title="Cargar partida">📂 <span>Cargar</span></button>
     <button class="btn btn-ghost btn-sm topbar-action" id="btn-sound" onclick="FM_Amp.toggleSound()" title="Activar o pausar la música del juego">🎵 <span>Música</span></button>
@@ -3156,6 +3165,7 @@ function renderHeader(){
   root.setProperty("--club-soft",acc.soft);
   $("ui-crest").innerHTML=crestHTML(team);
   $("ui-team").textContent=state.userTeam;
+  const budgetNode=$("top-budget");if(budgetNode){budgetNode.textContent=fmtM(state.budget);budgetNode.classList.toggle("neg",Number(state.budget)<0);budgetNode.title="Presupuesto actual de "+state.userTeam;}
   const table=tableData(),pos=userPosition(),row=table[pos-1];
   $("ui-round").textContent=state.round>38
     ?divisionLabel()+" · Temporada "+seasonLabel()+" finalizada"
@@ -3737,9 +3747,22 @@ function renderTorneos(){
       return '<button class="season-fixture '+(i+1===state.round?"current ":"")+(played?"played":"pending")+'" onclick="setFixtureRound('+(i+1)+')"><span class="sf-round">J'+(i+1)+'</span><span class="sf-date">'+roundDate(i+1)+'</span><span class="sf-opponent">'+(home?"🏠":"✈️")+' '+esc(opponent)+'</span><strong class="sf-score '+outcome+'">'+score+'</strong></button>';
     }).join("");
     const compEvents=[];
-    if(state.cup&&state.cup.alive&&!state.cup.champion){const st=CUP_STAGES[state.cup.stage];if(st)compEvents.push({kind:"Copa",stage:st.name,round:st.unlock,draw:state.cup.draw,done:!!state.cup.last});}
-    if(state.euroComp&&state.euro&&state.euro.alive&&!state.euro.champion){const st=EURO_STAGES[state.euro.stage];if(st)compEvents.push({kind:state.euroComp,stage:st.name,round:st.unlock,draw:state.euro.draw,done:!!state.euro.last});}
-    if(compEvents.length)seasonCal.insertAdjacentHTML("beforeend",compEvents.map(e=>'<div class="season-fixture season-competition '+(state.round===e.round?"current":"")+'"><span class="sf-round">J'+e.round+'</span><span class="sf-date">'+roundDate(e.round)+'</span><span class="sf-opponent">🏆 '+esc(e.kind)+' · '+esc(e.stage)+(e.draw?' vs '+esc(e.draw.opponent.name):' · sorteo pendiente')+'</span><strong class="sf-score">'+(e.done?"Jugado":"Competición")+'</strong></div>').join(""));
+    const scheduleCompetition=(kind,title,stages,comp,offset)=>{
+      if(!comp)return;
+      stages.forEach((stage,index)=>{
+        const date=new Date(state.year,7,15+(stage.unlock-1)*7);
+        date.setDate(date.getDate()+((6-date.getDay()+7)%7)+offset);
+        const dateLabel=date.toLocaleDateString("es-ES",{day:"numeric",month:"short"});
+        const finished=!!comp.champion||index<comp.stage||(!comp.alive&&index<=comp.stage);
+        const current=!!comp.alive&&!comp.champion&&index===comp.stage;
+        const status=finished?"Finalizado":current?(comp.draw?"Partido pendiente":"Sorteo pendiente"):"Programado";
+        const opponent=current&&comp.draw?comp.draw.opponent.name:"";
+        compEvents.push({kind,title,stage:stage.name,round:stage.unlock,date:dateLabel,status,opponent,current,finished});
+      });
+    };
+    scheduleCompetition("cup","Copa Nacional",CUP_STAGES,state.cup,3);
+    if(state.euroComp)scheduleCompetition("euro",state.euroComp,EURO_STAGES,state.euro,4);
+    if(compEvents.length)seasonCal.insertAdjacentHTML("beforeend",'<div class="season-calendar-divider">🏆 Calendario de copas · entre semana</div>'+compEvents.map(e=>'<div class="season-fixture season-competition '+(e.current?"current ":"")+(e.finished?"played":"pending")+'"><span class="sf-round">J'+e.round+'</span><span class="sf-date">'+e.date+'</span><span class="sf-opponent">🏆 '+esc(e.title)+' · '+esc(e.stage)+(e.opponent?' vs '+esc(e.opponent):'')+'</span><strong class="sf-score">'+e.status+'</strong></div>').join(""));
   }
 
   $("cup-card").innerHTML=knockoutCardHTML("cup","Copa Nacional",CUP_STAGES,state.cup,
@@ -4195,18 +4218,17 @@ function renderClub(){
     <div class="ledger-row"><span>${esc(l.label)} <span style="color:var(--faint)">· J${l.round}</span></span>
     <span class="amt ${l.amount>0?"pos-amt":l.amount<0?"neg-amt":""}">${l.amount===0?"—":fmtSigned(l.amount)}</span></div>`).join("")
     :'<p class="empty">Aún no hay movimientos.</p>';
-   const incomeValue=Math.max(0,Number(state.seasonIncome)||0),expenseValue=Math.max(0,Number(state.seasonExpenses)||0),maxFinance=Math.max(incomeValue,expenseValue,0.01);
-   const history=(state.ledger||[]).slice(0,10).reverse();
-   let running=Number(state.budget)||0;
-   const points=history.map(x=>{running-=Number(x.amount)||0;return running}).concat([Number(state.budget)||0]);
-   const minV=Math.min(...points,0),maxV=Math.max(...points,1),span=Math.max(0.1,maxV-minV);
-   const coords=points.map((v,i)=>({x:24+i*(312/Math.max(1,points.length-1)),y:104-((v-minV)/span)*82}));
-   const linePath=coords.map((p,i)=>(i?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" ");
-   const areaPath=linePath+" L "+coords[coords.length-1].x+" 112 L "+coords[0].x+" 112 Z";
+   const incomeValue=Math.max(0,Number(state.seasonIncome)||0),expenseValue=Math.max(0,Number(state.seasonExpenses)||0);
+   const balanceValue=incomeValue-expenseValue,maxFinance=Math.max(incomeValue,expenseValue,Math.abs(balanceValue),0.01);
+   const barRow=(label,value,type)=>'<div class="finance-chart-row"><span>'+label+'</span><div class="finance-chart-track"><div class="finance-chart-fill '+type+'" style="width:'+clamp(Math.abs(value)/maxFinance*100,0,100).toFixed(1)+'%"></div></div><strong class="finance-chart-value">'+(value<0?"−":"+")+Math.abs(value).toFixed(2).replace(".",",")+' M€</strong></div>';
    $("finance-chart").innerHTML=`
-    <div class="finance-visual-head"><div><strong>Saldo del club</strong><small>Variación según los últimos movimientos</small></div><b class="${state.budget>=0?"pos-amt":"neg-amt"}">${fmtM(state.budget)}</b></div>
-    <div class="finance-svg-wrap"><svg viewBox="0 0 360 132" role="img" aria-label="Gráfico de evolución del presupuesto"><defs><linearGradient id="finance-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#0ea5e9" stop-opacity=".32"/><stop offset="100%" stop-color="#0ea5e9" stop-opacity=".02"/></linearGradient></defs><path d="M24 20H336 M24 61H336 M24 102H336" stroke="currentColor" opacity=".12" stroke-dasharray="3 4"/><path d="${areaPath}" fill="url(#finance-area)"/><path d="${linePath}" fill="none" stroke="#0284c7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${coords.map((p,i)=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="'+(i===coords.length-1?4:2.5)+'" fill="#0284c7" stroke="white" stroke-width="1.5"/>').join("")}</svg><div class="finance-svg-labels"><span>Movimientos anteriores</span><span>Actual</span></div></div>
-    <div class="finance-mini-grid"><div><span>Ingresos</span><b class="pos-amt">+${incomeValue.toFixed(2).replace(".",",")} M€</b></div><div><span>Gastos</span><b class="neg-amt">−${expenseValue.toFixed(2).replace(".",",")} M€</b></div><div><span>Balance temporada</span><b class="${incomeValue>=expenseValue?"pos-amt":"neg-amt"}">${(incomeValue-expenseValue>=0?"+":"−")+Math.abs(incomeValue-expenseValue).toFixed(2).replace(".",",")} M€</b></div></div>`;
+    <div class="finance-visual-head"><div><strong>Balance económico de la temporada</strong><small>Comparativa de ingresos, gastos y resultado neto</small></div><b class="${balanceValue>=0?"pos-amt":"neg-amt"}">${balanceValue>=0?"+":"−"}${Math.abs(balanceValue).toFixed(2).replace(".",",")} M€</b></div>
+    <div class="finance-chart finance-bars" role="img" aria-label="Gráfico de barras de ingresos, gastos y balance de temporada">
+      ${barRow("Ingresos",incomeValue,"income")}
+      ${barRow("Gastos",expenseValue,"expense")}
+      ${barRow("Balance",balanceValue,"balance")}
+    </div>
+    <div class="finance-mini-grid"><div><span>Ingresos</span><b class="pos-amt">+${incomeValue.toFixed(2).replace(".",",")} M€</b></div><div><span>Gastos</span><b class="neg-amt">−${expenseValue.toFixed(2).replace(".",",")} M€</b></div><div><span>Saldo actual</span><b class="${state.budget>=0?"pos-amt":"neg-amt"}">${fmtM(state.budget)}</b></div></div>`;
    $("office-sponsors").innerHTML=["shirt","stadium"].map(slot=>{const sp=cl.sponsors[slot],title=slot==="shirt"?"Camiseta":"Estadio";if(sp)return `<div class="office-sponsor"><strong>${title}: ${esc(sp.name)}</strong><p class="card-sub">+${sp.perRound.toFixed(2).replace(".",",")} M€ por jornada · ${sp.seasonsLeft} temporada(s) restantes</p></div>`;const offers=cl.sponsorOffers[slot]||[];return `<div class="office-sponsor"><strong>${title}: sin contrato activo</strong><p class="card-sub">${offers.length?offers.length+" ofertas disponibles en Economía":"No hay ofertas disponibles ahora."}</p></div>`;}).join("");
 
 
