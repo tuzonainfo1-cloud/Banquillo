@@ -300,9 +300,8 @@ css.textContent=[
  "#live-pitch .box::before{content:'';position:absolute;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:#fff}",
  "#live-pitch .box.left::before{right:8px}#live-pitch .box.right::before{left:8px}",
  ".feed{height:200px}",
- "#live-pitch .referee{width:13px;height:23px;margin:-11px 0 0 -6px;border:1px solid #facc15;border-radius:5px 5px 3px 3px;background:#050505;color:#fff;z-index:4;animation:none}",
- "#live-pitch .referee::before{content:'' ;position:absolute;width:8px;height:8px;left:1.5px;top:-9px;border-radius:50%;background:#050505;border:1px solid #facc15}",
- "#live-pitch .referee::after{content:'' ;position:absolute;left:-4px;right:-4px;top:7px;height:3px;background:#050505;box-shadow:0 11px 0 -0.5px #050505}"
+ "#live-pitch .referee{width:24px;height:24px;margin:-12px 0 0 -12px;border:2px solid #facc15;border-radius:50%;background:#050505;color:#fff;z-index:4;animation:none;box-shadow:0 3px 7px rgba(0,0,0,.65)}",
+ "#live-pitch .referee::before,#live-pitch .referee::after{display:none}"
 ].join("");
 document.head.appendChild(css);
 })();
