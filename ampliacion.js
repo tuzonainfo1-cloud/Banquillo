@@ -482,6 +482,8 @@ css.textContent=[
  ".paper-columns{columns:2;column-gap:20px}",
  ".paper-brief{font:13px/1.5 Arial,sans-serif;color:#354052;padding:7px 0;border-bottom:1px solid #d5d0c4}",
  ".paper-muted{font:13px/1.5 Arial,sans-serif;color:#64748b}",
+ ".paper-content-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.85fr);gap:16px;align-items:start}.paper-press-col,.paper-social-col{min-width:0}.paper-social-col{position:sticky;top:0}.paper-social-col .social-club{margin:0}",
+ "@media(max-width:700px){.paper-content-grid{grid-template-columns:1fr;gap:12px}.paper-social-col{position:static}.paper-social-col .social-club{margin:0}}",
  "@media(max-width:520px){.paper-shell{padding:9px}.paper-grid{grid-template-columns:1fr}.paper-columns{columns:1}}",
  ".w-plan{display:grid;grid-template-columns:84px 1fr;gap:8px;align-items:center;margin:7px 0}",
  ".w-plan select{width:100%;padding:9px;background:var(--surface3);border:1px solid var(--border)}",
@@ -719,13 +721,14 @@ function openPaper(){
   var hero=lead?'<div class="paper-cover"><div class="paper-masthead">EL BANQUILLO</div><div class="paper-edition">DIARIO DEPORTIVO · '+esc(state.userTeam)+' · '+esc(seasonLabel())+'</div><div class="paper-cover-tag">'+esc(String(lead.tag||"ÚLTIMA HORA"))+'</div><h3>'+esc(String(lead.title||"La actualidad del club"))+'</h3><p>'+esc(String(lead.body||"Toda la actualidad del equipo."))+'</p></div>'
     :'<div class="paper-cover"><div class="paper-masthead">EL BANQUILLO</div><div class="paper-edition">DIARIO DEPORTIVO · '+esc(state.userTeam)+' · '+esc(seasonLabel())+'</div><h3>Una nueva semana en el club</h3><p>Los titulares, resultados y movimientos del equipo aparecerán aquí.</p></div>';
   openModal('<div class="paper-shell">'+hero+
-    '<div class="paper-section-title">Últimas noticias</div>'+(headlines||'<p class="paper-muted">Todavía no hay noticias destacadas esta semana.</p>')+
+    '<div class="paper-content-grid"><section class="paper-press-col">'+
+    '<div class="paper-section-title">Noticias de prensa</div>'+(headlines||'<p class="paper-muted">Todavía no hay noticias destacadas esta semana.</p>')+
     (clubNews?'<div class="paper-section-title">En el entorno del club</div>'+clubNews:'')+
-    socialFeedHTML(d)+
+    '</section><aside class="paper-social-col"><div class="paper-section-title">Redes sociales</div>'+socialFeedHTML(d)+'</aside></div>'+
     '<div class="paper-section-title">Archivo de ediciones semanales</div>'+(reports||'<p class="paper-muted">La primera edición semanal se publicará al completar la próxima jornada.</p>')+
     '<div class="btn-row"><button class="btn btn-danger" onclick="FM_Amp.clearPaper()">Borrar mensajes y archivo</button><button class="btn btn-ghost" onclick="closeModal()">Cerrar diario</button></div></div>');
   var modalBox=document.getElementById("modal-box");
-  if(modalBox){modalBox.classList.add("paper-modal");modalBox.style.maxWidth="760px";}
+  if(modalBox){modalBox.classList.add("paper-modal");modalBox.style.maxWidth="1080px";}
 }
 
 function renderStats(){
