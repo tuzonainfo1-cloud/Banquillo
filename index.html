@@ -3508,7 +3508,9 @@ function renderMercado(){
   let items=state.market.map((m,i)=>({...m,_i:i}));
   const q=ui.marketSearch.trim().toLowerCase();
   if(q)items=items.filter(m=>m.name.toLowerCase().includes(q));
-  if(ui.marketPos!=="ALL")items=items.filter(m=>m.pos===ui.marketPos);\n  if(ui.marketNation&&ui.marketNation!=="ALL")items=items.filter(m=>(m.nacionalidad||"España")===ui.marketNation);\n  const nationSel=$("market-nation");if(nationSel){const countries=Object.keys(NATIONAL_NAMES).sort((a,b)=>a.localeCompare(b,"es"));nationSel.innerHTML='<option value="ALL">Todos los países</option>'+countries.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("");nationSel.value=ui.marketNation||"ALL";}
+  if(ui.marketPos!=="ALL")items=items.filter(m=>m.pos===ui.marketPos);
+  if(ui.marketNation&&ui.marketNation!=="ALL")items=items.filter(m=>(m.nacionalidad||"España")===ui.marketNation);
+  const nationSel=$("market-nation");if(nationSel){const countries=Object.keys(NATIONAL_NAMES).sort((a,b)=>a.localeCompare(b,"es"));nationSel.innerHTML='<option value="ALL">Todos los países</option>'+countries.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("");nationSel.value=ui.marketNation||"ALL";}
   if(ui.marketSort==="ovr")items.sort((a,b)=>b.ovr-a.ovr);
   else if(ui.marketSort==="precio")items.sort((a,b)=>a.ask-b.ask);
   else if(ui.marketSort==="edad")items.sort((a,b)=>a.age-b.age);
@@ -4283,7 +4285,8 @@ function promoteYouth(id){
   save();renderAll();
 }
 function setMarketSearch(v){ui.marketSearch=v;renderMercado()}
-function setMarketPos(v){ui.marketPos=v;renderMercado()}\nfunction setMarketNation(v){ui.marketNation=v;renderMercado()}
+function setMarketPos(v){ui.marketPos=v;renderMercado()}
+function setMarketNation(v){ui.marketNation=v;renderMercado()}
 function setMarketSort(v){ui.marketSort=v;renderMercado()}
 function refreshMarket(){
   if(state.budget<marketRefreshCost()){toast("Presupuesto insuficiente para actualizar la lista.");return}
