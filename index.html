@@ -1057,6 +1057,59 @@ details.fold>summary::-webkit-details-marker{display:none}
   #club-manager .stat-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   #club-manager .card{min-width:0}
 }
+
+/* Ajustes responsive de navegación, tablas y controles */
+@media(max-width:700px){
+  .container{padding:10px 8px 18px}
+  .card{padding:12px;margin-bottom:10px}
+  .grid-2{gap:8px}
+  .btn-row{gap:7px}
+  .btn-row .btn{min-width:0}
+  .topbar{position:sticky;padding-left:8px;padding-right:8px}
+  .topbar-left .crest-svg{width:29px;height:29px}
+  .topbar-team{max-width:34vw;font-size:12px}
+  .topbar-sub{font-size:10px}
+  .topbar-right{min-width:0}
+  .money-tag{max-width:92px;overflow:hidden;text-overflow:ellipsis}
+  .table-wrap, #torneos-clasificacion .card>div[style*="overflow"]{overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+  table{min-width:620px}
+  .player-row{gap:8px;padding:10px 3px}
+  .ovr{width:40px;height:40px}
+  .p-name{font-size:13px}
+  .p-meta{font-size:10.5px}
+  .pitch{height:clamp(310px,92vw,390px)}
+  .pin{min-width:42px;min-height:44px}
+  .pin-circle{width:33px;height:33px;font-size:11px}
+  .pin-label{font-size:9px;max-width:72px}
+  .live-pitch{height:clamp(205px,58vw,255px)}
+  .live-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .live-controls .btn{min-width:0;width:100%}
+  .modal-overlay{padding:7px;align-items:flex-end}
+  .modal{max-height:92dvh;padding:14px;border-radius:17px 17px 10px 10px}
+  .summary-head{gap:8px;flex-wrap:wrap}
+}
+@media(min-width:701px){
+  .container{padding:20px 20px 34px}
+  .card{padding:18px}
+  .modal-overlay{padding:24px}
+  .modal{max-height:88vh}
+}
+@media(max-width:380px){
+  .topbar-sub{display:none}
+  .topbar-team{max-width:29vw}
+  .topbar-right{gap:3px}
+  .topbar .money-tag{font-size:9.5px;padding:4px 5px}
+  .grid-2{grid-template-columns:1fr}
+  .score-pill{font-size:21px;min-width:76px;padding:7px 8px}
+  .club-side .crest-svg{width:43px;height:43px}
+}
+@media(prefers-reduced-motion:reduce){
+  .confetti-piece{animation:none!important;opacity:0}
+}
+.confetti-layer{position:fixed;inset:0;z-index:180;overflow:hidden;pointer-events:none}
+.confetti-piece{position:absolute;top:-18px;width:9px;height:15px;border-radius:2px;animation:confetti-fall 3.8s cubic-bezier(.15,.65,.35,1) forwards;transform:rotate(0deg)}
+@keyframes confetti-fall{0%{transform:translate3d(0,-5vh,0) rotate(0deg);opacity:1}85%{opacity:1}100%{transform:translate3d(var(--drift),108vh,0) rotate(820deg);opacity:0}}
+
 </style>
 </head>
 <body>
@@ -5613,6 +5666,27 @@ function drawKnockout(kind){
   notify("result","Sorteo: "+title, "Tu rival en "+stage.name+" será "+opp.name+".",{toast:false,tab:"torneos"});
   save();renderAll();toast("Sorteo de "+title+": "+opp.name+".");
 }
+
+function celebrateClub(title,subtitle){
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const old=document.getElementById("club-confetti");if(old)old.remove();
+  const layer=document.createElement("div");layer.id="club-confetti";layer.className="confetti-layer";layer.setAttribute("aria-hidden","true");
+  const colors=["#facc15","#22c55e","#38bdf8","#f472b6","#fb923c","#ffffff"];
+  for(let i=0;i<105;i++){
+    const piece=document.createElement("i");piece.className="confetti-piece";
+    piece.style.left=(Math.random()*100)+"%";piece.style.background=colors[i%colors.length];
+    piece.style.animationDelay=(Math.random()*.9)+"s";piece.style.animationDuration=(2.8+Math.random()*2)+"s";
+    piece.style.setProperty("--drift",((Math.random()-.5)*260)+"px");
+    layer.appendChild(piece);
+  }
+  document.body.appendChild(layer);setTimeout(()=>layer.remove(),6000);
+  const banner=document.createElement("div");banner.className="club-celebration";
+  banner.innerHTML="<div class='club-celebration-icon'>🏆</div><div><strong>"+esc(title)+"</strong><span>"+esc(subtitle||"¡La afición está de fiesta!")+"</span></div>";
+  banner.style.cssText="position:fixed;z-index:181;top:76px;left:50%;transform:translateX(-50%);width:min(92vw,520px);display:flex;align-items:center;gap:12px;padding:13px 17px;border-radius:16px;background:linear-gradient(135deg,#123b2a,#174c70);border:1px solid #eac85b;color:#fff;box-shadow:0 12px 40px #0008;pointer-events:none";
+  const icon=banner.querySelector(".club-celebration-icon");icon.style.cssText="font-size:34px";
+  const detail=banner.querySelector("span");detail.style.cssText="display:block;color:#d7f5e4;font-size:12px;margin-top:2px";
+  document.body.appendChild(banner);setTimeout(()=>banner.remove(),4200);
+}
 function playKnockout(kind){
   if(live){toast("Termina el partido en directo primero.");return}
   const info=xiInfo();
@@ -5657,6 +5731,7 @@ function playKnockout(kind){
     state.confidence=clamp(state.confidence+2.5,0,100);
     if(comp.stage>=stages.length-1){
       comp.champion=true;
+      celebrateClub("¡CAMPEÓN de "+title+"!","Has conquistado la competición. ¡A celebrar el título!");
       notify("promotion","¡CAMPEÓN de "+title+"!",scoreLine(sim)+pens+" en la final. Premio: +"+fmtM2(prizeAmt)+".",{toast:false,tab:"torneos"});
       toast("¡CAMPEÓN de "+title+"! "+scoreLine(sim)+pens+" · +"+fmtM2(prizeAmt));
     }else{
@@ -5800,6 +5875,11 @@ function showSeasonSummary(){
   const s=computeSummary(),sim=s.sim;
   save();
   const up=sim.newDivision<sim.userDiv,down=sim.newDivision>sim.userDiv;
+  if(state.celebratedSeason!==state.year&&(s.pos===1||up||state.cup.champion||state.euro.champion)){
+    state.celebratedSeason=state.year;save();
+    const wins=[s.pos===1?"Campeones de liga":null,up?"¡Ascenso conseguido!":null,state.cup.champion?"Campeones de Copa":null,state.euro.champion?"Campeones de Europa":null].filter(Boolean).join(" · ");
+    celebrateClub(wins,"Temporada "+seasonLabel()+" · ¡Enhorabuena, "+state.userTeam+"!");
+  }
   const moveLine=(label,names)=>"<li>"+label+": "+names.map(esc).join(", ")+"</li>";
   openModal(`<div class="summary-head">${crestHTML(teamByName(state.userTeam))}
       <div><h2 id="modal-title" style="margin:0">Resumen de la temporada ${seasonLabel()}</h2>
