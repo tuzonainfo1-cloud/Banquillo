@@ -244,6 +244,18 @@ function freeAgentsDay(d){
     if(n){state.freeAgents.push(n);paper("AGENTES LIBRES",n.name+" queda libre",n.pos+", "+n.age+" años, valoración "+n.ovr+".")}
   }
 }
+
+/* Cada día avanzado añade una entrada breve al Diario, sin depender de un partido. */
+wrap("advance",function(o,t,a){
+  var d=ensure(),before=d?d.day:0,round=state.round;
+  var result=o.apply(t,a);
+  if(d&&state.round===round&&d.day>before){
+    var label=dateLabel(d);
+    paper("RESUMEN DIARIO",label,"Entrenamiento: "+DIAS[Math.min(before,MATCH)]+". Revisa el estado físico, la moral y las novedades de tu plantilla y del club.");
+    save();
+  }
+  return result;
+});
 function advance(quiet){
   if(live){toast("Termina el partido primero.");return}
   var d=ensure();
@@ -389,6 +401,30 @@ wrap("finishLeagueMatch",function(o,t,a){
   ensure();checkMonth(d);save();
   return res;
 });
+
+wrap("startNextSeason",function(o,t,a){
+  var result=o.apply(t,a);
+  ensureYouthLoans();
+  var returned=[],kept=[];
+  state.academyLoans.forEach(function(l){
+    if(num(l.returnYear)>num(state.year)){kept.push(l);return}
+    var p=l.player;
+    p.age=Math.min(40,num(p.age)+1);
+    var gain=Math.max(1,Math.round((num(l.minutes)/100)*2));
+    p.ovr=Math.min(num(p.pot),num(p.ovr)+gain);
+    p.val=playerValue(p.ovr,p.age,p.pos,p.valueFactor);
+    p.cond=96;p.moral=clamp(num(p.moral)+12,20,99);p.forma=7.1;
+    p.loanFrom=null;
+    state.academy.push(p);returned.push(p.name);
+  });
+  state.academyLoans=kept;
+  if(returned.length){
+    paper("CANTERA","Regresan los canteranos cedidos",returned.join(", ")+" vuelven con experiencia y una valoración actualizada.");
+    notify("news","Canteranos de vuelta",returned.join(", ")+" regresan de sus cesiones.",{tab:"cantera",browser:false});
+  }
+  save();
+  return result;
+});
 wrap("startNextSeason",function(o,t,a){
   if(state.round<=38)return o.apply(t,a);
   ensure();
@@ -499,6 +535,10 @@ css.textContent=[
 ].join("");
 document.head.appendChild(css);
 
+
+var youthLoanCss=document.createElement("style");
+youthLoanCss.textContent=".youth-loan-row,.youth-loan-offer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}.youth-loan-row small,.youth-loan-offer small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.youth-loan-offer .btn-row{display:flex;gap:6px;flex:none}@media(max-width:700px){#academy-loan-panel{margin-top:12px}.youth-loan-row,.youth-loan-offer{align-items:flex-start;flex-wrap:wrap}.youth-loan-row .btn,.youth-loan-offer .btn-row{width:100%}.youth-loan-offer .btn-row .btn{flex:1;min-height:42px}}";
+document.head.appendChild(youthLoanCss);
 function card(id,parent,before){
   var el=document.getElementById(id);
   if(!el){el=document.createElement("div");el.id=id;el.className="card";parent.insertBefore(el,before||null)}
@@ -810,6 +850,84 @@ function scanSectionAlerts(d){
   d.noticeSnapshot={squad:nextSquad,academy:nextAcademy,market:nextMarket,ready:true};
 }
 
+
+/* Cesiones de cantera: ofertas de clubes y retorno al finalizar la temporada. */
+function ensureYouthLoans(){
+  if(!Array.isArray(state.academyLoanOffers))state.academyLoanOffers=[];
+  if(!Array.isArray(state.academyLoans))state.academyLoans=[];
+}
+function requestYouthLoanOffers(id){
+  ensureYouthLoans();
+  var p=(state.academy||[]).find(function(x){return Number(x.id)===Number(id)});
+  if(!p)return;
+  if(num(p.age)<16){toast("Este canterano todavía es demasiado joven para salir cedido.");return}
+  if(state.academyLoanOffers.some(function(o){return o.playerName===p.name})){
+    toast("Ya hay ofertas de cesión para "+p.name+". Revisa las opciones de cantera.");renderYouthLoanPanel();return;
+  }
+  var pools=[];
+  [1,2,3].forEach(function(div){
+    if(div<(state.division||1))return;
+    (state.divisions&&state.divisions[div]||[]).forEach(function(t){
+      if(t.name!==state.userTeam&&Math.abs(num(t.str)-num(p.ovr))<=17)pools.push({club:t.name,division:div,str:t.str});
+    });
+  });
+  pools.sort(function(a,b){return Math.abs(a.str-p.ovr)-Math.abs(b.str-p.ovr)});
+  var chosen=[];
+  while(pools.length&&chosen.length<3){
+    var idx=Math.floor(Math.random()*Math.min(pools.length,Math.max(1,Math.ceil(pools.length*.65))));
+    var item=pools.splice(idx,1)[0];
+    if(!chosen.some(function(x){return x.club===item.club}))chosen.push(item);
+  }
+  if(!chosen.length){toast("No hay clubes adecuados interesados ahora mismo. Prueba más adelante.");return}
+  chosen.forEach(function(t){
+    var fee=Math.max(.005,Math.round((.008+(p.ovr/1000)*.025)*1000)/1000);
+    state.academyLoanOffers.push({playerName:p.name,club:t.club,division:t.division,fee:fee,
+      minutes:Math.round(58+Math.random()*25),returnYear:state.year+1});
+  });
+  paper("CANTERA","Interés por "+p.name,"Han llegado "+chosen.length+" propuestas de cesión. Revisa el destino y los minutos prometidos.");
+  notify("loan","Ofertas de cesión para "+p.name,chosen.map(function(x){return x.club}).join(", ")+".",{tab:"cantera",browser:false,toast:false,key:"academy-loan-"+state.year+"-"+state.round+"-"+p.id});
+  save();renderAll();toast("Han llegado "+chosen.length+" ofertas por "+p.name+".");
+}
+function acceptYouthLoan(index){
+  ensureYouthLoans();
+  var o=state.academyLoanOffers[index];if(!o)return;
+  var p=(state.academy||[]).find(function(x){return x.name===o.playerName});
+  if(!p){state.academyLoanOffers.splice(index,1);save();renderAll();return}
+  if(state.academyLoans.some(function(l){return l.player.name===p.name})){toast("Ese canterano ya está cedido.");return}
+  state.academy=state.academy.filter(function(x){return x.name!==p.name});
+  state.academyLoans.push({player:p,club:o.club,division:o.division,fee:o.fee,
+    minutes:o.minutes,returnYear:state.year+1});
+  state.academyLoanOffers=state.academyLoanOffers.filter(function(x){return x.playerName!==p.name});
+  earn(o.fee,"Cuota de cesión de cantera · "+p.name);
+  paper("CANTERA",p.name+" sale cedido","Se marcha a "+o.club+" ("+tierLabel(o.division)+" división). Tendrá una previsión de minutos del "+o.minutes+" % y regresará la próxima temporada.");
+  notify("loan","Canterano cedido",p.name+" jugará en "+o.club+" y volverá al finalizar la temporada.",{tab:"cantera",browser:false});
+  save();renderAll();toast(p.name+" sale cedido a "+o.club+".");
+}
+function rejectYouthLoan(index){
+  ensureYouthLoans();
+  var o=state.academyLoanOffers[index];if(!o)return;
+  state.academyLoanOffers.splice(index,1);
+  save();renderAll();toast("Oferta de "+o.club+" rechazada.");
+}
+function renderYouthLoanPanel(){
+  var host=document.getElementById("academy-container");
+  if(!host||!state)return;
+  ensureYouthLoans();
+  var panel=document.getElementById("academy-loan-panel");
+  if(!panel){panel=document.createElement("section");panel.id="academy-loan-panel";panel.className="card";host.insertAdjacentElement("afterend",panel)}
+  var youth=(state.academy||[]).filter(function(p){return num(p.age)>=16});
+  var actions=youth.length?youth.map(function(p){
+    var has=state.academyLoanOffers.some(function(o){return o.playerName===p.name});
+    return '<div class="youth-loan-row"><div><b>'+esc(p.name)+'</b><small>'+p.age+' años · '+p.pos+' · '+p.ovr+'/'+p.pot+'</small></div><button class="btn btn-blue btn-sm" onclick="requestYouthLoanOffers('+Number(p.id)+')" '+(has?"disabled":"")+'>'+(has?"Ofertas recibidas":"Buscar clubes")+'</button></div>';
+  }).join(""):'<p class="empty">No hay canteranos con edad suficiente para salir cedidos.</p>';
+  var offers=state.academyLoanOffers.length?'<div class="card-title" style="margin-top:14px">Ofertas recibidas</div>'+state.academyLoanOffers.map(function(o,i){
+    return '<div class="youth-loan-offer"><div><b>'+esc(o.playerName)+' · '+esc(o.club)+'</b><small>'+tierLabel(o.division)+' división · '+o.minutes+' % de minutos previstos · Cuota '+fmtM2(o.fee)+'</small></div><div class="btn-row"><button class="btn btn-primary btn-sm" onclick="acceptYouthLoan('+i+')">Aceptar</button><button class="btn btn-ghost btn-sm" onclick="rejectYouthLoan('+i+')">Rechazar</button></div></div>';
+  }).join(""):"";
+  var loaned=state.academyLoans.length?'<div class="card-title" style="margin-top:14px">Canteranos cedidos</div>'+state.academyLoans.map(function(l){
+    return '<div class="youth-loan-row"><div><b>'+esc(l.player.name)+'</b><small>Cedido en '+esc(l.club)+' · Regresa en '+l.returnYear+' · Minutos previstos '+l.minutes+' %</small></div><span class="badge badge-loan">Cedido</span></div>';
+  }).join(""):"";
+  panel.innerHTML='<div class="card-title">Cesiones de cantera</div><p class="card-sub">Busca clubes adecuados para que tus juveniles acumulen minutos, experiencia y valor antes de regresar al primer equipo.</p>'+actions+offers+loaned;
+}
 function updateMobileNavBadges(d){
   if(!d)return;
   var paperBtn=document.querySelector('.bottom-nav button[onclick="FM_Amp.diario()"]');
@@ -821,7 +939,7 @@ function updateMobileNavBadges(d){
     paperBadge.textContent=paperUnread>9?"9+":String(paperUnread||"");
     paperBtn.setAttribute("aria-label",paperUnread?"Periódico, "+paperUnread+" noticias nuevas":"Abrir periódico");
   }
-  ["plantilla","cantera","mercado","torneos"].forEach(function(tab){
+  ["plantilla","cantera","mercado","torneos","club"].forEach(function(tab){
     var btn=document.querySelector('.bottom-nav [data-tab="'+tab+'"]');
     if(!btn)return;
     var badge=btn.querySelector(".nav-dot");
@@ -861,6 +979,7 @@ document.addEventListener("change",function(e){
 });
 window.addEventListener("resize",function(){if(state.fm5)renderTicker(state.fm5)});
 wrap("renderAll",function(o,t,a){var r=o.apply(t,a);render();return r});
+wrap("renderAll",function(o,t,a){var r=o.apply(t,a);renderYouthLoanPanel();return r});
 /* Entrar en una sección marca como leídos sus avisos y limpia su contador. */
 wrap("goTab",function(o,t,a){
   var r=o.apply(t,a),tab=a&&a[0];
