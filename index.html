@@ -2205,9 +2205,10 @@ function migrateState(s){
      solo reduce importes claramente imposibles y conserva presupuestos normales. */
   const realisticBudget=budgetFor(s.teams.find(t=>t.name===s.userTeam)||teamByName(s.userTeam),div);
   if(Number(s.budget)>Math.max(realisticBudget*2.5,div===3?1.5:div===2?5:25)){
+    const previousBudget=Number(s.budget);
     s.budget=realisticBudget;
     s.ledger=Array.isArray(s.ledger)?s.ledger:[];
-    s.ledger.unshift({label:"Ajuste económico por categoría",amount:Math.round((realisticBudget-Number(s.budget))*100)/100,round:s.round||1});
+    s.ledger.unshift({label:"Ajuste económico por categoría",amount:Math.round((realisticBudget-previousBudget)*100)/100,round:s.round||1});
     s.ledger=s.ledger.slice(0,18);
   }
   if(!sanitizeImported(s))return false;
