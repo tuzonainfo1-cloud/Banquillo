@@ -259,9 +259,23 @@ window.liveTick=function(){
     if(live&&!live.done&&!res.goal)openPlay(sim);
   }
 };
+var baseBuildPitch=window.buildLivePitch;
+window.buildLivePitch=function(sim){
+  baseBuildPitch.apply(this,arguments);
+  var pitch=el("live-pitch");
+  if(pitch&&!el("dot-referee")){
+    var ref=document.createElement("div");ref.id="dot-referee";ref.className="dot referee";ref.title="Árbitro";pitch.appendChild(ref);
+  }
+};
 var baseUI=window.updateLiveUI;
 window.updateLiveUI=function(sim){
   baseUI(sim);
+  var referee=el("dot-referee");
+  if(referee){
+    var bx=Number(sim.ball&&sim.ball.x)||50,by=Number(sim.ball&&sim.ball.y)||50;
+    referee.style.left=(bx<50?Math.min(94,bx+10):Math.max(6,bx-10))+"%";
+    referee.style.top=(by<50?Math.min(91,by+12):Math.max(9,by-12))+"%";
+  }
   var a=sim.foulsU||0,b=sim.foulsO||0;
   el("live-stats").insertAdjacentHTML("beforeend",'<div class="stat-row"><span class="lab">Faltas</span><span class="v">'+a+
     '</span><span class="split-bar"><i style="width:'+(a+b?Math.round(a/(a+b)*100):50)+'%"></i></span><span class="v r">'+b+'</span></div>');
@@ -285,7 +299,10 @@ css.textContent=[
  "#live-pitch .box.left::after{left:0;border-left:0}#live-pitch .box.right::after{right:0;border-right:0}",
  "#live-pitch .box::before{content:'';position:absolute;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:#fff}",
  "#live-pitch .box.left::before{right:8px}#live-pitch .box.right::before{left:8px}",
- ".feed{height:200px}"
+ ".feed{height:200px}",
+ "#live-pitch .referee{width:13px;height:23px;margin:-11px 0 0 -6px;border:1px solid #facc15;border-radius:5px 5px 3px 3px;background:#050505;color:#fff;z-index:4;animation:none}",
+ "#live-pitch .referee::before{content:'' ;position:absolute;width:8px;height:8px;left:1.5px;top:-9px;border-radius:50%;background:#050505;border:1px solid #facc15}",
+ "#live-pitch .referee::after{content:'' ;position:absolute;left:-4px;right:-4px;top:7px;height:3px;background:#050505;box-shadow:0 11px 0 -0.5px #050505}"
 ].join("");
 document.head.appendChild(css);
 })();
