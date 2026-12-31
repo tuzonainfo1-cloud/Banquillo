@@ -3736,6 +3736,10 @@ function renderTorneos(){
       const outcome=played?(home?(match.hg>match.ag?"win":match.hg<match.ag?"loss":"draw"):(match.ag>match.hg?"win":match.ag<match.hg?"loss":"draw")):"";
       return '<button class="season-fixture '+(i+1===state.round?"current ":"")+(played?"played":"pending")+'" onclick="setFixtureRound('+(i+1)+')"><span class="sf-round">J'+(i+1)+'</span><span class="sf-date">'+roundDate(i+1)+'</span><span class="sf-opponent">'+(home?"🏠":"✈️")+' '+esc(opponent)+'</span><strong class="sf-score '+outcome+'">'+score+'</strong></button>';
     }).join("");
+    const compEvents=[];
+    if(state.cup&&state.cup.alive&&!state.cup.champion){const st=CUP_STAGES[state.cup.stage];if(st)compEvents.push({kind:"Copa",stage:st.name,round:st.unlock,draw:state.cup.draw,done:!!state.cup.last});}
+    if(state.euroComp&&state.euro&&state.euro.alive&&!state.euro.champion){const st=EURO_STAGES[state.euro.stage];if(st)compEvents.push({kind:state.euroComp,stage:st.name,round:st.unlock,draw:state.euro.draw,done:!!state.euro.last});}
+    if(compEvents.length)seasonCal.insertAdjacentHTML("beforeend",compEvents.map(e=>'<div class="season-fixture season-competition '+(state.round===e.round?"current":"")+'"><span class="sf-round">J'+e.round+'</span><span class="sf-date">'+roundDate(e.round)+'</span><span class="sf-opponent">🏆 '+esc(e.kind)+' · '+esc(e.stage)+(e.draw?' vs '+esc(e.draw.opponent.name):' · sorteo pendiente')+'</span><strong class="sf-score">'+(e.done?"Jugado":"Competición")+'</strong></div>').join(""));
   }
 
   $("cup-card").innerHTML=knockoutCardHTML("cup","Copa Nacional",CUP_STAGES,state.cup,
