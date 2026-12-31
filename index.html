@@ -3162,9 +3162,14 @@ function renderHeader(){
   $("ui-conf-tag").textContent="Conf. "+Math.round(state.confidence)+"%";
   $("ui-conf-tag").title="Confianza de la directiva: "+Math.round(state.confidence)+"%";
   const b=$("ui-budget");
-  const currentBudget=Number(state.budget);
-  b.textContent=Number.isFinite(currentBudget)?(Math.abs(currentBudget)<10?fmtM2(currentBudget):fmtM(currentBudget)):"0,00 M€";
-  b.classList.toggle("neg",state.budget<0);
+  let currentBudget=Number(state.budget);
+  if(!Number.isFinite(currentBudget)){
+    state.budget=budgetFor(team,state.division||1);
+    currentBudget=Number(state.budget);
+  }
+  b.textContent=fmtM2(currentBudget);
+  b.title="Presupuesto disponible del club";
+  b.classList.toggle("neg",currentBudget<0);
   const youthReady=clamp(team.str-2,58,72);
   $("dot-cantera").style.display=state.academy.some(p=>p.ovr>=youthReady)?"block":"none";
   $("dot-cantera").textContent=state.academy.filter(p=>p.ovr>=youthReady).length||"";
@@ -3919,7 +3924,23 @@ function managerAvailableClubs(){
       if(seed<=chance)items.push({league,division:div,club:t.name,strength:t.str,gap,fit:Math.abs(maxStrength-t.str)});
     });
   }));
-  return items.sort((a,b)=>a.fit-b.fit||a.gap-b.gap||a.division-b.division).slice(0,12);
+  items.sort((a,b)=>a.fit-b.fit||a.gap-b.gap||a.division-b.division);
+  if(items.length<8){
+    const existing=new Set(items.map(x=>x.league+"|"+x.division+"|"+x.club));
+    Object.keys(LEAGUES).forEach(league=>[1,2,3].forEach(div=>{
+      if(div<minDivision)return;
+      const raw=div===1?LEAGUES[league].teams:LOWER[league][div];
+      (raw||[]).map(teamObj).forEach(t=>{
+        const key=league+"|"+div+"|"+t.name;
+        if(t.name===state.userTeam&&league===state.league&&div===state.division)return;
+        if(t.str>maxStrength+12||existing.has(key))return;
+        items.push({league,division:div,club:t.name,strength:t.str,gap:Math.abs(t.str-current),fit:Math.abs(maxStrength-t.str)});
+        existing.add(key);
+      });
+    }));
+    items.sort((a,b)=>a.fit-b.fit||a.gap-b.gap||a.division-b.division);
+  }
+  return items.slice(0,12);
 }
 function managerSwitchClub(league,division,club){
   league=decodeURIComponent(league);club=decodeURIComponent(club);
@@ -3976,6 +3997,16 @@ function renderManager(){
         </div>
         <div class="bar" style="margin-top:10px"><i style="width:${bar}%"></i></div>
         <p class="card-sub">La reputación crece con los objetivos cumplidos, los ascensos y los títulos. Las ofertas llegan al cerrar la liga.</p>
+        <div class="stat-tiles" style="margin-top:12px">
+          <div class="stat-tile"><b>${m.history.filter(x=>x.objectiveMet).length}</b><span>Objetivos logrados</span></div>
+          <div class="stat-tile"><b>${m.history.filter(x=>x.position===1).length}</b><span>Primeros puestos</span></div>
+          <div class="stat-tile"><b>${m.history.length}</b><span>Etapas registradas</span></div>
+        </div>
+        <div class="card-title" style="margin-top:14px">Estado profesional</div>
+        <div class="ledger-row"><span>Situación</span><strong class="amt">${m.unemployed?"Entrenador libre":"En activo"}</strong></div>
+        <div class="ledger-row"><span>Club actual</span><strong class="amt">${esc(state.userTeam)}</strong></div>
+        <div class="ledger-row"><span>Objetivo de temporada</span><strong class="amt">${esc(objectiveText())}</strong></div>
+        <div class="ledger-row"><span>Confianza de la directiva</span><strong class="amt">${Math.round(state.confidence)}%</strong></div>
         <div class="card-title" style="margin-top:14px">Herramientas del entrenador</div>
         <p class="card-sub">Acciones limitadas: úsalas cuando el vestuario o el equipo lo necesiten.</p>
         <div class="action-grid">
@@ -4093,12 +4124,10 @@ function renderClub(){
         <p class="card-sub" style="margin-top:10px">Reputación del club: <strong style="color:var(--gold)">${Math.round(cl.reputation)}/100</strong>. Influye en los patrocinios que te ofrecen, en el crecimiento de la afición y en lo atractivo que resultas para fichar.</p>
       </div>
       <div class="card">
-        <div class="card-title">Finanzas del club</div><div id="finance-summary"></div>
-        <div class="card-title" style="margin-top:16px">Evolución económica de la temporada</div><div id="finance-chart"></div>
-        <div class="card-title" style="margin-top:16px">Últimos movimientos</div><div id="ledger"></div>
-      </div>
-      <div class="card"><div class="card-title">Patrocinios del club</div><div id="office-sponsors"></div>
-        <button class="btn btn-ghost btn-sm" style="width:100%;margin-top:10px" onclick="setClubSection('patrocinios')">Gestionar patrocinios en Economía</button>
+        <div class="card-title">Patrocinios del club</div>
+        <p class="card-sub">Resumen de los acuerdos comerciales del primer equipo, la camiseta y el estadio.</p>
+        <div id="office-sponsors"></div>
+        <button class="btn btn-ghost btn-sm" style="width:100%;margin-top:10px" onclick="setClubSection('patrocinios')">Gestionar contratos y ofertas en Economía</button>
       </div>
     </div>`;
   $("finance-summary").innerHTML=`
@@ -4153,6 +4182,11 @@ function renderClub(){
     </div>`;
   };
   $("club-patrocinios").innerHTML=`
+    <div class="card">
+      <div class="card-title">Finanzas del club</div><div id="finance-summary"></div>
+      <div class="card-title" style="margin-top:16px">Evolución económica de la temporada</div><div id="finance-chart"></div>
+      <div class="card-title" style="margin-top:16px">Últimos movimientos</div><div id="ledger"></div>
+    </div>
     <div class="cards-grid">
       ${sponsorSlotHTML("shirt","Patrocinador de la camiseta")}
       ${sponsorSlotHTML("stadium","Patrocinador del estadio")}
