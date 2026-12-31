@@ -55,6 +55,16 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .money-tag{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.35);
   padding:6px 11px;border-radius:9px;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
 .money-tag.neg{background:rgba(248,113,113,.14);color:var(--red);border-color:rgba(248,113,113,.4)}
+.finance-chart{display:grid;gap:10px;margin:12px 0 15px}
+.finance-chart-row{display:grid;grid-template-columns:94px 1fr 62px;gap:8px;align-items:center;font-size:12px}
+.finance-chart-track{height:12px;border-radius:99px;background:var(--surface3);overflow:hidden}
+.finance-chart-fill{height:100%;border-radius:99px}
+.finance-chart-fill.income{background:linear-gradient(90deg,#0284c7,#38bdf8)}
+.finance-chart-fill.expense{background:linear-gradient(90deg,#dc2626,#fb7185)}
+.finance-chart-fill.balance{background:linear-gradient(90deg,#16a34a,#4ade80)}
+.finance-chart-value{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.office-sponsor{padding:10px 0;border-bottom:1px solid var(--border)}
+.office-sponsor:last-child{border-bottom:0}
 .save-tag{font-size:11px;color:var(--faint);white-space:nowrap}
 .topbar-action{white-space:nowrap;padding:7px 10px!important;min-height:34px!important}
 @media(max-width:560px){.topbar-action{padding:6px 7px!important;font-size:11px!important}.topbar-action span{display:none}}
@@ -1392,19 +1402,6 @@ details.fold>summary::-webkit-details-marker{display:none}
         </div>
         <div>
           <details class="card fold">
-            <summary class="fold-head"><span class="fold-title">Partida</span><span class="fold-hint">Nueva · exportar · importar</span></summary>
-            <div class="fold-body">
-            <p class="card-sub" style="margin-bottom:12px">La partida se guarda automáticamente en este dispositivo tras cada acción.</p>
-            <button class="btn btn-blue" onclick="openNewGame()">Nueva partida (elegir país, división y equipo)</button>
-            <div class="btn-row" style="margin-bottom:10px">
-              <button class="btn btn-ghost" onclick="exportSave()">Exportar partida</button>
-              <button class="btn btn-ghost" onclick="document.getElementById('import-file').click()">Importar partida</button>
-            </div>
-            <input type="file" id="import-file" accept="application/json,.json" style="display:none" onchange="importSave(this)">
-            <button class="btn btn-danger" onclick="confirmDelete()" style="margin-bottom:0">Borrar partida guardada</button>
-            </div>
-          </details>
-          <details class="card fold">
             <summary class="fold-head"><span class="fold-title">Cómo se juega</span><span class="fold-hint">3 divisiones · ascensos</span></summary>
             <div class="fold-body">
             <p class="card-sub" style="font-size:13px;line-height:1.65">
@@ -1425,6 +1422,17 @@ details.fold>summary::-webkit-details-marker{display:none}
       <div class="card" id="settings-club-tools">
         <div class="card-title">Ajustes del juego</div>
         <p class="card-sub">Configura las notificaciones, el sonido, la instalación y las preferencias de tu partida.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Gestión de partida</div>
+        <p class="card-sub" style="margin-bottom:12px">La partida se guarda automáticamente en este dispositivo tras cada acción.</p>
+        <button class="btn btn-blue" onclick="openNewGame()">Nueva partida (elegir país, división y equipo)</button>
+        <div class="btn-row" style="margin-bottom:10px">
+          <button class="btn btn-ghost" onclick="exportSave()">Exportar partida</button>
+          <button class="btn btn-ghost" onclick="document.getElementById('import-file').click()">Importar partida</button>
+        </div>
+        <input type="file" id="import-file" accept="application/json,.json" style="display:none" onchange="importSave(this)">
+        <button class="btn btn-danger" onclick="confirmDelete()" style="margin-bottom:0">Borrar partida guardada</button>
       </div>
       <div class="cards-grid">
         <div class="card">
@@ -3154,7 +3162,8 @@ function renderHeader(){
   $("ui-conf-tag").textContent="Conf. "+Math.round(state.confidence)+"%";
   $("ui-conf-tag").title="Confianza de la directiva: "+Math.round(state.confidence)+"%";
   const b=$("ui-budget");
-  b.textContent=Math.abs(state.budget)<10?fmtM2(state.budget):fmtM(state.budget);
+  const currentBudget=Number(state.budget);
+  b.textContent=Number.isFinite(currentBudget)?(Math.abs(currentBudget)<10?fmtM2(currentBudget):fmtM(currentBudget)):"0,00 M€";
   b.classList.toggle("neg",state.budget<0);
   const youthReady=clamp(team.str-2,58,72);
   $("dot-cantera").style.display=state.academy.some(p=>p.ovr>=youthReady)?"block":"none";
@@ -4003,7 +4012,7 @@ function renderClub(){
         · Afición <strong>${Math.round(cl.fansSat)}/100</strong>
         · ${cl.members.toLocaleString("es-ES")} socios · ${fmtFans(cl.followers)} seguidores</div>
     </div>`;
-  const secs=[["manager","Manager"],["aficion","Afición"],["oficina","Oficina"],["patrocinios","Patrocinios"],["instalaciones","Instalaciones"],["ajustes","Ajustes"]];
+  const secs=[["manager","Manager"],["aficion","Afición"],["oficina","Oficina"],["patrocinios","Economía"],["instalaciones","Instalaciones"],["ajustes","Ajustes"]];
   $("club-subnav").innerHTML=secs.map(([id,label])=>
     `<button class="subnav-btn ${ui.clubSection===id?"active":""}" onclick="setClubSection('${id}')"
       aria-pressed="${ui.clubSection===id}">${label}</button>`).join("");
@@ -4084,10 +4093,12 @@ function renderClub(){
         <p class="card-sub" style="margin-top:10px">Reputación del club: <strong style="color:var(--gold)">${Math.round(cl.reputation)}/100</strong>. Influye en los patrocinios que te ofrecen, en el crecimiento de la afición y en lo atractivo que resultas para fichar.</p>
       </div>
       <div class="card">
-        <div class="card-title">Finanzas de la temporada</div>
-        <div id="finance-summary"></div>
-        <div class="card-title" style="margin-top:16px">Últimos movimientos</div>
-        <div id="ledger"></div>
+        <div class="card-title">Finanzas del club</div><div id="finance-summary"></div>
+        <div class="card-title" style="margin-top:16px">Evolución económica de la temporada</div><div id="finance-chart"></div>
+        <div class="card-title" style="margin-top:16px">Últimos movimientos</div><div id="ledger"></div>
+      </div>
+      <div class="card"><div class="card-title">Patrocinios del club</div><div id="office-sponsors"></div>
+        <button class="btn btn-ghost btn-sm" style="width:100%;margin-top:10px" onclick="setClubSection('patrocinios')">Gestionar patrocinios en Economía</button>
       </div>
     </div>`;
   $("finance-summary").innerHTML=`
@@ -4106,6 +4117,15 @@ function renderClub(){
     <div class="ledger-row"><span>${esc(l.label)} <span style="color:var(--faint)">· J${l.round}</span></span>
     <span class="amt ${l.amount>0?"pos-amt":l.amount<0?"neg-amt":""}">${l.amount===0?"—":fmtSigned(l.amount)}</span></div>`).join("")
     :'<p class="empty">Aún no hay movimientos.</p>';
+   const incomeValue=Math.max(0,Number(state.seasonIncome)||0),expenseValue=Math.max(0,Number(state.seasonExpenses)||0),maxFinance=Math.max(incomeValue,expenseValue,0.01);
+   $("finance-chart").innerHTML=`
+    <div class="finance-chart">
+     <div class="finance-chart-row"><span>Ingresos</span><div class="finance-chart-track"><div class="finance-chart-fill income" style="width:${incomeValue/maxFinance*100}%"></div></div><span class="finance-chart-value pos-amt">+${incomeValue.toFixed(2).replace(".",",")}</span></div>
+     <div class="finance-chart-row"><span>Gastos</span><div class="finance-chart-track"><div class="finance-chart-fill expense" style="width:${expenseValue/maxFinance*100}%"></div></div><span class="finance-chart-value neg-amt">−${expenseValue.toFixed(2).replace(".",",")}</span></div>
+     <div class="finance-chart-row"><span>Balance</span><div class="finance-chart-track"><div class="finance-chart-fill balance" style="width:${Math.min(100,Math.abs(incomeValue-expenseValue)/maxFinance*100)}%"></div></div><span class="finance-chart-value ${incomeValue>=expenseValue?"pos-amt":"neg-amt"}">${(incomeValue-expenseValue>=0?"+":"−")+Math.abs(incomeValue-expenseValue).toFixed(2).replace(".",",")}</span></div>
+    </div><p class="card-sub">Importes acumulados de la temporada, en millones de euros.</p>`;
+   $("office-sponsors").innerHTML=["shirt","stadium"].map(slot=>{const sp=cl.sponsors[slot],title=slot==="shirt"?"Camiseta":"Estadio";if(sp)return `<div class="office-sponsor"><strong>${title}: ${esc(sp.name)}</strong><p class="card-sub">+${sp.perRound.toFixed(2).replace(".",",")} M€ por jornada · ${sp.seasonsLeft} temporada(s) restantes</p></div>`;const offers=cl.sponsorOffers[slot]||[];return `<div class="office-sponsor"><strong>${title}: sin contrato activo</strong><p class="card-sub">${offers.length?offers.length+" ofertas disponibles en Economía":"No hay ofertas disponibles ahora."}</p></div>`;}).join("");
+
 
   /* ---------- Patrocinios ---------- */
   const sponsorSlotHTML=(slot,title)=>{
