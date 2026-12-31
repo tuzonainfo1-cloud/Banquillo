@@ -2096,7 +2096,7 @@ function sanitizeImported(s){
   const cleanPlayer=p=>{
     if(!p||typeof p!=="object")return null;
     const ovr=int(p.ovr,60,30,99);
-    return {id:nextId++,name:str(p.name,"Jugador",60),matchDelta:int(p.matchDelta,0,-1,1),matchNote:str(p.matchNote,"",120),
+    return {id:nextId++,name:str(p.name,"Jugador",60),matchDelta:int(p.matchDelta,0,-1,1),matchNote:str(p.matchNote,"",120),matchRating:p.matchRating==null?null:num(p.matchRating,6.5,4.8,10),
       pos:["POR","DEF","MED","DEL"].includes(p.pos)?p.pos:"MED",
       ovr,age:int(p.age,24,14,45),pot:int(p.pot,ovr,ovr,99),
       val:num(p.val,0.1,0,10000),salario:num(p.salario,0.01,0,100),
@@ -3394,7 +3394,7 @@ function renderPlantilla(){
           <span class="meta-2">Salario ${(p.salario*1000).toFixed(0)} mil€/sem</span>
           <span class="meta-2">Contrato ${p.years} ${p.years===1?"año":"años"}</span>
           <span class="meta-2">${p.goles} goles · ${p.asist} asist.</span>
-          <span>Forma ${p.forma.toFixed(1)}</span>
+          <span>Forma ${p.forma.toFixed(1)}</span>${p.matchRating!=null?`<span class="match-rating" title="${esc(p.matchNote||"Valoración del último partido")}">Último partido <strong>${p.matchRating.toFixed(1)}</strong> ${p.matchDelta>0?"↑":p.matchDelta<0?"↓":"→"}</span>`:""}
           <span class="only-m">Condición ${Math.round(p.cond)}% · Moral ${Math.round(p.moral)}%</span>
         </div>
         <div class="p-bars">
@@ -4192,12 +4192,18 @@ function renderClub(){
     <span class="amt ${l.amount>0?"pos-amt":l.amount<0?"neg-amt":""}">${l.amount===0?"—":fmtSigned(l.amount)}</span></div>`).join("")
     :'<p class="empty">Aún no hay movimientos.</p>';
    const incomeValue=Math.max(0,Number(state.seasonIncome)||0),expenseValue=Math.max(0,Number(state.seasonExpenses)||0),maxFinance=Math.max(incomeValue,expenseValue,0.01);
+   const history=(state.ledger||[]).slice(0,10).reverse();
+   let running=Number(state.budget)||0;
+   const points=history.map(x=>{running-=Number(x.amount)||0;return running}).concat([Number(state.budget)||0]);
+   const minV=Math.min(...points,0),maxV=Math.max(...points,1),span=Math.max(0.1,maxV-minV);
+   const coords=points.map((v,i)=>({x:24+i*(312/Math.max(1,points.length-1)),y:104-((v-minV)/span)*82}));
+   const linePath=coords.map((p,i)=>(i?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" ");
+   const areaPath=linePath+" L "+coords[coords.length-1].x+" 112 L "+coords[0].x+" 112 Z";
+   const incomeValue=Math.max(0,Number(state.seasonIncome)||0),expenseValue=Math.max(0,Number(state.seasonExpenses)||0);
    $("finance-chart").innerHTML=`
-    <div class="finance-chart">
-     <div class="finance-chart-row"><span>Ingresos</span><div class="finance-chart-track"><div class="finance-chart-fill income" style="width:${incomeValue/maxFinance*100}%"></div></div><span class="finance-chart-value pos-amt">+${incomeValue.toFixed(2).replace(".",",")}</span></div>
-     <div class="finance-chart-row"><span>Gastos</span><div class="finance-chart-track"><div class="finance-chart-fill expense" style="width:${expenseValue/maxFinance*100}%"></div></div><span class="finance-chart-value neg-amt">−${expenseValue.toFixed(2).replace(".",",")}</span></div>
-     <div class="finance-chart-row"><span>Balance</span><div class="finance-chart-track"><div class="finance-chart-fill balance" style="width:${Math.min(100,Math.abs(incomeValue-expenseValue)/maxFinance*100)}%"></div></div><span class="finance-chart-value ${incomeValue>=expenseValue?"pos-amt":"neg-amt"}">${(incomeValue-expenseValue>=0?"+":"−")+Math.abs(incomeValue-expenseValue).toFixed(2).replace(".",",")}</span></div>
-    </div><p class="card-sub">Importes acumulados de la temporada, en millones de euros.</p>`;
+    <div class="finance-visual-head"><div><strong>Saldo del club</strong><small>Variación según los últimos movimientos</small></div><b class="${state.budget>=0?"pos-amt":"neg-amt"}">${fmtM(state.budget)}</b></div>
+    <div class="finance-svg-wrap"><svg viewBox="0 0 360 132" role="img" aria-label="Gráfico de evolución del presupuesto"><defs><linearGradient id="finance-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#0ea5e9" stop-opacity=".32"/><stop offset="100%" stop-color="#0ea5e9" stop-opacity=".02"/></linearGradient></defs><path d="M24 20H336 M24 61H336 M24 102H336" stroke="currentColor" opacity=".12" stroke-dasharray="3 4"/><path d="${areaPath}" fill="url(#finance-area)"/><path d="${linePath}" fill="none" stroke="#0284c7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${coords.map((p,i)=>'<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="'+(i===coords.length-1?4:2.5)+'" fill="#0284c7" stroke="white" stroke-width="1.5"/>').join("")}</svg><div class="finance-svg-labels"><span>Movimientos anteriores</span><span>Actual</span></div></div>
+    <div class="finance-mini-grid"><div><span>Ingresos</span><b class="pos-amt">+${incomeValue.toFixed(2).replace(".",",")} M€</b></div><div><span>Gastos</span><b class="neg-amt">−${expenseValue.toFixed(2).replace(".",",")} M€</b></div><div><span>Balance temporada</span><b class="${incomeValue>=expenseValue?"pos-amt":"neg-amt"}">${(incomeValue-expenseValue>=0?"+":"−")+Math.abs(incomeValue-expenseValue).toFixed(2).replace(".",",")} M€</b></div></div>`;
    $("office-sponsors").innerHTML=["shirt","stadium"].map(slot=>{const sp=cl.sponsors[slot],title=slot==="shirt"?"Camiseta":"Estadio";if(sp)return `<div class="office-sponsor"><strong>${title}: ${esc(sp.name)}</strong><p class="card-sub">+${sp.perRound.toFixed(2).replace(".",",")} M€ por jornada · ${sp.seasonsLeft} temporada(s) restantes</p></div>`;const offers=cl.sponsorOffers[slot]||[];return `<div class="office-sponsor"><strong>${title}: sin contrato activo</strong><p class="card-sub">${offers.length?offers.length+" ofertas disponibles en Economía":"No hay ofertas disponibles ahora."}</p></div>`;}).join("");
 
 
