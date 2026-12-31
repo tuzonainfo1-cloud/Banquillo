@@ -3808,6 +3808,48 @@ function rejectManagerOffer(index){
   save();renderClub();
   toast("Has rechazado la oferta de "+offer.club+".");
 }
+function managerAvailableClubs(){
+  const m=ensureManagerCareer(),current=xiInfo().avg,items=[];
+  Object.keys(LEAGUES).forEach(league=>{
+    [1,2,3].forEach(div=>{
+      dataTeams(league,div).forEach(t=>{
+        if(t.name===state.userTeam&&league===state.league&&div===state.division)return;
+        const gap=Math.abs((Number(t.str)||60)-current);
+        if(gap<=23)items.push({league,division:div,club:t.name,strength:t.str,gap});
+      });
+    });
+  });
+  return items.sort((a,b)=>a.gap-b.gap||a.division-b.division).slice(0,10);
+}
+function managerSwitchClub(league,division,club){
+  const m=ensureManagerCareer(),target=dataTeams(league,division).find(t=>t.name===club);
+  if(!target)return;
+  if(!confirm("¿Quieres dejar "+state.userTeam+" y aceptar el puesto en "+club+"? Empezarás una nueva etapa deportiva con ese club."))return;
+  const old=state.userTeam,year=state.year,career=JSON.parse(JSON.stringify(m));
+  career.history.unshift({year,club:old,detail:"Dejó el banquillo para aceptar el proyecto de "+club+"."});
+  career.history=career.history.slice(0,20);
+  newGame(league,club,division);
+  state.year=year;
+  state.manager=career;
+  state.manager.club=club;
+  state.manager.unemployed=false;
+  state.manager.offers=[];
+  addNews("Presentación del nuevo entrenador: "+club+" inicia una nueva etapa.");
+  notify("manager","Nuevo banquillo: "+club,"Has aceptado dirigir a "+club+".",{toast:false,browser:false,tab:"club",section:"manager"});
+  save();renderAll();goTab("club");setClubSection("manager");
+  toast("Ya eres el entrenador de "+club+".");
+}
+function managerLeaveClub(){
+  const m=ensureManagerCareer();
+  if(!confirm("¿Quieres dejar tu puesto actual y quedar como entrenador libre? Podrás elegir otro club del mercado."))return;
+  m.history.unshift({year:state.year,club:state.userTeam,detail:"Finalizó su etapa como entrenador y quedó libre."});
+  m.history=m.history.slice(0,20);
+  m.unemployed=true;
+  m.club="Sin equipo";
+  m.reputation=clamp(m.reputation-2,0,100);
+  save();renderManager();
+  toast("Has dejado el banquillo. Ya puedes elegir otro club.");
+}
 function renderManager(){
   const m=ensureManagerCareer();
   const bar=Math.round(m.reputation);
@@ -3821,6 +3863,7 @@ function renderManager(){
       <div class="btn-row"><button class="btn btn-primary" onclick="acceptManagerOffer(${i})">Aceptar proyecto</button><button class="btn btn-ghost" onclick="rejectManagerOffer(${i})">Rechazar</button></div>
     </div>`).join(""):'<p class="empty">No tienes ofertas pendientes. Tu reputación y los resultados de la temporada determinarán qué clubes se interesan por ti al terminar la liga.</p>';
   const history=m.history.slice(0,5).map(h=>'<div class="w-item"><b>'+esc(h.club||"Carrera")+'</b><small>'+(h.year||"")+" · "+(h.detail?esc(h.detail):"Puesto "+(h.position||"—")+" · "+(h.objectiveMet?"Objetivo cumplido":"Objetivo no cumplido"))+'</small></div>').join("");
+  const jobs=managerAvailableClubs().map(o=>`<div class="w-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>${esc(o.club)}</b><small>${esc(divisionLabel(o.division,o.league))} · Fuerza ${o.strength}</small></div><button class="btn btn-blue btn-sm" onclick="managerSwitchClub('${esc(o.league)}',${o.division},'${esc(o.club)}')">Entrenar este club</button></div>`).join("");
   $("club-manager").innerHTML=`
     <div class="cards-grid">
       <div class="card">
@@ -3842,6 +3885,12 @@ function renderManager(){
         </div>
       </div>
       <div class="card"><div class="card-title">Mercado de entrenadores</div>${offers}</div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-title">Mercado de entrenadores · Clubes disponibles</div>
+      <p class="card-sub">Puedes cambiar de equipo antes de terminar la temporada. Los clubes se ordenan según la fuerza de tu plantilla y tu experiencia.</p>
+      ${jobs||'<p class="empty">Ahora mismo no hay puestos adecuados disponibles.</p>'}
+      <div class="btn-row" style="margin-top:12px"><button class="btn btn-ghost" onclick="managerLeaveClub()">Dejar el banquillo y quedar libre</button></div>
     </div>
     <div class="card" style="margin-top:12px"><div class="card-title">Trayectoria profesional</div>${history||'<p class="empty">Tu trayectoria aparecerá aquí al completar la primera temporada.</p>'}</div>`;
 }
