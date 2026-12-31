@@ -1048,7 +1048,7 @@ details.fold>summary::-webkit-details-marker{display:none}
     <button class="btn btn-ghost btn-sm topbar-action" onclick="FM_Pro.load()" title="Cargar partida">📂 <span>Cargar</span></button>
     <button class="btn btn-ghost btn-sm topbar-action" id="btn-sound" onclick="FM_Amp.toggleSound()" title="Activar o pausar la música del juego">🎵 <span>Música</span></button>
     <button class="bell-btn" id="btn-notifications" onclick="openNotifications()" aria-label="Notificaciones" title="Notificaciones">🔔<span class="bell-badge" id="bell-badge"></span></button>
-    <span class="money-tag" id="ui-budget">36,0 M€</span>
+    <span class="money-tag" id="ui-budget">— M€</span>
   </div>
 </header>
 
@@ -1879,18 +1879,31 @@ function roundDate(round){
 function seasonLabel(){return state.year+"/"+String(state.year+1).slice(2)}
 
 /* ---------- Estado / nueva partida ---------- */
-function teamObj(arr){return {name:arr[0],short:arr[1],str:arr[2],c1:arr[3],c2:arr[4],cap:arr[5]*1000}}
+const STADIUMS={"Real Madrid":"Santiago Bernabéu","FC Barcelona":"Spotify Camp Nou","Atlético de Madrid":"Riyadh Air Metropolitano","Athletic Club":"San Mamés","Real Sociedad":"Reale Arena","Real Betis":"Estadio de La Cartuja","Sevilla FC":"Ramón Sánchez-Pizjuán","Valencia CF":"Mestalla","Villarreal CF":"Estadio de la Cerámica","RC Celta de Vigo":"Abanca-Balaídos","Celta de Vigo":"Abanca-Balaídos","Getafe CF":"Coliseum","CA Osasuna":"El Sadar","Rayo Vallecano":"Estadio de Vallecas","RCD Espanyol":"RCDE Stadium","RCD Mallorca":"Estadi Mallorca Son Moix","Deportivo Alavés":"Mendizorrotza","Elche CF":"Estadio Martínez Valero","Levante UD":"Estadi Ciutat de València","Real Oviedo":"Estadio Carlos Tartiere","Girona FC":"Estadi Montilivi","Deportivo de La Coruña":"Estadio Abanca-Riazor","RC Deportivo":"Estadio Abanca-Riazor","Málaga CF":"La Rosaleda","Racing de Santander":"Campos de Sport de El Sardinero","Granada CF":"Nuevo Los Cármenes","Cádiz CF":"Nuevo Mirandilla","Real Valladolid":"José Zorrilla","Sporting de Gijón":"El Molinón - Enrique Castro Quini","SD Eibar":"Ipurua","CD Leganés":"Estadio Municipal de Butarque","UD Almería":"UD Almería Stadium","CD Tenerife":"Heliodoro Rodríguez López","UD Las Palmas":"Estadio de Gran Canaria","Burgos CF":"Estadio Municipal de El Plantío","CD Castellón":"SkyFi Castalia","Albacete Balompié":"Carlos Belmonte","Córdoba CF":"Nuevo Arcángel","Real Zaragoza":"Ibercaja Estadio","FC Andorra":"Estadi Nacional","Cultural Leonesa":"Reino de León","AD Ceuta":"Alfonso Murube","Arsenal":"Emirates Stadium","Manchester City":"Etihad Stadium","Manchester United":"Old Trafford","Liverpool":"Anfield","Chelsea":"Stamford Bridge","Tottenham Hotspur":"Tottenham Hotspur Stadium","Newcastle United":"St James' Park","Aston Villa":"Villa Park","West Ham United":"London Stadium","Everton FC":"Hill Dickinson Stadium","Bayern Múnich":"Allianz Arena","Borussia Dortmund":"Signal Iduna Park","Bayer Leverkusen":"BayArena","RB Leipzig":"Red Bull Arena","VfB Stuttgart":"MHPArena","Eintracht Frankfurt":"Deutsche Bank Park","Inter Milán":"San Siro","AC Milan":"San Siro","Juventus":"Allianz Stadium","SSC Napoli":"Stadio Diego Armando Maradona","AS Roma":"Stadio Olimpico","Lazio":"Stadio Olimpico","Paris Saint-Germain":"Parc des Princes","Olympique Marsella":"Orange Vélodrome","SL Benfica":"Estádio da Luz","FC Porto":"Estádio do Dragão","Sporting CP":"Estádio José Alvalade","Ajax Ámsterdam":"Johan Cruyff Arena"};
+function stadiumFor(name){
+  const key=String(name||"");
+  if(STADIUMS[key])return STADIUMS[key];
+  const n=key.toLowerCase(),match=Object.keys(STADIUMS).find(k=>k.toLowerCase()===n);
+  return match?STADIUMS[match]:"Estadio municipal de "+key.replace(/^(CD|CF|UD|SD|AD|FC|RC)\s+/i,"");
+}
+function teamObj(arr){return {name:arr[0],short:arr[1],str:arr[2],c1:arr[3],c2:arr[4],cap:arr[5]*1000,stadium:stadiumFor(arr[0])}}
 function dataTeams(league,div){return div===1?LEAGUES[league].teams:LOWER[league][div]}
 function divisionLabel(div,league){return DIV_NAMES[league||state.league][(div||state.division||1)-1]}
 function tierLabel(div){return ["1ª","2ª","3ª"][(div||state.division||1)-1]}
-function budgetFor(team,div){
-  const strength=Number(team&&team.str)||60;
-  const name=String(team&&team.name||"");
+function legacyBudgetFor(team,div){
+  const strength=Number(team&&team.str)||60,name=String(team&&team.name||"");
   const marketSize=/real madrid|barcelona|manchester|liverpool|arsenal|chelsea|bayern|dortmund|juventus|milan|inter|psg|atl.tico|atletico/i.test(name)?1.22:1;
-  const base=div===1?8.5+Math.max(0,strength-68)*1.45:
-    div===2?0.75+Math.max(0,strength-58)*0.28:
-    0.18+Math.max(0,strength-52)*0.075;
+  const base=div===1?8.5+Math.max(0,strength-68)*1.45:div===2?0.75+Math.max(0,strength-58)*0.28:0.18+Math.max(0,strength-52)*0.075;
   return Math.round(base*marketSize*100)/100;
+}
+function budgetFor(team,div){
+  const strength=Number(team&&team.str)||60,name=String(team&&team.name||""),cap=Number(team&&team.cap)||25000;
+  const elite=/real madrid|barcelona|manchester city|manchester united|liverpool|arsenal|chelsea|bayern|dortmund|juventus|inter mil.n|ac milan|paris saint-germain|atl.tico de madrid/i.test(name);
+  const historic=/athletic|real sociedad|real betis|sevilla|valencia|villarreal|porto|benfica|sporting cp|ajax|roma|napoli|marsella/i.test(name);
+  const market=clamp(Math.sqrt(cap/30000),0.78,1.35),brand=elite?1.32:historic?1.12:1;
+  const base=div===1?6.8+Math.max(0,strength-58)*0.92:div===2?0.55+Math.max(0,strength-48)*0.19:0.16+Math.max(0,strength-45)*0.052;
+  const ceiling=[50,7,2][(div||1)-1]||2;
+  return Math.round(clamp(base*market*brand,div===1?5.5:div===2?0.45:0.15,ceiling)*100)/100;
 }
 function objectiveFor(rank,div){
   if(div===1)return clamp(rank,1,16);
@@ -1932,7 +1945,7 @@ function newGame(league,teamName,division){
   const teams=divisions[division];
   const team=teams.find(t=>t.name===teamName)||teams[0];
   state={
-    version:1,nextId:1,year:2026,league,division,divisions,
+    version:1,economyVersion:1,nextId:1,year:2026,league,division,divisions,
     below:LOWER[league].below.map(teamObj),
     userTeam:team.name,
     budget:budgetFor(team,division),
@@ -2243,14 +2256,14 @@ function migrateState(s){
     s.division=div;
   }
   s.teams=s.divisions[div];
-  /* Corrige partidas antiguas con presupuestos desproporcionados: la migración
-     solo reduce importes claramente imposibles y conserva presupuestos normales. */
-  const realisticBudget=budgetFor(s.teams.find(t=>t.name===s.userTeam)||teamByName(s.userTeam),div);
-  if(Number(s.budget)>Math.max(realisticBudget*2.5,div===3?1.5:div===2?5:25)){
-    const previousBudget=Number(s.budget);
-    s.budget=realisticBudget;
-    s.ledger=Array.isArray(s.ledger)?s.ledger:[];
-    s.ledger.unshift({label:"Ajuste económico por categoría",amount:Math.round((realisticBudget-previousBudget)*100)/100,round:s.round||1});
+  /* Actualiza una sola vez el presupuesto base de partidas antiguas,
+     conservando los ingresos y gastos que el usuario ya haya generado. */
+  if(!s.economyVersion){
+    const club=s.teams.find(t=>t.name===s.userTeam)||teamByName(s.userTeam);
+    const oldBase=legacyBudgetFor(club,div),progress=Number(s.budget)-oldBase,previousBudget=Number(s.budget);
+    s.budget=Math.round((budgetFor(club,div)+progress)*100)/100;
+    s.economyVersion=1;s.ledger=Array.isArray(s.ledger)?s.ledger:[];
+    s.ledger.unshift({label:"Actualización de economía realista del club",amount:Math.round((s.budget-previousBudget)*100)/100,round:s.round||1});
     s.ledger=s.ledger.slice(0,18);
   }
   if(!sanitizeImported(s))return false;
@@ -3192,7 +3205,7 @@ function renderInicio(){
     $("away-crest").innerHTML=crestHTML(team)+`<div class="club-name">${esc(team.name)}</div><div class="club-str">${userPosition()}.º clasificado</div>`+formOf(team.name);
     $("ui-score").textContent="FIN";
     $("ui-match-state").textContent="Temporada "+seasonLabel()+" terminada";
-    $("ui-banner-meta").textContent="Aforo "+capacity().toLocaleString("es-ES");
+    $("ui-banner-meta").textContent="🏟️ "+(champ.stadium||stadiumFor(champ.name))+" · Aforo "+capacity().toLocaleString("es-ES");
   }else if(m){
     const home=teamByName(m.h),away=teamByName(m.a);
     const mine=m.h===state.userTeam;
@@ -3201,9 +3214,7 @@ function renderInicio(){
     $("away-crest").innerHTML=crestHTML(away)+`<div class="club-name">${esc(away.name)}</div><div class="club-str">Fuerza ${away.str}${!mine?" · Tú":""}</div>`+formOf(away.name);
     $("ui-score").textContent="VS";
     $("ui-match-state").textContent="Jornada "+state.round+" · "+roundDate(state.round)+" · "+(mine?"En casa":"Fuera de casa");
-    $("ui-banner-meta").textContent=mine
-      ?"Tu estadio · Aforo "+capacity().toLocaleString("es-ES")
-      :"Estadio de "+away.name;
+    $("ui-banner-meta").textContent="🏟️ "+(home.stadium||stadiumFor(home.name))+" · "+(mine?"Tu estadio":"Fuera de casa")+" · Aforo "+(mine?capacity():home.cap).toLocaleString("es-ES");
   }
   $("play-controls").style.display=done||live?"none":"";
   $("tactics-card").style.display=done?"none":"block";
