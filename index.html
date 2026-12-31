@@ -5000,6 +5000,22 @@ function createSim(opp,userHome){
   recalcSim(sim);
   return sim;
 }
+function recentFormBoost(teamName){
+  const played=[];
+  (state.fixtures||[]).forEach((round,i)=>(round||[]).forEach(m=>{
+    if((m.h===teamName||m.a===teamName)&&m.hg!=null&&m.ag!=null){
+      const gf=m.h===teamName?m.hg:m.ag,ga=m.h===teamName?m.ag:m.hg;
+      const pts=gf>ga?3:gf===ga?1:0;
+      played.push({round:i+1,pts,diff:gf-ga});
+    }
+  }));
+  played.sort((a,b)=>b.round-a.round);
+  const recent=played.slice(0,5);
+  if(!recent.length)return 0;
+  const points=recent.reduce((s,x)=>s+x.pts,0)/recent.length;
+  const gd=recent.reduce((s,x)=>s+clamp(x.diff,-3,3),0)/recent.length;
+  return clamp((points-1.35)*.72+gd*.18,-1.8,1.8);
+}
 function recalcSim(sim){
   const slots=FORMATIONS[state.formation].slots;
   const entries=sim.onPitch.map(e=>({p:playerById(e.id),slot:e.slot})).filter(e=>e.p);
@@ -5012,9 +5028,13 @@ function recalcSim(sim){
   const press={baja:[-0.4,0.2],media:[0,0],alta:[0.7,-0.3]}[state.press];
   const missing=Math.max(0,11-entries.length)*1.7;
   const fanBoost=sim.userHome&&state.club?clamp((state.club.fansSat-62)/38,-0.5,0.65):0;
-  sim.att=(line("DEL")*0.62+line("MED")*0.38)+f.att+ment[0]+press[0]+(sim.userHome?1.1:0)+fanBoost-missing;
-  sim.def=(line("DEF")*0.55+line("POR")*0.25+line("MED")*0.20)+f.def+ment[1]+press[1]+(sim.userHome?0.7:0)+fanBoost*0.7-missing;
-  sim.mid=line("MED")-missing*0.6;
+  const formUser=recentFormBoost(state.userTeam),formOpp=recentFormBoost(sim.opp.name);
+  sim.att=(line("DEL")*0.62+line("MED")*0.38)+f.att+ment[0]+press[0]+(sim.userHome?1.1:0)+fanBoost-missing+formUser*.55;
+  sim.def=(line("DEF")*0.55+line("POR")*0.25+line("MED")*0.20)+f.def+ment[1]+press[1]+(sim.userHome?0.7:0)+fanBoost*0.7-missing+formUser*.4;
+  sim.mid=line("MED")-missing*0.6+formUser*.35;
+  sim.oppAtt=sim.opp.str+formOpp*.55+(sim.userHome?0:1.1);
+  sim.oppDef=sim.opp.str+formOpp*.4+(sim.userHome?0:0.7);
+  sim.oppMid=sim.opp.str+formOpp*.35;
 }
 function benchAvailable(sim){
   const on=new Set(sim.onPitch.map(e=>e.id));
@@ -5191,8 +5211,9 @@ function applySimToPlayers(sim,isLeague){
 }
 function simOtherMatch(m){
   const H=teamByName(m.h),A=teamByName(m.a);
-  const lh=clamp(1.42*Math.exp((H.str-A.str+2.1)*0.075),0.18,3.6);
-  const la=clamp(1.18*Math.exp((A.str-H.str-1.2)*0.075),0.12,3.2);
+  const formH=recentFormBoost(H.name),formA=recentFormBoost(A.name);
+  const lh=clamp(1.42*Math.exp((H.str-A.str+2.1+(formH-formA)*.85)*0.075),0.18,3.6);
+  const la=clamp(1.18*Math.exp((A.str-H.str-1.2+(formA-formH)*.85)*0.075),0.12,3.2);
   m.hg=poisson(lh);m.ag=poisson(la);
 }
 function finishLeagueMatch(sim){
