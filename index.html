@@ -315,7 +315,7 @@ tr.me.zone-ucl td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
 /* ---------- Navegación inferior ---------- */
 .bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:60;
   background:rgba(7,11,18,.96);backdrop-filter:blur(14px);border-top:1px solid var(--border);
-  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
   padding:6px 4px calc(6px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
 .nav-btn{background:none;border:none;color:var(--muted);font-size:10.5px;font-weight:700;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
@@ -958,6 +958,38 @@ details.fold>summary::-webkit-details-marker{display:none}
   #play-controls{grid-template-columns:repeat(2,minmax(0,1fr));}
   #play-controls #btn-advance-day,#play-controls #btn-go-match{display:flex;align-items:center;justify-content:center}
 }
+
+/* Ajustes de lectura y tactilidad en móvil */
+@media(max-width:560px){
+  .container{padding:10px 9px 8px}
+  .card{padding:13px 12px;border-radius:14px;margin-bottom:10px}
+  .card-title{font-size:10.5px;letter-spacing:.55px}
+  .card-val{font-size:17px}
+  .bottom-nav{padding-left:2px;padding-right:2px}
+  .nav-btn{font-size:10px;gap:2px;min-height:54px;padding:6px 1px 5px}
+  .nav-btn svg{width:20px;height:20px}
+  .player-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;padding:12px 4px;align-items:start}
+  .ovr{width:42px;height:42px;border-radius:11px}
+  .p-name{font-size:14px;white-space:normal;line-height:1.3}
+  .p-meta{gap:5px 8px;font-size:11px}
+  .p-actions{grid-column:2;display:flex;flex-direction:row;flex-wrap:wrap;width:100%;gap:6px;margin-top:3px}
+  .p-actions .btn-sm{flex:1 1 105px;min-width:0;min-height:38px;padding:7px 8px;font-size:11px}
+  .p-bars{grid-template-columns:1fr 1fr;gap:4px 8px}
+  .match-banner{padding:14px 10px;border-radius:16px}
+  .score-pill{font-size:22px;min-width:78px;padding:7px 9px}
+  .club-side{width:34%}
+  .club-name{font-size:11.5px;max-width:100%;overflow-wrap:anywhere}
+  .topbar{padding:8px 9px;gap:5px}
+  .topbar-right{gap:4px}
+  .topbar-action{padding:6px!important;min-width:32px!important}
+  .money-tag{padding:5px 7px;font-size:11px}
+}
+@media(max-width:380px){
+  .nav-btn{font-size:9px}
+  .nav-btn svg{width:18px;height:18px}
+  .p-actions .btn-sm{flex-basis:100%}
+  .p-bars{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -976,7 +1008,7 @@ details.fold>summary::-webkit-details-marker{display:none}
   <div class="topbar-right">
     <button class="btn btn-blue btn-sm topbar-action" onclick="FM_Pro.save()" title="Guardar partida">💾 <span>Guardar</span></button>
     <button class="btn btn-ghost btn-sm topbar-action" onclick="FM_Pro.load()" title="Cargar partida">📂 <span>Cargar</span></button>
-    <button class="btn btn-ghost btn-sm topbar-action" id="btn-sound" onclick="FM_Amp.toggleSound()" title="Activar o desactivar ambiente y sonidos">🔇 <span>Sonido</span></button>
+    <button class="btn btn-ghost btn-sm topbar-action" id="btn-sound" onclick="FM_Amp.toggleSound()" title="Activar o pausar la música del juego">🎵 <span>Música</span></button>
     <button class="bell-btn" id="btn-notifications" onclick="openNotifications()" aria-label="Notificaciones" title="Notificaciones">🔔<span class="bell-badge" id="bell-badge"></span></button>
     <span class="money-tag" id="ui-budget">36,0 M€</span>
   </div>
@@ -1400,9 +1432,6 @@ details.fold>summary::-webkit-details-marker{display:none}
     <span class="nav-dot" id="dot-torneos" style="display:none"></span>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4"/><path d="M12 14v3M8 21h8M12 17v4"/></svg>
     Torneos</button>
-  <button class="nav-btn nav-sound-btn" type="button" onclick="FM_Amp.toggleSound()" aria-label="Activar música y sonido" title="Música y sonido">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-    <span id="nav-sound-label">Sonido</span></button>
   <button class="nav-btn" data-tab="club" onclick="goTab('club')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13"/><path d="M2 21h20"/><path d="M9 21v-5h6v5"/><circle cx="12" cy="10" r="2"/></svg>
     Club</button>
