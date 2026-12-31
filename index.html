@@ -1011,6 +1011,23 @@ details.fold>summary::-webkit-details-marker{display:none}
   #pane-mercado .market-filters .btn{grid-column:1/-1;width:100%;max-width:none;min-height:42px;font-size:12px}
   #pane-mercado #market-container{position:relative;z-index:0}
 }
+
+/* Ajustes de legibilidad y controles del Manager en móvil */
+.badge-starter,.badge-substitute{display:inline-flex;align-items:center;justify-content:center;min-height:25px;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:900;line-height:1.15;letter-spacing:.15px;vertical-align:middle;border:1px solid transparent}
+.badge-starter{background:#dcfce7;color:#14532d;border-color:#86efac}
+.badge-substitute{background:#e2e8f0;color:#334155;border-color:#cbd5e1}
+@media(max-width:700px){
+  #club-manager .action-grid{grid-template-columns:1fr!important;gap:9px}
+  #club-manager .action-card{padding:12px}
+  #club-manager .action-card .btn{width:100%;min-height:46px;white-space:normal;line-height:1.25}
+  #club-manager .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  #club-manager .btn-row .btn{width:100%;min-width:0;min-height:46px;padding:9px 7px;white-space:normal;line-height:1.2}
+  #club-manager .w-item{align-items:stretch!important;gap:8px!important}
+  #club-manager .w-item>div{min-width:0;flex:1 1 100%}
+  #club-manager .w-item>.btn{width:100%;min-height:46px;white-space:normal;line-height:1.2}
+  #club-manager .stat-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #club-manager .card{min-width:0}
+}
 </style>
 </head>
 <body>
@@ -1200,7 +1217,7 @@ details.fold>summary::-webkit-details-marker{display:none}
               <div class="card-title" style="margin:0">Alineación titular</div>
               <div class="card-sub" id="swap-hint">Toca un jugador y luego otro para intercambiarlos.</div>
             </div>
-            <button class="btn btn-gold btn-sm" onclick="bestXI(true)">Mejor XI</button>
+            <button class="btn btn-gold btn-sm" onclick="bestXI(true)">Mejor 11</button>
           </div>
           <div class="pitch" id="tactics-board" role="group" aria-label="Campo táctico con la alineación"></div>
           <p class="card-sub">Borde naranja = juega fuera de su posición (penalización). La barra bajo el nombre es su condición física.</p>
@@ -3197,7 +3214,7 @@ function renderInicio(){
   const info=xiInfo();
   $("xi-warning").innerHTML=(!done&&info.unavailable.length)?`<div class="warn-box">
     En tu XI hay jugadores no disponibles: ${info.unavailable.map(p=>esc(p.name)+(p.inj>0?" (lesionado "+p.inj+" jorn.)":" (sancionado)")).join(", ")}.
-    Cambia la alineación o pulsa <strong>Mejor XI</strong> en Plantilla antes de jugar.</div>`:"";
+    Cambia la alineación o pulsa <strong>Mejor 11</strong> en Plantilla antes de jugar.</div>`:"";
 
   $("formation-sel").value=state.formation;
   $("mentality-sel").value=state.mentality;
@@ -3342,7 +3359,7 @@ function renderPlantilla(){
     return `<div class="player-row ${ui.selectedId===p.id?"selected":""} ${p.inj>0?"injured":""}">
       <div class="ovr ${ovrClass(p.ovr)}" data-pos="${p.pos}" title="${p.matchNote?esc(p.matchNote):"Valoración actual"}"><b>${p.ovr}<small style="font-size:12px;margin-left:2px;color:${p.matchDelta>0?"#16a34a":p.matchDelta<0?"#dc2626":"#94a3b8"}">${p.matchDelta>0?"↑":p.matchDelta<0?"↓":"→"}</small></b><span>${p.pos}</span></div>
       <div class="p-main">
-        <div class="p-name">${esc(p.name)} ${inXI?'<span class="badge badge-ok">Titular</span>':'<span class="badge" style="background:#1e293b;color:var(--muted)">Suplente</span>'}
+        <div class="p-name">${esc(p.name)} ${inXI?'<span class="badge badge-starter">Titular</span>':'<span class="badge badge-substitute">Suplente</span>'}
         ${outPos?'<span class="badge" style="background:rgba(251,146,60,.18);color:var(--orange)">Fuera de posición −'+posPenalty(p.pos,slots[slotIdx])+'</span>':""}
         ${p.inj>0?'<span class="badge badge-warn">Lesionado '+p.inj+' jorn.</span>':""}
         ${p.susp>0?'<span class="badge badge-warn">Sancionado</span>':""}
@@ -4187,7 +4204,7 @@ function bestXI(announce){
   if(live){toast("No durante el partido.");return}
   state.lineup=computeBestXI();
   ui.selectedId=null;
-  if(announce)toast("Mejor XI elegido según valoración efectiva, condición y moral.");
+  if(announce)toast("Mejor 11 elegido según valoración efectiva, condición y moral.");
   save();renderAll();
 }
 function renewPlayer(id){
@@ -5179,7 +5196,7 @@ function checkXIReady(){
   const info=xiInfo();
   if(info.players.length<11){toast("Tu alineación no tiene 11 jugadores. Revisa la plantilla.");return false}
   if(info.unavailable.length){
-    toast("Hay jugadores no disponibles en el XI: "+info.unavailable.map(p=>p.name).join(", ")+". Cámbialos o usa Mejor XI.");
+    toast("Hay jugadores no disponibles en el XI: "+info.unavailable.map(p=>p.name).join(", ")+". Cámbialos o usa Mejor 11.");
     goTab("plantilla");
     return false;
   }
