@@ -3998,7 +3998,7 @@ function renderClub(){
       <div class="card-sub" style="font-size:13px">${esc(divisionLabel())} · ${esc(LEAGUES[state.league].flag)} · Temporada ${seasonLabel()}
         ${row&&row.pj?"· "+pos+".º con "+row.pts+" pts":""}</div>
       <div class="card-sub">Objetivo: ${esc(objectiveText().toLowerCase())} · Confianza ${Math.round(state.confidence)}%
-        · XI ${info.avg.toFixed(1)} · Aforo ${capacity().toLocaleString("es-ES")}</div>
+        · XI ${info.avg.toFixed(1)} · 🏟️ ${esc(team.stadium||stadiumFor(team.name))} · Aforo ${capacity().toLocaleString("es-ES")}</div>
       <div class="card-sub">Reputación <strong style="color:var(--gold)">${Math.round(cl.reputation)}/100</strong>
         · Afición <strong>${Math.round(cl.fansSat)}/100</strong>
         · ${cl.members.toLocaleString("es-ES")} socios · ${fmtFans(cl.followers)} seguidores</div>
@@ -5920,7 +5920,7 @@ function renderNgTeams(){
       <span class="team-pick-main">
         <span class="div-chip">${tierLabel(division)} · ${esc(DIV_NAMES[league][division-1])}</span><br>
         <span class="team-pick-name">${esc(t.name)}</span>
-        <span class="team-pick-meta" style="display:block">Presupuesto ${budget<10?fmtM2(budget):fmtM(budget)} · Aforo ${t.cap.toLocaleString("es-ES")}<br>
+        <span class="team-pick-meta" style="display:block">Presupuesto ${budget<10?fmtM2(budget):fmtM(budget)} · 🏟️ ${esc(t.stadium||stadiumFor(t.name))} · Aforo ${t.cap.toLocaleString("es-ES")}<br>
         Objetivo: ${esc(objective)}${division===1&&rank<=4?" · Champions League":division===1&&rank<=6?" · Europa League":""}</span>
       </span>
       <span class="team-pick-str"><b style="color:${strColor}">${t.str}</b><span>Fuerza</span></span>
