@@ -3891,7 +3891,7 @@ function renderManager(){
       <div class="card-title">Mercado de entrenadores · Clubes disponibles</div>
       <p class="card-sub">Puedes cambiar de equipo antes de terminar la temporada. Los clubes se ordenan según la fuerza de tu plantilla y tu experiencia.</p>
       ${jobs||'<p class="empty">Ahora mismo no hay puestos adecuados disponibles.</p>'}
-      <div class="btn-row" style="margin-top:12px"><button class="btn btn-ghost" onclick="managerLeaveClub()">Dejar el banquillo y quedar libre</button></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn btn-ghost" onclick="managerLeaveClub()">Dimitir y quedar libre</button></div>
     </div>
     <div class="card" style="margin-top:12px"><div class="card-title">Trayectoria profesional</div>${history||'<p class="empty">Tu trayectoria aparecerá aquí al completar la primera temporada.</p>'}</div>`;
 }
@@ -4878,7 +4878,7 @@ function simStep(sim){
   sim.momentum.push({u:mxgU,o:mxgO});
 
   /* Faltas, criterio arbitral y tarjetas */
-  if(Math.random()<0.052){
+  if(Math.random()<0.20){
     const userFoul=Math.random()<0.5;
     if(userFoul)sim.foulsU++;else sim.foulsO++;
     const strict=sim.refereeStyle==="estricto"?1.25:sim.refereeStyle==="permisivo"?.78:1;
