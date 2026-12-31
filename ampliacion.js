@@ -809,7 +809,7 @@ function scanSectionAlerts(d){
 
 function updateMobileNavBadges(d){
   if(!d)return;
-  var paperBtn=document.querySelector('.bottom-nav [aria-label="Abrir diario"]');
+  var paperBtn=document.querySelector('.bottom-nav button[onclick="FM_Amp.diario()"]');
   if(paperBtn){
     var paperBadge=paperBtn.querySelector(".nav-dot");
     if(!paperBadge){paperBadge=document.createElement("span");paperBadge.className="nav-dot";paperBtn.appendChild(paperBadge)}
@@ -828,13 +828,6 @@ function updateMobileNavBadges(d){
     badge.textContent=count>9?"9+":String(count||"");
     btn.setAttribute("aria-label",count?tab+", "+count+" avisos sin leer":tab);
   });
-  var soundBtn=document.querySelector(".nav-sound-btn");
-  var soundLabel=document.getElementById("nav-sound-label");
-  if(soundBtn&&soundLabel){
-    soundLabel.textContent=sound.enabled?"Sonido ON":"Sonido";
-    soundBtn.setAttribute("aria-label",sound.enabled?"Desactivar música y sonido":"Activar música y sonido");
-    soundBtn.title=sound.enabled?(sound.mode==="match"?"Ambiente de estadio activado":"Música activada"):"Activar música y sonido";
-  }
 }
 function render(){
   var d=ensure();if(!d)return;
@@ -897,14 +890,34 @@ function tone(freq,type,gain,detune){
 function softPad(){
   var c=audioContext();if(!c)return;
   clearAudio();sound.mode="ambient";
-  var chords=[[130.81,164.81,196],[110,146.83,174.61],[98,130.81,164.81],[116.54,146.83,174.61]];
-  var nodes=chords[0].map(function(f){return tone(f,"sine",.018)});
-  var index=0;
+  // Melodía original generativa: pop acústico luminoso, suave y sin archivos externos.
+  var chords=[
+    {root:130.81,notes:[261.63,329.63,392.00],melody:[523.25,587.33,659.25,587.33,523.25,392.00,440.00,523.25]},
+    {root:98.00,notes:[196.00,246.94,293.66],melody:[493.88,587.33,659.25,783.99,659.25,587.33,493.88,440.00]},
+    {root:110.00,notes:[220.00,261.63,329.63],melody:[440.00,523.25,659.25,698.46,659.25,523.25,440.00,392.00]},
+    {root:87.31,notes:[174.61,220.00,261.63],melody:[392.00,440.00,523.25,587.33,523.25,440.00,392.00,349.23]}
+  ];
+  var step=0,bar=0;
+  function note(freq,duration,volume,wave){
+    var o=c.createOscillator(),g=c.createGain(),now=c.currentTime;
+    o.type=wave||"sine";o.frequency.setValueAtTime(freq,now);
+    g.gain.setValueAtTime(.0001,now);
+    g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),now+.025);
+    g.gain.exponentialRampToValueAtTime(.0001,now+duration);
+    o.connect(g);g.connect(sound.master);o.start(now);o.stop(now+duration+.03);
+    sound.sources.push(o,g);
+    o.onended=function(){try{o.disconnect();g.disconnect()}catch(e){}};
+  }
   sound.timer=setInterval(function(){
     if(!sound.enabled||sound.mode!=="ambient")return;
-    index=(index+1)%chords.length;
-    nodes.forEach(function(n,i){if(n&&n.osc)n.osc.frequency.setTargetAtTime(chords[index][i],c.currentTime,2.4)});
-  },8500);
+    var chord=chords[bar%chords.length],beat=step%8;
+    if(beat===0){note(chord.root/2,.48,.035,"triangle");note(chord.notes[0],.34,.018,"sine")}
+    if(beat===2||beat===6)note(chord.notes[(beat/2)%3],.28,.012,"sine");
+    if(beat%2===0)note(chord.melody[beat],.30,.025,"triangle");
+    if(beat===4)note(chord.melody[5],.22,.014,"sine");
+    step++;
+    if(step%8===0)bar++;
+  },375);
 }
 function stadium(){
   var c=audioContext();if(!c)return;
@@ -944,8 +957,8 @@ function soundEffect(kind){
 }
 function updateSoundButton(){
   var b=document.getElementById("btn-sound");if(!b)return;
-  b.innerHTML=(sound.enabled?"🔊":"🔇")+' <span>Sonido</span>';
-  b.title=sound.enabled?(sound.mode==="match"?"Ambiente de estadio activado":"Música relajante activada"):"Activar música relajante y sonido de estadio";
+  b.innerHTML=(sound.enabled?"🔊":"🔇")+' <span>Música</span>';
+  b.title=sound.enabled?(sound.mode==="match"?"Ambiente de estadio activado":"Música activada"):"Activar música alegre del juego";
   updateMobileNavBadges(ensure());
 }
 function toggleSound(){
