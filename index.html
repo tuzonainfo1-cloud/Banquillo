@@ -3822,6 +3822,7 @@ function managerAvailableClubs(){
   return items.sort((a,b)=>a.gap-b.gap||a.division-b.division).slice(0,10);
 }
 function managerSwitchClub(league,division,club){
+  league=decodeURIComponent(league);club=decodeURIComponent(club);
   const m=ensureManagerCareer(),target=dataTeams(league,division).find(t=>t.name===club);
   if(!target)return;
   if(!confirm("¿Quieres dejar "+state.userTeam+" y aceptar el puesto en "+club+"? Empezarás una nueva etapa deportiva con ese club."))return;
@@ -3863,7 +3864,7 @@ function renderManager(){
       <div class="btn-row"><button class="btn btn-primary" onclick="acceptManagerOffer(${i})">Aceptar proyecto</button><button class="btn btn-ghost" onclick="rejectManagerOffer(${i})">Rechazar</button></div>
     </div>`).join(""):'<p class="empty">No tienes ofertas pendientes. Tu reputación y los resultados de la temporada determinarán qué clubes se interesan por ti al terminar la liga.</p>';
   const history=m.history.slice(0,5).map(h=>'<div class="w-item"><b>'+esc(h.club||"Carrera")+'</b><small>'+(h.year||"")+" · "+(h.detail?esc(h.detail):"Puesto "+(h.position||"—")+" · "+(h.objectiveMet?"Objetivo cumplido":"Objetivo no cumplido"))+'</small></div>').join("");
-  const jobs=managerAvailableClubs().map(o=>`<div class="w-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>${esc(o.club)}</b><small>${esc(divisionLabel(o.division,o.league))} · Fuerza ${o.strength}</small></div><button class="btn btn-blue btn-sm" onclick="managerSwitchClub('${esc(o.league)}',${o.division},'${esc(o.club)}')">Entrenar este club</button></div>`).join("");
+  const jobs=managerAvailableClubs().map(o=>`<div class="w-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>${esc(o.club)}</b><small>${esc(divisionLabel(o.division,o.league))} · Fuerza ${o.strength}</small></div><button class="btn btn-blue btn-sm" onclick="managerSwitchClub('${encodeURIComponent(o.league)}',${o.division},'${encodeURIComponent(o.club)}')">Entrenar este club</button></div>`).join("");
   $("club-manager").innerHTML=`
     <div class="cards-grid">
       <div class="card">
