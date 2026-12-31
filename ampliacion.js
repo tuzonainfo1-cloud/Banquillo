@@ -245,17 +245,6 @@ function freeAgentsDay(d){
   }
 }
 
-/* Cada día avanzado añade una entrada breve al Diario, sin depender de un partido. */
-wrap("advance",function(o,t,a){
-  var d=ensure(),before=d?d.day:0,round=state.round;
-  var result=o.apply(t,a);
-  if(d&&state.round===round&&d.day>before){
-    var label=dateLabel(d);
-    paper("RESUMEN DIARIO",label,"Entrenamiento: "+DIAS[Math.min(before,MATCH)]+". Revisa el estado físico, la moral y las novedades de tu plantilla y del club.");
-    save();
-  }
-  return result;
-});
 function advance(quiet){
   if(live){toast("Termina el partido primero.");return}
   var d=ensure();
@@ -267,6 +256,7 @@ function advance(quiet){
     var s=pick(SUCESOS);effects(s[3],s[1]);paper(s[0],s[1],s[2]+" ("+effectText(s[3])+")");
   }
   d.day++;
+  paper("RESUMEN DIARIO",dateLabel(d),"Entrenamiento de "+DIAS[Math.min(d.day-1,MATCH)]+". Revisa el estado físico, la moral y las novedades de tu plantilla y del club.");
   checkMonth(d);
   if(d.day===MATCH){
     var m=userFixture();
@@ -918,10 +908,10 @@ function renderYouthLoanPanel(){
   var youth=(state.academy||[]).filter(function(p){return num(p.age)>=16});
   var actions=youth.length?youth.map(function(p){
     var has=state.academyLoanOffers.some(function(o){return o.playerName===p.name});
-    return '<div class="youth-loan-row"><div><b>'+esc(p.name)+'</b><small>'+p.age+' años · '+p.pos+' · '+p.ovr+'/'+p.pot+'</small></div><button class="btn btn-blue btn-sm" onclick="requestYouthLoanOffers('+Number(p.id)+')" '+(has?"disabled":"")+'>'+(has?"Ofertas recibidas":"Buscar clubes")+'</button></div>';
+    return '<div class="youth-loan-row"><div><b>'+esc(p.name)+'</b><small>'+p.age+' años · '+p.pos+' · '+p.ovr+'/'+p.pot+'</small></div><button class="btn btn-blue btn-sm" onclick="FM_Amp.requestYouthLoanOffers('+Number(p.id)+')" '+(has?"disabled":"")+'>'+(has?"Ofertas recibidas":"Buscar clubes")+'</button></div>';
   }).join(""):'<p class="empty">No hay canteranos con edad suficiente para salir cedidos.</p>';
   var offers=state.academyLoanOffers.length?'<div class="card-title" style="margin-top:14px">Ofertas recibidas</div>'+state.academyLoanOffers.map(function(o,i){
-    return '<div class="youth-loan-offer"><div><b>'+esc(o.playerName)+' · '+esc(o.club)+'</b><small>'+tierLabel(o.division)+' división · '+o.minutes+' % de minutos previstos · Cuota '+fmtM2(o.fee)+'</small></div><div class="btn-row"><button class="btn btn-primary btn-sm" onclick="acceptYouthLoan('+i+')">Aceptar</button><button class="btn btn-ghost btn-sm" onclick="rejectYouthLoan('+i+')">Rechazar</button></div></div>';
+    return '<div class="youth-loan-offer"><div><b>'+esc(o.playerName)+' · '+esc(o.club)+'</b><small>'+tierLabel(o.division)+' división · '+o.minutes+' % de minutos previstos · Cuota '+fmtM2(o.fee)+'</small></div><div class="btn-row"><button class="btn btn-primary btn-sm" onclick="FM_Amp.acceptYouthLoan('+i+')">Aceptar</button><button class="btn btn-ghost btn-sm" onclick="FM_Amp.rejectYouthLoan('+i+')">Rechazar</button></div></div>';
   }).join(""):"";
   var loaned=state.academyLoans.length?'<div class="card-title" style="margin-top:14px">Canteranos cedidos</div>'+state.academyLoans.map(function(l){
     return '<div class="youth-loan-row"><div><b>'+esc(l.player.name)+'</b><small>Cedido en '+esc(l.club)+' · Regresa en '+l.returnYear+' · Minutos previstos '+l.minutes+' %</small></div><span class="badge badge-loan">Cedido</span></div>';
@@ -1102,9 +1092,10 @@ function matchEnd(kind){
   updateSoundButton();
 }
 function goalSound(){soundEffect("goal")}
-window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,deletePaper:deletePaper,clearPaper:clearPaper,reactSocial:reactSocial,renderSquadGlobalStats:renderSquadGlobalStats,scoutInternational:scoutInternational,
+window.FM_Amp={avanzar:advance,hastaPartido:toMatch,diario:openPaper,deletePaper:deletePaper,clearPaper:clearPaper,reactSocial:reactSocial,renderSquadGlobalStats:renderSquadGlobalStats,scoutInternational:scoutInternational,requestYouthLoanOffers:requestYouthLoanOffers,acceptYouthLoan:acceptYouthLoan,rejectYouthLoan:rejectYouthLoan,
   toggleSound:toggleSound,matchStart:matchStart,halfTime:halfTime,matchEnd:matchEnd,goal:goalSound};
 render();
+renderYouthLoanPanel();
 /* la barra del diario se recoloca cuando mejora.js termina de montar la interfaz */
-setTimeout(render,500);
+setTimeout(function(){render();renderYouthLoanPanel()},500);
 })();
