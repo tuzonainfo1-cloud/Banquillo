@@ -4130,30 +4130,7 @@ function renderClub(){
         <button class="btn btn-ghost btn-sm" style="width:100%;margin-top:10px" onclick="setClubSection('patrocinios')">Gestionar contratos y ofertas en Economía</button>
       </div>
     </div>`;
-  $("finance-summary").innerHTML=`
-    <div class="ledger-row"><span>Presupuesto actual</span><span class="amt">${fmtM(state.budget)}</span></div>
-    <div class="ledger-row"><span>Ingresos de la temporada</span><span class="amt pos-amt">+${state.seasonIncome.toFixed(1).replace(".",",")} M€</span></div>
-    <div class="ledger-row"><span>Gastos de la temporada</span><span class="amt neg-amt">−${state.seasonExpenses.toFixed(1).replace(".",",")} M€</span></div>
-    <div class="ledger-row"><span>Salarios plantilla / semana</span><span class="amt">−${weeklyWages().toFixed(2).replace(".",",")} M€</span></div>
-    <div class="ledger-row"><span>Personal de oficina / semana</span><span class="amt">−${staffWages().toFixed(3).replace(".",",")} M€</span></div>
-    ${loanOutWageShare()>0.0005?`<div class="ledger-row"><span>Parte salarial de cedidos fuera</span><span class="amt">−${loanOutWageShare().toFixed(3).replace(".",",")} M€</span></div>`:""}
-    <div class="ledger-row"><span>Masa salarial total / límite recomendado</span><span class="amt" style="color:${totalWages()>wageCap()?"var(--red)":"inherit"}">${totalWages().toFixed(2).replace(".",",")} / ${wageCap().toFixed(2).replace(".",",")} M€</span></div>
-    <div class="ledger-row"><span>Patrocinios por jornada</span><span class="amt pos-amt">+${sponsorPerRound().toFixed(2).replace(".",",")} M€</span></div>
-    <div class="ledger-row"><span>Tienda, museo y tours por jornada</span><span class="amt pos-amt">+${commercialIncome().toFixed(2).replace(".",",")} M€</span></div>
-    <div class="ledger-row"><span>Valor de la plantilla</span><span class="amt">${fmtM(state.squad.reduce((s,p)=>s+p.val,0))}</span></div>
-    <div class="ledger-row"><span>Objetivo de la directiva</span><span class="amt" style="font-size:12.5px">${esc(objectiveText())} · Confianza ${Math.round(state.confidence)}%</span></div>`;
-  $("ledger").innerHTML=state.ledger.length?state.ledger.map(l=>`
-    <div class="ledger-row"><span>${esc(l.label)} <span style="color:var(--faint)">· J${l.round}</span></span>
-    <span class="amt ${l.amount>0?"pos-amt":l.amount<0?"neg-amt":""}">${l.amount===0?"—":fmtSigned(l.amount)}</span></div>`).join("")
-    :'<p class="empty">Aún no hay movimientos.</p>';
-   const incomeValue=Math.max(0,Number(state.seasonIncome)||0),expenseValue=Math.max(0,Number(state.seasonExpenses)||0),maxFinance=Math.max(incomeValue,expenseValue,0.01);
-   $("finance-chart").innerHTML=`
-    <div class="finance-chart">
-     <div class="finance-chart-row"><span>Ingresos</span><div class="finance-chart-track"><div class="finance-chart-fill income" style="width:${incomeValue/maxFinance*100}%"></div></div><span class="finance-chart-value pos-amt">+${incomeValue.toFixed(2).replace(".",",")}</span></div>
-     <div class="finance-chart-row"><span>Gastos</span><div class="finance-chart-track"><div class="finance-chart-fill expense" style="width:${expenseValue/maxFinance*100}%"></div></div><span class="finance-chart-value neg-amt">−${expenseValue.toFixed(2).replace(".",",")}</span></div>
-     <div class="finance-chart-row"><span>Balance</span><div class="finance-chart-track"><div class="finance-chart-fill balance" style="width:${Math.min(100,Math.abs(incomeValue-expenseValue)/maxFinance*100)}%"></div></div><span class="finance-chart-value ${incomeValue>=expenseValue?"pos-amt":"neg-amt"}">${(incomeValue-expenseValue>=0?"+":"−")+Math.abs(incomeValue-expenseValue).toFixed(2).replace(".",",")}</span></div>
-    </div><p class="card-sub">Importes acumulados de la temporada, en millones de euros.</p>`;
-   $("office-sponsors").innerHTML=["shirt","stadium"].map(slot=>{const sp=cl.sponsors[slot],title=slot==="shirt"?"Camiseta":"Estadio";if(sp)return `<div class="office-sponsor"><strong>${title}: ${esc(sp.name)}</strong><p class="card-sub">+${sp.perRound.toFixed(2).replace(".",",")} M€ por jornada · ${sp.seasonsLeft} temporada(s) restantes</p></div>`;const offers=cl.sponsorOffers[slot]||[];return `<div class="office-sponsor"><strong>${title}: sin contrato activo</strong><p class="card-sub">${offers.length?offers.length+" ofertas disponibles en Economía":"No hay ofertas disponibles ahora."}</p></div>`;}).join("");
+
 
 
   /* ---------- Patrocinios ---------- */
@@ -4181,23 +4158,7 @@ function renderClub(){
         </div>`).join(""):'<p class="empty">Sin ofertas ahora mismo.</p>'}
     </div>`;
   };
-  $("club-patrocinios").innerHTML=`
-    <div class="card">
-      <div class="card-title">Finanzas del club</div><div id="finance-summary"></div>
-      <div class="card-title" style="margin-top:16px">Evolución económica de la temporada</div><div id="finance-chart"></div>
-      <div class="card-title" style="margin-top:16px">Últimos movimientos</div><div id="ledger"></div>
-    </div>
-    <div class="cards-grid">
-      ${sponsorSlotHTML("shirt","Patrocinador de la camiseta")}
-      ${sponsorSlotHTML("stadium","Patrocinador del estadio")}
-    </div>
-    <div class="card">
-      <div class="card-title">Cómo funcionan</div>
-      <p class="card-sub" style="font-size:13px;line-height:1.65">Las ofertas dependen de tu <strong>reputación (${Math.round(cl.reputation)}/100)</strong>,
-      tu división y tu afición (${cl.members.toLocaleString("es-ES")} socios, ${fmtFans(cl.followers)} seguidores).
-      Ascender o clasificarte para Europa paga el bonus del contrato; al caducar, las nuevas ofertas reflejarán tu nueva categoría.
-      Cambiar el nombre del estadio por un patrocinador suele sentar regular a la afición.</p>
-    </div>`;
+
 
   /* ---------- Ajustes: notificaciones ---------- */
   const notifToggle=$("browser-notif-toggle");
@@ -4499,6 +4460,11 @@ function ensureSystems(){
     save();
   }
   if(!state.club)state.club=defaultClub(teamByName(state.userTeam),state.division||1);
+  if(!Array.isArray(state.ledger))state.ledger=[];
+  if(!Number.isFinite(Number(state.seasonIncome)))state.seasonIncome=0;
+  if(!Number.isFinite(Number(state.seasonExpenses)))state.seasonExpenses=0;
+  if(!state.facilities||typeof state.facilities!=="object")state.facilities={stands:1,training:1,medical:1,shop:0,museum:0,tours:0};
+  Object.keys(FACILITIES).forEach(k=>{if(!Number.isFinite(Number(state.facilities[k])))state.facilities[k]=FACILITIES[k].zero?0:1;});
   const cl=state.club;
   if(!cl.staff)cl.staff={assistant:1,scout:1,physio:1,sporting:1,press:1};
   if(!cl.fanCooldowns)cl.fanCooldowns={dia:0,entreno:0,socios:0,tienda:0};
@@ -6064,3 +6030,28 @@ function deleteSave(){
 <script src="partido.js?v=7"></script>
 </body>
 </html>
+
+  $("finance-summary").innerHTML=`
+    <div class="ledger-row"><span>Presupuesto actual</span><span class="amt">${fmtM(state.budget)}</span></div>
+    <div class="ledger-row"><span>Ingresos de la temporada</span><span class="amt pos-amt">+${state.seasonIncome.toFixed(1).replace(".",",")} M€</span></div>
+    <div class="ledger-row"><span>Gastos de la temporada</span><span class="amt neg-amt">−${state.seasonExpenses.toFixed(1).replace(".",",")} M€</span></div>
+    <div class="ledger-row"><span>Salarios plantilla / semana</span><span class="amt">−${weeklyWages().toFixed(2).replace(".",",")} M€</span></div>
+    <div class="ledger-row"><span>Personal de oficina / semana</span><span class="amt">−${staffWages().toFixed(3).replace(".",",")} M€</span></div>
+    ${loanOutWageShare()>0.0005?`<div class="ledger-row"><span>Parte salarial de cedidos fuera</span><span class="amt">−${loanOutWageShare().toFixed(3).replace(".",",")} M€</span></div>`:""}
+    <div class="ledger-row"><span>Masa salarial total / límite recomendado</span><span class="amt" style="color:${totalWages()>wageCap()?"var(--red)":"inherit"}">${totalWages().toFixed(2).replace(".",",")} / ${wageCap().toFixed(2).replace(".",",")} M€</span></div>
+    <div class="ledger-row"><span>Patrocinios por jornada</span><span class="amt pos-amt">+${sponsorPerRound().toFixed(2).replace(".",",")} M€</span></div>
+    <div class="ledger-row"><span>Tienda, museo y tours por jornada</span><span class="amt pos-amt">+${commercialIncome().toFixed(2).replace(".",",")} M€</span></div>
+    <div class="ledger-row"><span>Valor de la plantilla</span><span class="amt">${fmtM(state.squad.reduce((s,p)=>s+p.val,0))}</span></div>
+    <div class="ledger-row"><span>Objetivo de la directiva</span><span class="amt" style="font-size:12.5px">${esc(objectiveText())} · Confianza ${Math.round(state.confidence)}%</span></div>`;
+  $("ledger").innerHTML=state.ledger.length?state.ledger.map(l=>`
+    <div class="ledger-row"><span>${esc(l.label)} <span style="color:var(--faint)">· J${l.round}</span></span>
+    <span class="amt ${l.amount>0?"pos-amt":l.amount<0?"neg-amt":""}">${l.amount===0?"—":fmtSigned(l.amount)}</span></div>`).join("")
+    :'<p class="empty">Aún no hay movimientos.</p>';
+   const incomeValue=Math.max(0,Number(state.seasonIncome)||0),expenseValue=Math.max(0,Number(state.seasonExpenses)||0),maxFinance=Math.max(incomeValue,expenseValue,0.01);
+   $("finance-chart").innerHTML=`
+    <div class="finance-chart">
+     <div class="finance-chart-row"><span>Ingresos</span><div class="finance-chart-track"><div class="finance-chart-fill income" style="width:${incomeValue/maxFinance*100}%"></div></div><span class="finance-chart-value pos-amt">+${incomeValue.toFixed(2).replace(".",",")}</span></div>
+     <div class="finance-chart-row"><span>Gastos</span><div class="finance-chart-track"><div class="finance-chart-fill expense" style="width:${expenseValue/maxFinance*100}%"></div></div><span class="finance-chart-value neg-amt">−${expenseValue.toFixed(2).replace(".",",")}</span></div>
+     <div class="finance-chart-row"><span>Balance</span><div class="finance-chart-track"><div class="finance-chart-fill balance" style="width:${Math.min(100,Math.abs(incomeValue-expenseValue)/maxFinance*100)}%"></div></div><span class="finance-chart-value ${incomeValue>=expenseValue?"pos-amt":"neg-amt"}">${(incomeValue-expenseValue>=0?"+":"−")+Math.abs(incomeValue-expenseValue).toFixed(2).replace(".",",")}</span></div>
+    </div><p class="card-sub">Importes acumulados de la temporada, en millones de euros.</p>`;
+   $("office-sponsors").innerHTML=["shirt","stadium"].map(slot=>{const sp=cl.sponsors[slot],title=slot==="shirt"?"Camiseta":"Estadio";if(sp)return `<div class="office-sponsor"><strong>${title}: ${esc(sp.name)}</strong><p class="card-sub">+${sp.perRound.toFixed(2).replace(".",",")} M€ por jornada · ${sp.seasonsLeft} temporada(s) restantes</p></div>`;const offers=cl.sponsorOffers[slot]||[];return `<div class="office-sponsor"><strong>${title}: sin contrato activo</strong><p class="card-sub">${offers.length?offers.length+" ofertas disponibles en Economía":"No hay ofertas disponibles ahora."}</p></div>`;}).join("");
