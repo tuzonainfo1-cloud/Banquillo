@@ -495,7 +495,10 @@ css.textContent=[
  "@media(prefers-reduced-motion:reduce){#fm-diario .t span{animation:none;padding-left:0}}",
  "body.live-on #fm-diario{display:none}",
  "#event-box{display:none!important}",
- ".container{padding-bottom:46px}"
+ ".finance-visual-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0 5px}.finance-visual-head strong{display:block;font-size:14px}.finance-visual-head small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.finance-visual-head>b{font-size:20px;font-variant-numeric:tabular-nums}.finance-svg-wrap{border:1px solid var(--border);border-radius:13px;padding:8px 10px 5px;background:linear-gradient(180deg,rgba(14,165,233,.06),transparent)}.finance-svg-wrap svg{display:block;width:100%;height:auto;overflow:visible}.finance-svg-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);padding:0 2px 3px}.finance-mini-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}.finance-mini-grid>div{min-width:0;padding:9px;border-radius:10px;background:var(--surface2);border:1px solid var(--border)}.finance-mini-grid span{display:block;font-size:10px;color:var(--muted);margin-bottom:4px}.finance-mini-grid b{font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.match-rating{font-weight:750;color:var(--blue)}.match-rating strong{font-size:13px;color:var(--text)}.season-competition{background:rgba(14,165,233,.09);border-color:rgba(14,165,233,.35)}.competition-week{background:rgba(14,165,233,.08);border-left:3px solid #38bdf8;padding-left:10px;border-radius:7px}" ,
+ "@media(max-width:700px){.paper-modal{height:calc(100dvh - 12px)!important;max-height:calc(100dvh - 12px)!important;width:calc(100vw - 12px)!important;margin:6px auto!important;border-radius:16px!important;display:flex;flex-direction:column;overflow:hidden!important}.paper-modal .paper-shell{max-height:none!important;height:100%;overflow-y:auto!important;overscroll-behavior:contain;padding:10px 10px calc(18px + env(safe-area-inset-bottom))!important;border-radius:16px!important}.paper-modal .paper-cover{padding:15px 12px;margin-bottom:10px}.paper-modal .paper-masthead{font-size:27px;letter-spacing:1.4px}.paper-modal .paper-edition{font-size:9px;line-height:1.4;margin:8px 0 12px}.paper-modal .paper-cover h3{font-size:22px;overflow-wrap:anywhere}.paper-modal .paper-content-grid{display:flex;flex-direction:column;gap:10px}.paper-modal .paper-press-col,.paper-modal .paper-social-col{width:100%;min-width:0}.paper-modal .paper-social-col{position:static}.paper-modal .paper-story h4{font-size:17px;line-height:1.25;overflow-wrap:anywhere}.paper-modal .paper-story p{font-size:13px;line-height:1.55}.paper-modal .paper-grid{grid-template-columns:1fr}.paper-modal .paper-columns{columns:1}.paper-modal .btn-row{display:grid;grid-template-columns:1fr;gap:7px}.paper-modal .btn-row .btn{width:100%;margin:0;min-height:44px}.paper-modal .social-club{width:100%;min-width:0}.finance-mini-grid{grid-template-columns:1fr}.finance-mini-grid>div{display:flex;justify-content:space-between;align-items:center;gap:8px}.finance-mini-grid span{margin:0}.finance-mini-grid b{text-align:right}.finance-visual-head>b{font-size:17px}.finance-svg-wrap{padding:6px}}",
+ "@media(max-width:380px){.paper-modal .paper-shell{padding-left:8px!important;padding-right:8px!important}.paper-modal .paper-masthead{font-size:23px}.paper-modal .paper-cover h3{font-size:20px}.finance-mini-grid b{font-size:11px}}",
+ " .container{padding-bottom:46px}"
 ].join("");
 document.head.appendChild(css);
 
@@ -563,8 +566,10 @@ function renderWeek(d){
   [["Copa",state.cup,"cup"],[state.euroComp||"Europa",state.euro,"euro"]].forEach(function(entry){
     var comp=entry[1],kind=entry[2];
     if(!comp||!comp.alive||comp.champion)return;
-    var detail=comp.draw?"Sorteo: "+comp.draw.opponent.name+" · "+(comp.draw.home?"En casa":"Fuera"):"Sorteo pendiente · eliminatoria por confirmar";
-    h+='<div class="w-item"><b>🎲 '+esc(entry[0])+'</b><small>'+esc(detail)+'</small>'+
+    var stages=kind==="cup"?CUP_STAGES:EURO_STAGES,stage=stages[comp.stage];
+    var detail=(stage?"Jornada "+stage.unlock+" · "+roundDate(stage.unlock)+" · "+stage.name:"")+
+      (comp.draw?" · "+comp.draw.opponent.name+" · "+(comp.draw.home?"En casa":"Fuera"):" · sorteo pendiente");
+    h+='<div class="w-item competition-week"><b>🏆 '+esc(entry[0])+'</b><small>'+esc(detail)+'</small>'+
       (!comp.draw?'<button class="btn btn-ghost btn-sm" style="margin-top:7px" onclick="drawKnockout(\''+kind+'\')">Realizar sorteo</button>':'')+'</div>';
   });
   if(d.log.length)h+='<div class="w-item"><small>Último evento: '+esc(String(d.log[d.log.length-1]))+'</small></div>';
