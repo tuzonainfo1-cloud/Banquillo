@@ -472,6 +472,7 @@ css.textContent=[
  ".paper-cover p{color:#e4edf5;font-size:14px;line-height:1.5;margin:0}",
  ".paper-section-title{font:bold 18px Georgia,serif;border-bottom:2px solid #172033;padding:9px 0 6px;margin:18px 0 8px}",
  ".paper-story{padding:10px 0;border-bottom:1px solid #d5d0c4}",
+ ".paper-photo{display:block;width:100%;height:clamp(125px,22vw,220px);object-fit:cover;border-radius:8px;margin:9px 0 10px;background:#d9e2e8}.paper-cover .paper-photo{height:clamp(150px,25vw,260px);margin:13px 0 12px;border:1px solid rgba(255,255,255,.22)}.paper-lead .paper-photo{height:clamp(170px,27vw,280px)}",
  ".paper-story h4{font:bold 18px Georgia,serif;margin:4px 0;color:#172033}",
  ".paper-story p,.paper-columns p{font:13px/1.5 Arial,sans-serif;color:#3b4655;margin:4px 0}",
  ".paper-lead h4{font-size:23px}",
@@ -702,6 +703,18 @@ function reactSocial(kind){
   d.social[kind]=num(d.social[kind])+1;save();openPaper();
   toast(kind==='likes'?'Has reaccionado a la publicación del club.':kind==='comments'?'Has participado en la conversación.':'Has compartido la publicación.');
 }
+
+function paperImage(n){
+  var text=(String(n&&n.tag||"")+" "+String(n&&n.title||"")+" "+String(n&&n.body||"")).toLowerCase();
+  var images=[
+    {keys:["campe","título","ascenso","copa","final","trofeo","europa"],url:"https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=82",alt:"Estadio de fútbol preparado para una celebración"},
+    {keys:["fichaj","mercado","contrato","jugador","entrenador"],url:"https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1000&q=82",alt:"Balón de fútbol sobre el césped"},
+    {keys:["partido","jornada","victoria","derrota","empate","gol","liga"],url:"https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=82",alt:"Partido de fútbol en un estadio"},
+    {keys:["afición","aficion","grada","socios","club"],url:"https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=82",alt:"Gradas de un estadio de fútbol"}
+  ];
+  var chosen=images.find(function(item){return item.keys.some(function(k){return text.indexOf(k)>=0})})||images[2];
+  return '<img class="paper-photo" src="'+chosen.url+'" alt="'+chosen.alt+'" loading="lazy">';
+}
 function openPaper(){
   var d=ensure();
   d.paperSeen=d.paperSeq||0;save();
@@ -709,7 +722,7 @@ function openPaper(){
   var lead=latest[0];
   var reports=(d.weekly||[]).map(function(w){
     var heads=(w.news||[]).slice(0,4).map(function(n){
-      return '<article class="paper-story"><span class="paper-tag">'+esc(String(n.tag||"CLUB"))+'</span><h4>'+esc(String(n.title||"Noticia"))+'</h4><p>'+esc(String(n.body||""))+'</p></article>';
+      return '<article class="paper-story"><span class="paper-tag">'+esc(String(n.tag||"CLUB"))+'</span>'+paperImage(n)+'<h4>'+esc(String(n.title||"Noticia"))+'</h4><p>'+esc(String(n.body||""))+'</p></article>';
     }).join("");
     return '<section class="paper-issue"><div class="paper-kicker">BANQUILLO · EDICIÓN SEMANAL</div><h3>Jornada '+w.round+' · Temporada '+w.year+'/'+String((w.year||state.year)+1).slice(-2)+'</h3>'+
       '<div class="paper-columns">'+(w.log||[]).map(function(l){return '<p>• '+esc(String(l))+'</p>'}).join("")+'</div>'+
@@ -717,13 +730,13 @@ function openPaper(){
   }).join("");
   var headlines=latest.slice(0,8).map(function(n,i){
     var index=d.news.indexOf(n);
-    return '<article class="paper-story '+(i===0?'paper-lead':'')+'"><span class="paper-tag">'+esc(String(n.tag||"CLUB"))+'</span><h4>'+esc(String(n.title||"Noticia"))+'</h4><p>'+esc(String(n.body||""))+'</p><button class="btn btn-ghost btn-sm" onclick="FM_Amp.deletePaper('+index+')">Borrar mensaje</button></article>';
+    return '<article class="paper-story '+(i===0?'paper-lead':'')+'"><span class="paper-tag">'+esc(String(n.tag||"CLUB"))+'</span>'+paperImage(n)+'<h4>'+esc(String(n.title||"Noticia"))+'</h4><p>'+esc(String(n.body||""))+'</p><button class="btn btn-ghost btn-sm" onclick="FM_Amp.deletePaper('+index+')">Borrar mensaje</button></article>';
   }).join("");
   var clubNews=(state.news||[]).slice(0,5).map(function(n){
     var title=typeof n==="string"?n:(n.text||n.title||"Novedades del club");
     return '<div class="paper-brief">📰 '+esc(String(title))+'</div>';
   }).join("");
-  var hero=lead?'<div class="paper-cover"><div class="paper-masthead">EL BANQUILLO</div><div class="paper-edition">DIARIO DEPORTIVO · '+esc(state.userTeam)+' · '+esc(seasonLabel())+'</div><div class="paper-cover-tag">'+esc(String(lead.tag||"ÚLTIMA HORA"))+'</div><h3>'+esc(String(lead.title||"La actualidad del club"))+'</h3><p>'+esc(String(lead.body||"Toda la actualidad del equipo."))+'</p></div>'
+  var hero=lead?'<div class="paper-cover"><div class="paper-masthead">EL BANQUILLO</div><div class="paper-edition">DIARIO DEPORTIVO · '+esc(state.userTeam)+' · '+esc(seasonLabel())+'</div>'+paperImage(lead)+'<div class="paper-cover-tag">'+esc(String(lead.tag||"ÚLTIMA HORA"))+'</div><h3>'+esc(String(lead.title||"La actualidad del club"))+'</h3><p>'+esc(String(lead.body||"Toda la actualidad del equipo."))+'</p></div>'
     :'<div class="paper-cover"><div class="paper-masthead">EL BANQUILLO</div><div class="paper-edition">DIARIO DEPORTIVO · '+esc(state.userTeam)+' · '+esc(seasonLabel())+'</div><h3>Una nueva semana en el club</h3><p>Los titulares, resultados y movimientos del equipo aparecerán aquí.</p></div>';
   openModal('<div class="paper-shell">'+hero+
     '<div class="paper-content-grid"><section class="paper-press-col">'+
