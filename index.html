@@ -3756,7 +3756,7 @@ function renderTorneos(){
       stages.forEach((stage,index)=>{
         const date=new Date(state.year,7,15+(stage.unlock-1)*7);
         date.setDate(date.getDate()+((6-date.getDay()+7)%7)+offset);
-        const dateLabel=date.toLocaleDateString("es-ES",{day:"numeric",month:"short"});
+        const dateLabel=(comp.draw&&index===comp.stage&&comp.draw.date)?new Date(comp.draw.date+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"}):date.toLocaleDateString("es-ES",{day:"numeric",month:"short"});
         const finished=!!comp.champion||index<comp.stage||(!comp.alive&&index<=comp.stage);
         const current=!!comp.alive&&!comp.champion&&index===comp.stage;
         const status=finished?"Finalizado":current?(comp.draw?"Partido pendiente":"Sorteo pendiente"):"Programado";
@@ -4593,13 +4593,13 @@ function signSponsor(slot,idx){
 function commercialIncomeKey(key){
   const lvl=state.facilities[key]||0;
   if(!lvl)return 0;
-  const base={shop:[0.11,0.038,0.016],museum:[0.07,0.024,0.01],tours:[0.05,0.018,0.008]}[key][(state.division||1)-1];
+  const base={shop:[0.11,0.038,0.016],museum:[0.07,0.024,0.01],tours:[0.05,0.018,0.008],hospitality:[0.09,0.032,0.014]}[key][(state.division||1)-1]||0;
   const cl=state.club||{fansSat:62,members:capacity()*0.45,reputation:50};
   const factor=(0.55+cl.fansSat/110)*(0.7+clamp(cl.members/Math.max(1,capacity()),0,1.2)*0.5)*(0.75+cl.reputation/200);
   return Math.round(base*lvl*factor*1000)/1000;
 }
 function commercialIncome(){
-  return commercialIncomeKey("shop")+commercialIncomeKey("museum")+commercialIncomeKey("tours");
+  return commercialIncomeKey("shop")+commercialIncomeKey("museum")+commercialIncomeKey("tours")+commercialIncomeKey("hospitality");
 }
 /* ---------- Afición ---------- */
 function setTicketPrice(k){
@@ -5050,6 +5050,7 @@ function recalcSim(sim){
   sim.att=(line("DEL")*0.62+line("MED")*0.38)+f.att+ment[0]+press[0]+(sim.userHome?1.1:0)+fanBoost-missing+formUser*.55;
   sim.def=(line("DEF")*0.55+line("POR")*0.25+line("MED")*0.20)+f.def+ment[1]+press[1]+(sim.userHome?0.7:0)+fanBoost*0.7-missing+formUser*.4;
   sim.mid=line("MED")-missing*0.6+formUser*.35;
+  const analysisLevel=Number(state.facilities.analysis)||0;sim.att+=analysisLevel*.12;sim.def+=analysisLevel*.10;
   sim.oppAtt=sim.opp.str+formOpp*.55+(sim.userHome?0:1.1);
   sim.oppDef=sim.opp.str+formOpp*.4+(sim.userHome?0:0.7);
   sim.oppMid=sim.opp.str+formOpp*.35;
