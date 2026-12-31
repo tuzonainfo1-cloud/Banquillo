@@ -3713,7 +3713,14 @@ function ensureManagerCareer(){
   m.reputation=clamp(Number(m.reputation??50),0,100);
   m.seasonsManaged=Math.max(0,Number(m.seasonsManaged)||0);
   if(!Array.isArray(m.offers))m.offers=[];
+  m.offers=m.offers.filter(o=>o&&typeof o==="object"&&typeof o.club==="string"&&o.club.trim())
+    .map(o=>({...o,league:LEAGUES[o.league]?o.league:state.league,
+      division:[1,2,3].includes(Number(o.division))?Number(o.division):(state.division||1),
+      strength:Number.isFinite(Number(o.strength))?Number(o.strength):Number(teamByName(o.club).str)||60,
+      contract:Math.max(1,Number(o.contract)||2),
+      reason:typeof o.reason==="string"&&o.reason?o.reason:"El club busca un entrenador para su proyecto deportivo."})).slice(0,8);
   if(!Array.isArray(m.history))m.history=[];
+  m.history=m.history.filter(h=>h&&typeof h==="object").map(h=>({...h,club:typeof h.club==="string"&&h.club?h.club:"Carrera"})).slice(0,20);
   if(!m.club)m.club=state.userTeam;
   return m;
 }
@@ -3812,7 +3819,7 @@ function managerAvailableClubs(){
   const m=ensureManagerCareer(),current=xiInfo().avg,items=[];
   Object.keys(LEAGUES).forEach(league=>{
     [1,2,3].forEach(div=>{
-      dataTeams(league,div).forEach(t=>{
+      dataTeams(league,div).map(teamObj).forEach(t=>{
         if(t.name===state.userTeam&&league===state.league&&div===state.division)return;
         const gap=Math.abs((Number(t.str)||60)-current);
         if(gap<=23)items.push({league,division:div,club:t.name,strength:t.str,gap});
@@ -3823,7 +3830,7 @@ function managerAvailableClubs(){
 }
 function managerSwitchClub(league,division,club){
   league=decodeURIComponent(league);club=decodeURIComponent(club);
-  const m=ensureManagerCareer(),target=dataTeams(league,division).find(t=>t.name===club);
+  const m=ensureManagerCareer(),target=dataTeams(league,division).map(teamObj).find(t=>t.name===club);
   if(!target)return;
   if(!confirm("¿Quieres dejar "+state.userTeam+" y aceptar el puesto en "+club+"? Empezarás una nueva etapa deportiva con ese club."))return;
   const old=state.userTeam,year=state.year,career=JSON.parse(JSON.stringify(m));
@@ -4344,11 +4351,13 @@ function ensureSystems(){
   if(!Array.isArray(state.notifKeys))state.notifKeys=[];
   if(state.notifSeq==null)state.notifSeq=state.notifications.reduce((m,n)=>Math.max(m,n.id||0),0);
   if(state.browserNotifs==null)state.browserNotifs=false;
-  if(!state.economyAdjustedV2){
+  if(!state.economyAdjustedV3){
     const fair=budgetFor(teamByName(state.userTeam),state.division||1);
-    if(!Number.isFinite(Number(state.budget))||Number(state.budget)>fair*1.65)
-      state.budget=fair;
+    const current=Number(state.budget);
+    if(!Number.isFinite(current)||current>fair*1.65)state.budget=fair;
     state.economyAdjustedV2=true;
+    state.economyAdjustedV3=true;
+    save();
   }
   if(!state.club)state.club=defaultClub(teamByName(state.userTeam),state.division||1);
   const cl=state.club;
@@ -5907,7 +5916,7 @@ function deleteSave(){
 </script>
 <script src="mejora.js"></script> 
 <script src="eventos.js"></script>
-<script src="ampliacion.js?v=8"></script>
+<script src="ampliacion.js?v=9"></script>
 <script src="partido.js?v=7"></script>
 </body>
 </html>
