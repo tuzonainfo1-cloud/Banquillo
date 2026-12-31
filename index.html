@@ -322,7 +322,6 @@ tr.me.zone-ucl td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
   padding:7px 0 5px;min-height:52px;border-radius:12px;position:relative}
 .nav-btn svg{width:21px;height:21px}
 .nav-btn.active{color:var(--blue);background:rgba(56,189,248,.10)}
-.nav-sound-btn{color:var(--blue)}.nav-sound-btn:active{background:rgba(56,189,248,.16)}
 .nav-dot{position:absolute;top:3px;right:calc(50% - 19px);background:var(--gold);color:#1c1503;
   font-size:9px;font-weight:900;padding:1px 5px;border-radius:99px;min-width:16px}
 @media(min-width:900px){
@@ -3297,7 +3296,7 @@ function renderPlantilla(){
     return `<div class="player-row ${ui.selectedId===p.id?"selected":""} ${p.inj>0?"injured":""}">
       <div class="ovr ${ovrClass(p.ovr)}" data-pos="${p.pos}"><b>${p.ovr}</b><span>${p.pos}</span></div>
       <div class="p-main">
-        <div class="p-name">${esc(p.name)} ${inXI?'<span class="badge badge-ok">XI</span>':'<span class="badge" style="background:#1e293b;color:var(--muted)">Suplente</span>'}
+        <div class="p-name">${esc(p.name)} ${inXI?'<span class="badge badge-ok">Titular</span>':'<span class="badge" style="background:#1e293b;color:var(--muted)">Suplente</span>'}
         ${outPos?'<span class="badge" style="background:rgba(251,146,60,.18);color:var(--orange)">Fuera de posición −'+posPenalty(p.pos,slots[slotIdx])+'</span>':""}
         ${p.inj>0?'<span class="badge badge-warn">Lesionado '+p.inj+' jorn.</span>':""}
         ${p.susp>0?'<span class="badge badge-warn">Sancionado</span>':""}
