@@ -317,6 +317,12 @@ tr.me.zone-ucl td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
 .empty{color:var(--muted);font-size:13.5px;padding:14px 4px;text-align:center}
 .warn-box{background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.45);color:#fed7aa;
   border-radius:12px;padding:11px 13px;font-size:13px;margin-bottom:12px}
+.event-card{background:linear-gradient(135deg,#e0f2fe,#bae6fd)!important;border:1px solid #7dd3fc!important;color:#0c3554!important;box-shadow:0 8px 22px rgba(2,132,199,.16)!important}
+.event-card .card-title{color:#075985!important}
+.event-card .card-title::before{background:#0284c7!important}
+.event-card .card-sub{color:#164e63!important}
+.event-card .btn{background:#0284c7!important;border-color:#0284c7!important;color:#fff!important}
+.event-card .btn-ghost{background:rgba(255,255,255,.72)!important;border-color:#7dd3fc!important;color:#075985!important}
 .event-card{border-color:rgba(250,204,21,.55)}
 .event-card .btn{margin-bottom:8px}
 .next-list .fixture-row{font-size:13px}
@@ -1058,7 +1064,6 @@ details.fold>summary::-webkit-details-marker{display:none}
     <button class="btn btn-ghost btn-sm topbar-action" onclick="FM_Pro.load()" title="Cargar partida">📂 <span>Cargar</span></button>
     <button class="btn btn-ghost btn-sm topbar-action" id="btn-sound" onclick="FM_Amp.toggleSound()" title="Activar o pausar la música del juego">🎵 <span>Música</span></button>
     <button class="bell-btn" id="btn-notifications" onclick="openNotifications()" aria-label="Notificaciones" title="Notificaciones">🔔<span class="bell-badge" id="bell-badge"></span></button>
-    <span class="money-tag" id="ui-budget">— M€</span>
   </div>
 </header>
 
@@ -1395,30 +1400,27 @@ details.fold>summary::-webkit-details-marker{display:none}
     <div id="club-oficina" style="display:none"></div>
     <div id="club-patrocinios" style="display:none"></div>
     <div id="club-instalaciones" style="display:none">
-      <div class="cards-grid">
-        <div class="card">
-          <div class="card-title">Estadio e instalaciones</div>
-          <div id="facilities"></div>
-        </div>
-        <div>
-          <details class="card fold">
-            <summary class="fold-head"><span class="fold-title">Cómo se juega</span><span class="fold-hint">3 divisiones · ascensos</span></summary>
-            <div class="fold-body">
-            <p class="card-sub" style="font-size:13px;line-height:1.65">
-              Cada país tiene <strong>tres divisiones</strong> de 20 equipos: puedes empezar en 3ª y subir
-              hasta 1ª. En 2ª y 3ª ascienden los 2 primeros y el ganador del playoff (3.º a 6.º), y
-              descienden los 3 últimos; en 1ª, los 4 primeros van a Champions y los 3 últimos bajan a 2ª.
-              Prepara tu XI en <strong>Plantilla</strong>, ajusta la táctica en <strong>Inicio</strong> y juega
-              el partido en directo o simúlalo. Entrena una vez por jornada y refuerza el equipo en el
-              <strong>Mercado</strong> y la <strong>Cantera</strong>. La copa se juega desde cualquier
-              división; Europa, solo clasificándote desde 1ª.
-            </p>
-            </div>
-          </details>
-        </div>
+      <div class="card">
+        <div class="card-title">Estadio e instalaciones</div>
+        <p class="card-sub" style="margin:5px 0 14px">Invierte en las infraestructuras del club para aumentar los ingresos, desarrollar jóvenes y mejorar el rendimiento deportivo. Cada mejora tiene cinco niveles y un coste acorde a tu categoría.</p>
+        <div class="facility-overview" id="facility-overview"></div>
+        <div id="facilities" class="facility-list"></div>
       </div>
     </div>
     <div id="club-ajustes" style="display:none">
+      <details class="card fold" style="margin-bottom:14px">
+        <summary class="fold-head"><span class="fold-title">Cómo se juega</span><span class="fold-hint">Guía rápida · ligas y objetivos</span></summary>
+        <div class="fold-body">
+          <p class="card-sub" style="font-size:13px;line-height:1.7">
+            Cada país tiene <strong>tres divisiones</strong> de 20 equipos: puedes empezar en 3ª y subir hasta 1ª.
+            En 2ª y 3ª ascienden los 2 primeros y el ganador del playoff (3.º a 6.º), y descienden los 3 últimos;
+            en 1ª, los 4 primeros van a Champions y los 3 últimos bajan a 2ª. Prepara tu XI en <strong>Plantilla</strong>,
+            ajusta la táctica en <strong>Inicio</strong> y juega el partido en directo o simúlalo. Entrena una vez por jornada
+            y refuerza el equipo en el <strong>Mercado</strong> y la <strong>Cantera</strong>. La copa se juega desde cualquier
+            división; Europa, solo clasificándote desde 1ª.
+          </p>
+        </div>
+      </details>
       <div class="card" id="settings-club-tools">
         <div class="card-title">Ajustes del juego</div>
         <p class="card-sub">Configura las notificaciones, el sonido, la instalación y las preferencias de tu partida.</p>
@@ -3161,15 +3163,6 @@ function renderHeader(){
   if(dateNode)dateNode.textContent=gameDayDate.toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"});
   $("ui-conf-tag").textContent="Conf. "+Math.round(state.confidence)+"%";
   $("ui-conf-tag").title="Confianza de la directiva: "+Math.round(state.confidence)+"%";
-  const b=$("ui-budget");
-  let currentBudget=Number(state.budget);
-  if(!Number.isFinite(currentBudget)){
-    state.budget=budgetFor(team,state.division||1);
-    currentBudget=Number(state.budget);
-  }
-  b.textContent=fmtM2(currentBudget);
-  b.title="Presupuesto disponible del club";
-  b.classList.toggle("neg",currentBudget<0);
   const youthReady=clamp(team.str-2,58,72);
   $("dot-cantera").style.display=state.academy.some(p=>p.ovr>=youthReady)?"block":"none";
   $("dot-cantera").textContent=state.academy.filter(p=>p.ovr>=youthReady).length||"";
@@ -4172,10 +4165,6 @@ function renderClub(){
       <div class="card-title" style="margin-top:16px">Evolución económica de la temporada</div><div id="finance-chart"></div>
       <div class="card-title" style="margin-top:16px">Últimos movimientos</div><div id="ledger"></div>
     </div>
-    <div class="cards-grid">
-      ${sponsorSlotHTML("shirt","Patrocinador de la camiseta")}
-      ${sponsorSlotHTML("stadium","Patrocinador del estadio")}
-    </div>
     <div class="card">
       <div class="card-title">Cómo funcionan</div>
       <p class="card-sub" style="font-size:13px;line-height:1.65">Las ofertas dependen de tu <strong>reputación (${Math.round(cl.reputation)}/100)</strong>, tu división y tu afición. Ascender o clasificarte para Europa paga el bonus del contrato; al caducar, las nuevas ofertas reflejarán tu nueva categoría.</p>
@@ -4216,7 +4205,10 @@ function renderClub(){
   updateBell();
 
   /* ---------- Instalaciones ---------- */
-  $("facilities").innerHTML=Object.keys(FACILITIES).map(key=>{
+  const facilityKeys=Object.keys(FACILITIES);
+  const facilityTotal=facilityKeys.reduce((n,k)=>n+(Number(state.facilities[k])||0),0);
+  $("facility-overview").innerHTML=`<div class="facility-summary"><strong>${facilityTotal}</strong><span>niveles construidos</span><strong>${facilityKeys.length}</strong><span>instalaciones disponibles</span></div>`;
+  $("facilities").innerHTML=facilityKeys.map(key=>{
     const f=FACILITIES[key],lvl=state.facilities[key],max=lvl>=FACILITY_MAX,cost=facilityCost(key);
     const income=(key==="shop"||key==="museum"||key==="tours")&&lvl>0
       ?` Ingreso actual: <strong class="pos-amt">+${commercialIncomeKey(key).toFixed(3).replace(".",",")} M€/jornada</strong>.`:"";
