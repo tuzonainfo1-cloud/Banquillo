@@ -995,7 +995,7 @@ details.fold>summary::-webkit-details-marker{display:none}
   .p-actions .btn-sm{flex-basis:100%}
   .p-bars{grid-template-columns:1fr}
 }
-</style>
+\n/* Mercado móvil: el buscador permanece dentro del flujo y no tapa las filas. */\n@media(max-width:700px){\n  #pane-mercado .market-filters{position:relative!important;top:auto!important;z-index:1;scroll-margin-top:calc(var(--topbar-h,56px) + 72px);}\n  #pane-mercado .market-filters .controls-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;}\n  #pane-mercado .market-filters .controls-row label:first-child{grid-column:1/-1;min-width:0!important;}\n  #pane-mercado #market-search{width:100%;max-width:100%;touch-action:pan-y;}\n  #pane-mercado .market-filters .controls-row button{grid-column:1/-1;width:100%;}\n}\n</style>
 </head>
 <body>
 
@@ -2201,6 +2201,15 @@ function migrateState(s){
     s.division=div;
   }
   s.teams=s.divisions[div];
+  /* Corrige partidas antiguas con presupuestos desproporcionados: la migración
+     solo reduce importes claramente imposibles y conserva presupuestos normales. */
+  const realisticBudget=budgetFor(s.teams.find(t=>t.name===s.userTeam)||teamByName(s.userTeam),div);
+  if(Number(s.budget)>Math.max(realisticBudget*2.5,div===3?1.5:div===2?5:25)){
+    s.budget=realisticBudget;
+    s.ledger=Array.isArray(s.ledger)?s.ledger:[];
+    s.ledger.unshift({label:"Ajuste económico por categoría",amount:Math.round((realisticBudget-Number(s.budget))*100)/100,round:s.round||1});
+    s.ledger=s.ledger.slice(0,18);
+  }
   if(!sanitizeImported(s))return false;
   s.teams=s.divisions[s.division];
   state=s;
@@ -3749,7 +3758,7 @@ function prepareManagerSeason(summary){
   const count=m.reputation>=82?3:m.reputation>=62?2:m.reputation>=38?1:0;
   const strength=xiInfo().avg,experience=m.seasonsManaged||0;
   const maxStrength=clamp(54+m.reputation*.36+Math.min(12,experience*1.4),58,98);
-  const maxDivision=m.reputation>=72&&experience>=2?1:m.reputation>=42||experience>=1?2:3;
+  const maxDivision=m.reputation>=75&&experience>=4?1:m.reputation>=45&&experience>=2?2:3;
   const candidates=[];
   Object.keys(LEAGUES).forEach(league=>[1,2,3].forEach(div=>{
     if(div<maxDivision)return;
@@ -3832,7 +3841,7 @@ function rejectManagerOffer(index){
 function managerAvailableClubs(){
   const m=ensureManagerCareer(),current=xiInfo().avg,items=[],experience=m.seasonsManaged||0;
   const maxStrength=clamp(54+m.reputation*.36+Math.min(12,experience*1.4),58,98);
-  const minDivision=m.reputation>=72&&experience>=2?1:m.reputation>=42||experience>=1?2:3;
+  const minDivision=m.reputation>=75&&experience>=4?1:m.reputation>=45&&experience>=2?2:3;
   Object.keys(LEAGUES).forEach(league=>[1,2,3].forEach(div=>{
     if(div<minDivision)return;
     const raw=div===1?LEAGUES[league].teams:LOWER[league][div];
