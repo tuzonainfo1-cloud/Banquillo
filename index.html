@@ -3821,10 +3821,17 @@ function prepareManagerSeason(summary){
   if(state.euro&&state.euro.champion)delta+=2;
   m.reputation=clamp(m.reputation+delta,0,100);
   m.seasonsManaged++;
-  m.club=state.userTeam;
-  m.history.unshift({year:state.year,club:state.userTeam,division:state.division,position:summary.pos,objectiveMet:summary.objectiveMet,reputation:m.reputation});
+  const dismissed=!summary.objectiveMet&&summary.pos>=19&&state.confidence<25;
+  m.history.unshift({year:state.year,club:state.userTeam,division:state.division,position:summary.pos,objectiveMet:summary.objectiveMet,reputation:m.reputation,
+    detail:dismissed?"Destituido tras una temporada por debajo de los objetivos.":undefined});
   m.history=m.history.slice(0,12);
   m.lastEvaluatedYear=state.year;
+  m.unemployed=!!dismissed;
+  m.club=dismissed?"Sin equipo":state.userTeam;
+  if(dismissed){
+    addNews("La directiva ha destituido al entrenador tras terminar en puestos de descenso y no cumplir los objetivos. Ya puedes buscar un nuevo club en Manager.");
+    notify("manager","Has sido destituido","La directiva ha decidido cesarte. Consulta el mercado de entrenadores para encontrar un nuevo proyecto.",{toast:false,browser:false,key:"manager-dismissal-"+state.year,tab:"club",section:"manager"});
+  }
   const count=m.reputation>=82?3:m.reputation>=62?2:m.reputation>=38?1:0;
   const strength=xiInfo().avg,experience=m.seasonsManaged||0;
   const maxStrength=clamp(54+m.reputation*.36+Math.min(12,experience*1.4),58,98);
