@@ -766,6 +766,12 @@ details.fold>summary::-webkit-details-marker{display:none}
   .player-row.open .p-more{display:contents}
   .btn-more{display:inline-flex}
   .market-card,.offer-card,.academy-card{padding:11px}
+  #market-container .market-card{display:flex;flex-direction:column;gap:8px}
+  #market-container .market-card>div:first-child{gap:9px!important;align-items:flex-start!important}
+  #market-container .market-card .p-main{min-width:0}
+  #market-container .market-card .p-meta{display:flex;flex-wrap:wrap;gap:4px 8px;line-height:1.35}
+  #market-container .market-card .btn-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  #market-container .market-card .btn-row .btn{white-space:normal;min-width:0}
   .market-card .p-name,.offer-card .p-name{font-size:14.5px}
   .price{font-size:15px}
   .star-btn{width:44px;height:44px}
@@ -2020,7 +2026,7 @@ function sanitizeImported(s){
   const cleanPlayer=p=>{
     if(!p||typeof p!=="object")return null;
     const ovr=int(p.ovr,60,30,99);
-    return {id:nextId++,name:str(p.name,"Jugador",60),
+    return {id:nextId++,name:str(p.name,"Jugador",60),matchDelta:int(p.matchDelta,0,-1,1),matchNote:str(p.matchNote,"",120),
       pos:["POR","DEF","MED","DEL"].includes(p.pos)?p.pos:"MED",
       ovr,age:int(p.age,24,14,45),pot:int(p.pot,ovr,ovr,99),
       val:num(p.val,0.1,0,10000),salario:num(p.salario,0.01,0,100),
@@ -3299,7 +3305,7 @@ function renderPlantilla(){
     const outPos=inXI&&p.pos!==slots[slotIdx];
     const renewCost=Math.max([0.3,0.12,0.05][(state.division||1)-1],Math.round(p.val*0.09*100)/100);
     return `<div class="player-row ${ui.selectedId===p.id?"selected":""} ${p.inj>0?"injured":""}">
-      <div class="ovr ${ovrClass(p.ovr)}" data-pos="${p.pos}"><b>${p.ovr}</b><span>${p.pos}</span></div>
+      <div class="ovr ${ovrClass(p.ovr)}" data-pos="${p.pos}" title="${p.matchNote?esc(p.matchNote):"Valoración actual"}"><b>${p.ovr}<small style="font-size:12px;margin-left:2px;color:${p.matchDelta>0?"#16a34a":p.matchDelta<0?"#dc2626":"#94a3b8"}">${p.matchDelta>0?"↑":p.matchDelta<0?"↓":"→"}</small></b><span>${p.pos}</span></div>
       <div class="p-main">
         <div class="p-name">${esc(p.name)} ${inXI?'<span class="badge badge-ok">Titular</span>':'<span class="badge" style="background:#1e293b;color:var(--muted)">Suplente</span>'}
         ${outPos?'<span class="badge" style="background:rgba(251,146,60,.18);color:var(--orange)">Fuera de posición −'+posPenalty(p.pos,slots[slotIdx])+'</span>':""}
@@ -3740,18 +3746,26 @@ function prepareManagerSeason(summary){
   m.history.unshift({year:state.year,club:state.userTeam,division:state.division,position:summary.pos,objectiveMet:summary.objectiveMet,reputation:m.reputation});
   m.history=m.history.slice(0,12);
   m.lastEvaluatedYear=state.year;
-  const count=m.reputation>=75?3:m.reputation>=55?2:m.reputation>=35?1:0;
-  const strength=xiInfo().avg;
+  const count=m.reputation>=82?3:m.reputation>=62?2:m.reputation>=38?1:0;
+  const strength=xiInfo().avg,experience=m.seasonsManaged||0;
+  const maxStrength=clamp(54+m.reputation*.36+Math.min(12,experience*1.4),58,98);
+  const maxDivision=m.reputation>=72&&experience>=2?1:m.reputation>=42||experience>=1?2:3;
   const candidates=[];
-  [1,2,3].forEach(div=>(state.divisions[div]||[]).forEach(t=>{
-    if(t.name===state.userTeam||div>state.division)return;
-    const gap=Math.abs((t.str||60)-strength);
-    if(gap<=10+m.reputation*.16)candidates.push({club:t.name,league:state.league,division:div,strength:t.str,gap});
+  Object.keys(LEAGUES).forEach(league=>[1,2,3].forEach(div=>{
+    if(div<maxDivision)return;
+    const raw=div===1?LEAGUES[league].teams:LOWER[league][div];
+    (raw||[]).map(teamObj).forEach(t=>{
+      if(t.name===state.userTeam&&league===state.league&&div===state.division)return;
+      if(t.str>maxStrength)return;
+      const gap=Math.abs(t.str-strength);
+      const seed=Array.from(t.name).reduce((n,ch)=>n+ch.charCodeAt(0),state.year+div*13+league.length*7)%100;
+      const chance=22+Math.round(m.reputation*.42)+Math.min(18,experience*3)+(div===3?8:0);
+      if(seed<=chance)candidates.push({club:t.name,league,division:div,strength:t.str,gap,fit:Math.abs(t.str-maxStrength)});
+    });
   }));
-  candidates.sort((a,b)=>a.gap-b.gap||a.division-b.division);
-  const pool=candidates.slice(0,Math.min(candidates.length,Math.max(count,4)));
-  for(let i=pool.length-1;i>0;i--){const j=ri(0,i);[pool[i],pool[j]]=[pool[j],pool[i]]}
-  m.offers=pool.slice(0,count).map((o,i)=>({...o,id:state.year+"-"+i,contract:2+(m.reputation>=70?1:0),reason:summary.objectiveMet?"Tu temporada y tu reputación han despertado interés.":"El club busca un entrenador con experiencia en la categoría."}));
+  candidates.sort((a,b)=>a.fit-b.fit||a.gap-b.gap||a.division-b.division);
+  m.offers=candidates.slice(0,count).map((o,i)=>({...o,id:state.year+"-"+i,contract:2+(m.reputation>=75?1:0),
+    reason:summary.objectiveMet?"Tu trayectoria y resultados recientes encajan con el proyecto del club.":"El club busca un técnico cuyo perfil y experiencia se ajustan a sus objetivos."}));
   m.offers.forEach(o=>notify("manager","Interés de "+o.club,"El club quiere contratarte para dirigir su primer equipo. Consulta Club → Manager.",{toast:false,browser:false,key:"manager-"+state.year+"-"+o.club,tab:"club",section:"manager"}));
   save();
   return m;
@@ -3816,17 +3830,22 @@ function rejectManagerOffer(index){
   toast("Has rechazado la oferta de "+offer.club+".");
 }
 function managerAvailableClubs(){
-  const m=ensureManagerCareer(),current=xiInfo().avg,items=[];
-  Object.keys(LEAGUES).forEach(league=>{
-    [1,2,3].forEach(div=>{
-      dataTeams(league,div).map(teamObj).forEach(t=>{
-        if(t.name===state.userTeam&&league===state.league&&div===state.division)return;
-        const gap=Math.abs((Number(t.str)||60)-current);
-        if(gap<=23)items.push({league,division:div,club:t.name,strength:t.str,gap});
-      });
+  const m=ensureManagerCareer(),current=xiInfo().avg,items=[],experience=m.seasonsManaged||0;
+  const maxStrength=clamp(54+m.reputation*.36+Math.min(12,experience*1.4),58,98);
+  const minDivision=m.reputation>=72&&experience>=2?1:m.reputation>=42||experience>=1?2:3;
+  Object.keys(LEAGUES).forEach(league=>[1,2,3].forEach(div=>{
+    if(div<minDivision)return;
+    const raw=div===1?LEAGUES[league].teams:LOWER[league][div];
+    (raw||[]).map(teamObj).forEach(t=>{
+      if(t.name===state.userTeam&&league===state.league&&div===state.division)return;
+      if(t.str>maxStrength)return;
+      const gap=Math.abs(t.str-current);
+      const seed=Array.from(t.name).reduce((n,ch)=>n+ch.charCodeAt(0),state.year+div*13+league.length*7)%100;
+      const chance=22+Math.round(m.reputation*.42)+Math.min(18,experience*3)+(div===3?8:0);
+      if(seed<=chance)items.push({league,division:div,club:t.name,strength:t.str,gap,fit:Math.abs(maxStrength-t.str)});
     });
-  });
-  return items.sort((a,b)=>a.gap-b.gap||a.division-b.division).slice(0,10);
+  }));
+  return items.sort((a,b)=>a.fit-b.fit||a.gap-b.gap||a.division-b.division).slice(0,12);
 }
 function managerSwitchClub(league,division,club){
   league=decodeURIComponent(league);club=decodeURIComponent(club);
@@ -4996,29 +5015,34 @@ function simShot(sim,isUser){
   return {xg,goal:false,events};
 }
 function applySimToPlayers(sim,isLeague){
-  const preInj=state.squad.filter(p=>p.inj>0).map(p=>p.id);
-  const preSusp=state.squad.filter(p=>p.susp>0).map(p=>p.id);
+  const preInj=state.squad.filter(p=>p.inj>0).map(p=>p.id),preSusp=state.squad.filter(p=>p.susp>0).map(p=>p.id);
   sim.onPitch.forEach(e=>{sim.minutes[e.id]=(sim.minutes[e.id]||0)+(90-e.entered)});
-  const pressDrain={baja:10,media:13,alta:17}[state.press];
-  const recovery=9+state.facilities.medical*2.5+(staffLvl("physio")-1)*1.2;
+  const pressDrain={baja:10,media:13,alta:17}[state.press],recovery=9+state.facilities.medical*2.5+(staffLvl("physio")-1)*1.2;
   const result=sim.gu>sim.go?1:sim.gu===sim.go?0:-1;
   state.squad.forEach(p=>{
-    const mins=sim.minutes[p.id]||0;
+    const mins=sim.minutes[p.id]||0,played=mins>=20;
+    const goals=sim.scorerIds.filter(id=>id===p.id).length,assistsN=sim.assistIds.filter(id=>id===p.id).length;
     if(mins>0){
-      p.cond=clamp(p.cond-mins/90*pressDrain+recovery*0.35,28,100);
-      p.forma=clamp(p.forma+result*0.14+rand(-0.12,0.12)+(staffLvl("assistant")-1)*0.015,5,9.5);
+      p.cond=clamp(p.cond-mins/90*pressDrain+recovery*.35,28,100);
+      p.forma=clamp(p.forma+result*.14+rand(-.12,.12)+(staffLvl("assistant")-1)*.015,5,9.5);
       p.moral=clamp(p.moral+result*3,20,99);
-    }else{
-      p.cond=clamp(p.cond+recovery,28,100);
-      p.forma=clamp(p.forma+(6.8-p.forma)*0.08,5,9.5);
-    }
+    }else{p.cond=clamp(p.cond+recovery,28,100);p.forma=clamp(p.forma+(6.8-p.forma)*.08,5,9.5)}
+    let performance=played?(result*.42+(mins/90-.55)*.32+(p.forma-6.8)*.16+goals*.72+assistsN*.42):0;
+    if(played&&p.pos==="DEF"&&sim.go===0)performance+=.18;
+    if(played&&p.pos==="POR"&&sim.go===0)performance+=.28;
+    if(played&&p.age>=34)performance-=.08;
+    if(played&&p.age<=22&&p.pot-p.ovr>=5)performance+=.08;
+    let delta=0;
+    if(played&&p.ovr<p.pot&&p.age<=27&&performance>.66&&Math.random()<.30+(p.pot-p.ovr)*.018)delta=1;
+    else if(played&&p.age>=32&&performance<-.62&&Math.random()<.18)delta=-1;
+    else if(played&&p.age>=29&&performance<-.92&&Math.random()<.08)delta=-1;
+    p.matchDelta=delta;
+    p.matchNote=mins<20?"Sin minutos suficientes para una variación":delta>0?"Buen rendimiento, minutos y margen de progresión":delta<0?"Rendimiento discreto y edad: pequeña pérdida":"Valoración estable tras el partido";
+    if(delta){p.ovr=clamp(p.ovr+delta,48,99);p.pot=Math.max(p.pot,p.ovr);p.val=playerValue(p.ovr,p.age,p.pos,p.valueFactor)}
   });
-  sim.scorerIds.forEach(id=>{const p=playerById(id);if(p){p.goles++;p.forma=clamp(p.forma+0.35,5,9.5);p.moral=clamp(p.moral+4,20,99)}});
-  sim.assistIds.forEach(id=>{const p=playerById(id);if(p){p.asist++;p.forma=clamp(p.forma+0.2,5,9.5)}});
-  if(isLeague){
-    preInj.forEach(id=>{const p=playerById(id);if(p&&p.inj>0)p.inj--});
-    preSusp.forEach(id=>{const p=playerById(id);if(p&&p.susp>0)p.susp--});
-  }
+  sim.scorerIds.forEach(id=>{const p=playerById(id);if(p){p.goles++;p.forma=clamp(p.forma+.35,5,9.5);p.moral=clamp(p.moral+4,20,99)}});
+  sim.assistIds.forEach(id=>{const p=playerById(id);if(p){p.asist++;p.forma=clamp(p.forma+.2,5,9.5)}});
+  if(isLeague){preInj.forEach(id=>{const p=playerById(id);if(p&&p.inj>0)p.inj--});preSusp.forEach(id=>{const p=playerById(id);if(p&&p.susp>0)p.susp--})}
   sim.injuries.forEach(({id,weeks})=>{const p=playerById(id);if(p)p.inj=Math.max(p.inj,weeks)});
   sim.reds.forEach(id=>{const p=playerById(id);if(p)p.susp=Math.max(p.susp,1)});
   return result;
