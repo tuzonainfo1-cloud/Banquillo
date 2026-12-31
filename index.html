@@ -3513,7 +3513,7 @@ function renderMercado(){
       <div class="ovr ${ovrClass(p.ovr)}" data-pos="${p.pos}"><b>${p.ovr}</b><span>${p.pos}</span></div>
       <div class="p-main">
         <div class="p-name">${esc(p.name)} ${p.loanListed?'<span class="badge badge-loan">Cedible</span>':""}
-          ${state.lineup.includes(p.id)?'<span class="badge badge-ok">XI</span>':""}</div>
+          ${state.lineup.includes(p.id)?'<span class="badge badge-ok">Titular</span>':""}</div>
         <div class="p-meta"><span>${p.age} años</span><span>Valor ${fmtM2(p.val)}</span>
           <span>Salario ${(p.salario*1000).toFixed(0)} mil€/sem</span></div>
       </div>
