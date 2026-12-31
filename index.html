@@ -1643,7 +1643,11 @@ const FACILITIES={
  medical:{name:"Servicios médicos",base:3.5,desc:()=>"Recuperación física más rápida entre jornadas y lesiones más cortas y menos frecuentes."},
  shop:{name:"Tienda oficial",base:1.6,zero:true,desc:lvl=>lvl?"Camisetas y merchandising: genera ingresos cada jornada según socios y satisfacción de la afición.":"Aún sin tienda: constrúyela para vender camisetas y merchandising cada jornada."},
  museum:{name:"Museo del club",base:2.0,zero:true,desc:lvl=>lvl?"Vitrinas, historia y entradas de museo: ingresos por jornada y orgullo de la afición.":"Un museo con tus trofeos e historia generaría ingresos y orgullo entre los fans."},
- tours:{name:"Tours del estadio",base:1.2,zero:true,desc:lvl=>lvl?"Visitas guiadas al estadio entre semana: ingresos por jornada según tu reputación.":"Abre el estadio a visitas guiadas entre semana para ingresar cada jornada."}
+ tours:{name:"Tours del estadio",base:1.2,zero:true,desc:lvl=>lvl?"Visitas guiadas al estadio entre semana: ingresos por jornada según tu reputación.":"Abre el estadio a visitas guiadas entre semana para ingresar cada jornada."},
+ academy:{name:"Residencia y academia juvenil",base:2.4,zero:true,desc:lvl=>lvl?"Atrae jóvenes de mayor potencial y mejora su adaptación y desarrollo.":"Aloja a los canteranos y amplía la captación de talento joven."},
+ analysis:{name:"Centro de análisis de rendimiento",base:2.1,zero:true,desc:lvl=>lvl?"Analiza rivales y datos físicos para mejorar la preparación táctica.":"Instala tecnología de vídeo y datos para estudiar partidos y rivales."},
+ recovery:{name:"Centro de recuperación y fisioterapia",base:2.8,zero:true,desc:lvl=>lvl?"Reduce el desgaste acumulado y acelera la recuperación entre partidos.":"Equipamiento de fisioterapia para recuperar mejor entre encuentros."},
+ hospitality:{name:"Centro de eventos y hospitality",base:2.0,zero:true,desc:lvl=>lvl?"Genera ingresos adicionales con eventos, visitas corporativas y zonas premium.":"Crea espacios para eventos y experiencias corporativas en el estadio."}
 };
 const FACILITY_MAX=5, SCOUT_COST=0.4, MARKET_REFRESH_COST=0.25;
 /* ---------- Generación de jugadores ---------- */
@@ -4039,13 +4043,6 @@ function renderManager(){
         <div class="ledger-row"><span>Club actual</span><strong class="amt">${esc(state.userTeam)}</strong></div>
         <div class="ledger-row"><span>Objetivo de temporada</span><strong class="amt">${esc(objectiveText())}</strong></div>
         <div class="ledger-row"><span>Confianza de la directiva</span><strong class="amt">${Math.round(state.confidence)}%</strong></div>
-        <div class="card-title" style="margin-top:14px">Herramientas del entrenador</div>
-        <p class="card-sub">Acciones limitadas: úsalas cuando el vestuario o el equipo lo necesiten.</p>
-        <div class="action-grid">
-          <div class="action-card"><strong>🗣️ Charla motivacional</strong><p class="card-sub">Refuerza la moral de la plantilla y la confianza del grupo.</p><button class="btn btn-blue btn-sm" style="width:100%" onclick="managerAction('talk')" ${(m.lastTalkRound&&state.round<m.lastTalkRound+4)?"disabled":""}>${(m.lastTalkRound&&state.round<m.lastTalkRound+4)?"Disponible en J"+(m.lastTalkRound+4):"Dar charla al equipo"}</button></div>
-          <div class="action-card"><strong>📋 Sesión táctica extra</strong><p class="card-sub">Repasa movimientos y automatismos. Cuesta 0,12 M€ y mejora la forma del equipo.</p><button class="btn btn-blue btn-sm" style="width:100%" onclick="managerAction('tactics')" ${state.budget<.12||(m.lastTacticsRound&&state.round<m.lastTacticsRound+4)?"disabled":""}>${(m.lastTacticsRound&&state.round<m.lastTacticsRound+4)?"Disponible en J"+(m.lastTacticsRound+4):"Organizar sesión · 0,12 M€"}</button></div>
-          <div class="action-card"><strong>🤝 Reunión individual</strong><p class="card-sub">Atiende al jugador con la moral más baja. Mejora su ánimo y refuerza el grupo. Cada 5 jornadas.</p><button class="btn btn-blue btn-sm" style="width:100%" onclick="managerAction('individual')" ${(m.lastIndividualRound&&state.round<m.lastIndividualRound+5)?"disabled":""}>${(m.lastIndividualRound&&state.round<m.lastIndividualRound+5)?"Disponible en J"+(m.lastIndividualRound+5):"Reunirse con un jugador"}</button></div>
-          <div class="action-card"><strong>🎙️ Comparecencia ante medios</strong><p class="card-sub">Refuerza la confianza en el proyecto y tu reputación. Cada 6 jornadas.</p><button class="btn btn-blue btn-sm" style="width:100%" onclick="managerAction('media')" ${(m.lastMediaRound&&state.round<m.lastMediaRound+6)?"disabled":""}>${(m.lastMediaRound&&state.round<m.lastMediaRound+6)?"Disponible en J"+(m.lastMediaRound+6):"Hablar con la prensa"}</button></div>
         </div>
       </div>
       <div class="card"><div class="card-title">Mercado de entrenadores</div>${offers}</div>
@@ -4538,7 +4535,7 @@ function ensureSystems(){
   if(!Array.isArray(state.ledger))state.ledger=[];
   if(!Number.isFinite(Number(state.seasonIncome)))state.seasonIncome=0;
   if(!Number.isFinite(Number(state.seasonExpenses)))state.seasonExpenses=0;
-  if(!state.facilities||typeof state.facilities!=="object")state.facilities={stands:1,training:1,medical:1,shop:0,museum:0,tours:0};
+  if(!state.facilities||typeof state.facilities!=="object")state.facilities={stands:1,training:1,medical:1,shop:0,museum:0,tours:0,academy:0,analysis:0,recovery:0,hospitality:0};
   Object.keys(FACILITIES).forEach(k=>{if(!Number.isFinite(Number(state.facilities[k])))state.facilities[k]=FACILITIES[k].zero?0:1;});
   const cl=state.club;
   if(!cl.staff)cl.staff={assistant:1,scout:1,physio:1,sporting:1,press:1};
@@ -5608,7 +5605,10 @@ function drawKnockout(kind){
     const [name,str]=pick(pool);
     opp={name,short:name.slice(0,3).toUpperCase(),str:Math.round((str+stage.opp)/2),c1:"#334155",c2:"#0f172a",cap:50000};
   }
-  comp.draw={opponent:opp,home:Math.random()<0.5,stage:comp.stage};
+  const matchDay=stage.unlock;
+  const matchDate=new Date(state.year,7,15+(matchDay-1)*7);
+  matchDate.setDate(matchDate.getDate()+((6-matchDate.getDay()+7)%7)+ (kind==="cup"?3:4));
+  comp.draw={opponent:opp,home:Math.random()<0.5,stage:comp.stage,round:matchDay,date:matchDate.toISOString().slice(0,10)};
   notify("result","Sorteo: "+title, "Tu rival en "+stage.name+" será "+opp.name+".",{toast:false,tab:"torneos"});
   save();renderAll();toast("Sorteo de "+title+": "+opp.name+".");
 }
@@ -5628,6 +5628,7 @@ function playKnockout(kind){
     toast(stage.name+" se desbloquea en la jornada "+stage.unlock+".");return;
   }
   if(!comp.draw){toast("Primero realiza el sorteo de "+title+".");return}
+  if(comp.draw.round&&state.round<comp.draw.round){toast(title+" se juega en la jornada "+comp.draw.round+".");return}
   const opp=comp.draw.opponent;
   const userHome=!!comp.draw.home;
   const sim=createSim(opp,userHome);
@@ -5641,6 +5642,7 @@ function playKnockout(kind){
     pens=` (penaltis ${pu}-${po})`;
   }
   applySimToPlayers(sim,false);
+  state.squad.forEach(p=>{if(p.inj===0){const recovery=Number(state.facilities.recovery)||0;p.forma=clamp(p.forma-(0.12+Math.max(0,sim.min-70)*.003)+recovery*.045,5,9.5);}});
   sim.injuries.forEach(({id,weeks})=>{
     const pl=playerById(id);
     if(pl)notify("injury","Lesión de "+pl.name,
