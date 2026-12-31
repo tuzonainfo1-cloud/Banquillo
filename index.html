@@ -1043,6 +1043,7 @@ details.fold>summary::-webkit-details-marker{display:none}
             <span class="live-min" id="live-min">0'</span>
           </div>
           <div class="live-attendance" id="live-attendance">👥 Aforo estimado · Preparando el estadio</div>
+          <div class="card-sub" id="live-referee" style="text-align:center;margin:5px 0 9px">⚖️ Equipo arbitral pendiente</div>
           <div class="live-pitch" id="live-pitch" aria-hidden="true">
             <div class="line-mid"></div><div class="circle"></div>
             <div class="box left"></div><div class="box right"></div>
@@ -1835,9 +1836,13 @@ function dataTeams(league,div){return div===1?LEAGUES[league].teams:LOWER[league
 function divisionLabel(div,league){return DIV_NAMES[league||state.league][(div||state.division||1)-1]}
 function tierLabel(div){return ["1ª","2ª","3ª"][(div||state.division||1)-1]}
 function budgetFor(team,div){
-  if(div===1)return Math.round((14+Math.max(0,team.str-72)*2.0)*10)/10;
-  if(div===2)return Math.round((2.2+Math.max(0,team.str-63)*0.55)*100)/100;
-  return Math.round((0.6+Math.max(0,team.str-55)*0.20)*100)/100;
+  const strength=Number(team&&team.str)||60;
+  const name=String(team&&team.name||"");
+  const marketSize=/real madrid|barcelona|manchester|liverpool|arsenal|chelsea|bayern|dortmund|juventus|milan|inter|psg|atl.tico|atletico/i.test(name)?1.22:1;
+  const base=div===1?8.5+Math.max(0,strength-68)*1.45:
+    div===2?0.75+Math.max(0,strength-58)*0.28:
+    0.18+Math.max(0,strength-52)*0.075;
+  return Math.round(base*marketSize*100)/100;
 }
 function objectiveFor(rank,div){
   if(div===1)return clamp(rank,1,16);
@@ -4289,6 +4294,12 @@ function ensureSystems(){
   if(!Array.isArray(state.notifKeys))state.notifKeys=[];
   if(state.notifSeq==null)state.notifSeq=state.notifications.reduce((m,n)=>Math.max(m,n.id||0),0);
   if(state.browserNotifs==null)state.browserNotifs=false;
+  if(!state.economyAdjustedV2){
+    const fair=budgetFor(teamByName(state.userTeam),state.division||1);
+    if(!Number.isFinite(Number(state.budget))||Number(state.budget)>fair*1.65)
+      state.budget=fair;
+    state.economyAdjustedV2=true;
+  }
   if(!state.club)state.club=defaultClub(teamByName(state.userTeam),state.division||1);
   const cl=state.club;
   if(!cl.staff)cl.staff={assistant:1,scout:1,physio:1,sporting:1,press:1};
@@ -4762,7 +4773,9 @@ function createSim(opp,userHome){
     usedOut:new Set(),subs:0,minutes:{},
     shotsU:0,shotsO:0,onU:0,onO:0,xgU:0,xgO:0,possU:0,cornersU:0,cornersO:0,
     cardsU:0,cardsO:0,yellows:{},scorers:[],scorerIds:[],assistIds:[],
-    injuries:[],reds:[],oppReds:0,momentum:[],ball:{x:50,y:50},
+    referee:pick(["Javier Rojas","Daniel Martín","Alejandro Muñiz","Sergio Herrera","Carlos del Cerro","Pablo González"]),
+    refereeStyle:pick(["dialogante","estricto","permisivo"]),
+    foulsU:0,foulsO:0,injuries:[],reds:[],oppReds:0,momentum:[],ball:{x:50,y:50},
     oppAtt:oppStr+(userHome?0:1.1),oppDef:oppStr+(userHome?0:0.7),oppMid:oppStr,
     att:0,def:0,mid:0,feed:[]
   };
@@ -4814,7 +4827,19 @@ function simStep(sim){
   else if(Math.random()<pO){const r=simShot(sim,false);mxgO=r.xg;events.push(...r.events);if(r.goal)goal="opp"}
   sim.momentum.push({u:mxgU,o:mxgO});
 
-  /* Tarjetas */
+  /* Faltas, criterio arbitral y tarjetas */
+  if(Math.random()<0.052){
+    const userFoul=Math.random()<0.5;
+    if(userFoul)sim.foulsU++;else sim.foulsO++;
+    const strict=sim.refereeStyle==="estricto"?1.25:sim.refereeStyle==="permisivo"?.78:1;
+    const cautionChance=0.16*strict;
+    if(Math.random()<0.48){
+      const teamName=userFoul?state.userTeam:sim.opp.name;
+      events.push({html:"Falta de "+esc(teamName)+". El árbitro "+(sim.refereeStyle==="estricto"?"señala la infracción sin dudar.":"detiene el juego y concede la falta."),cls:""});
+    }else if(Math.random()<cautionChance){
+      events.push({html:"El colegiado llama la atención a un jugador por reiteración de faltas.",cls:""});
+    }
+  }
   if(Math.random()<0.021&&sim.onPitch.length){
     const entry=weightedPick(sim.onPitch,e=>{const p=playerById(e.id);
       return p.pos==="DEF"?3:p.pos==="MED"?2.4:p.pos==="DEL"?1:0.25});
@@ -5066,6 +5091,7 @@ function startLive(){
   buildLivePitch(sim);
   $("live-feed").innerHTML="";
   addFeed(`Comienza el partido: ${esc(scoreLine(sim))}. Atacas hacia la derecha.`,0,"");
+  addFeed(`Árbitro: ${esc(sim.referee)}. Criterio ${sim.refereeStyle==="estricto"?"estricto":sim.refereeStyle==="permisivo"?"permisivo":"dialogante"}.`,0,"");
   addFeed(`Tu XI valora ${xiInfo().avg.toFixed(1)}; ${esc(opp.name)} tiene fuerza ${opp.str}. Mentalidad ${state.mentality}, presión ${state.press}.`,0,"");
   resetLiveControls();
   updateLiveUI(sim);
@@ -5155,6 +5181,8 @@ function updateLiveUI(sim){
       `<span class="ls-name">${esc(awayT.short)}</span>`+crestHTML(awayT);
   }
   $("live-min").textContent=sim.min>=90?"Final":sim.min+"'";
+  const ref=$("live-referee");
+  if(ref)ref.textContent="⚖️ Árbitro: "+sim.referee+" · "+(sim.refereeStyle==="estricto"?"criterio estricto":sim.refereeStyle==="permisivo"?"criterio permisivo":"criterio dialogante");
   $("subs-used").textContent=sim.subs;
   const coords=FORMATIONS[state.formation].coords;
   const onSlots=new Set(sim.onPitch.map(e=>e.slot));
