@@ -276,7 +276,16 @@ label.field select,label.field input{text-transform:none;letter-spacing:0;color:
   .p-actions .btn-sm{min-width:74px;padding:8px 9px;font-size:11.5px}
   .p-bars{grid-template-columns:1fr}
 }
-.market-card .p-name{font-size:16px}
+.market-card .p-name{font-size:16px;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3;max-width:100%}
+.market-card .p-main{min-width:0;flex:1 1 180px}
+.market-card>div:first-child{min-width:0;flex-wrap:wrap}
+.market-card .price{white-space:nowrap}
+.section-alerts{margin:12px 0 4px;padding:12px 14px;border:1px solid rgba(245,158,11,.48);border-left:4px solid #f59e0b;border-radius:12px;background:rgba(245,158,11,.10);color:var(--text)}
+.section-alerts-title{font-size:12px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;margin-bottom:7px}
+.section-alert-row{display:flex;flex-direction:column;gap:2px;padding:7px 0;border-top:1px solid rgba(245,158,11,.18);font-size:12px}
+.section-alert-row b{font-size:12px}
+.section-alert-row span{color:var(--muted);line-height:1.4}
+@media(max-width:560px){.market-card>div:first-child{align-items:flex-start;gap:9px}.market-card .p-name{font-size:15px;overflow-wrap:anywhere;word-break:normal}.market-card .p-main{flex-basis:calc(100% - 65px)}.market-card .star-btn{margin-left:auto}.section-alerts{position:relative;margin:12px 0 5px;padding:11px 12px}}
 .price{color:#4ade80;font-weight:900;font-size:15px}
 .pot-bar{margin-top:8px}
 
@@ -1709,7 +1718,11 @@ const FORMATIONS={
 "3-5-2":{slots:["POR","DEF","DEF","DEF","MED","MED","MED","MED","MED","DEL","DEL"],
  coords:[[50,89],[26,74],[50,78],[74,74],[12,48],[34,53],[50,57],[66,53],[88,48],[35,20],[65,20]],att:0.3,def:0.4,note:"Carrileros largos y superioridad en el medio."},
 "5-3-2":{slots:["POR","DEF","DEF","DEF","DEF","DEF","MED","MED","MED","DEL","DEL"],
- coords:[[50,89],[12,68],[32,76],[50,79],[68,76],[88,68],[30,50],[50,54],[70,50],[35,20],[65,20]],att:-0.6,def:1.0,note:"Bloque bajo muy sólido; cuesta generar ocasiones."}
+ coords:[[50,89],[12,68],[32,76],[50,79],[68,76],[88,68],[30,50],[50,54],[70,50],[35,20],[65,20]],att:-0.6,def:1.0,note:"Bloque bajo muy sólido; cuesta generar ocasiones."},
+"4-1-4-1":{slots:["POR","DEF","DEF","DEF","DEF","MED","MED","MED","MED","MED","DEL"],
+ coords:[[50,90],[14,71],[38,76],[62,76],[86,71],[50,60],[15,43],[38,47],[62,47],[85,43],[50,17]],att:-0.1,def:0.8,note:"Un pivote protege a la defensa y cuatro centrocampistas equilibran las bandas."},
+"3-4-3":{slots:["POR","DEF","DEF","DEF","MED","MED","MED","MED","DEL","DEL","DEL"],
+ coords:[[50,90],[24,73],[50,78],[76,73],[15,49],[38,55],[62,55],[85,49],[18,21],[50,15],[82,21]],att:1.0,def:-0.5,note:"Tres delanteros y carrileros ofensivos: máxima amplitud y presión arriba."}
 };
 const POS_ORDER={POR:0,DEF:1,MED:2,DEL:3};
 const POS_LABEL={POR:"Portero",DEF:"Defensa",MED:"Medio",DEL:"Delantero"};
@@ -3026,6 +3039,13 @@ function notify(type,title,text,opts){
   if(important&&opts.browser!==false)sendBrowserNotification(item.title,item.text);
   return item;
 }
+function sectionAlertsHTML(tab,section){
+  const list=(state&&Array.isArray(state.notifications)?state.notifications:[]).filter(n=>!n.read&&n.tab===tab&&(!section||!n.section||n.section===section)).slice(0,4);
+  const extra=[];
+  if(tab==="plantilla")(state.squad||[]).filter(p=>p.inj>0||p.susp>0).forEach(p=>extra.push({title:p.inj>0?"Jugador lesionado":"Jugador sancionado",text:p.name+" · "+(p.inj>0?"baja "+p.inj+" jornada(s)":"no disponible por sanción")}));
+  const rows=extra.concat(list).slice(0,5);if(!rows.length)return "";
+  return '<div class="section-alerts" role="status"><div class="section-alerts-title">🔔 Avisos pendientes</div>'+rows.map(n=>'<div class="section-alert-row"><b>'+esc(n.title)+'</b><span>'+esc(n.text)+'</span></div>').join("")+'</div>';
+}
 function openNotifications(){
   if(!state)return;
   const list=Array.isArray(state.notifications)?state.notifications:[];
@@ -3576,7 +3596,8 @@ function renderPlantilla(){
         </span>
       </div>
     </div>`;
-  }).join("");
+  }).join("")
+  $("squad-list").insertAdjacentHTML("beforeend",sectionAlertsHTML("plantilla"));;
 }
 function togglePlayerMore(btn){
   const row=btn.closest(".player-row");
@@ -3638,6 +3659,7 @@ function renderCantera(){
         ${state.squad.length>=30?"Plantilla llena (30)":"Subir al primer equipo"}</button>
     </div>`).join("")
     :'<div class="card"><p class="empty">La academia está vacía. Ojea juveniles para repoblarla.</p></div>';
+  $("academy-container").insertAdjacentHTML("beforeend",sectionAlertsHTML("cantera","academia"));
 }
 function marketWindow(){
   const r=state.round;
@@ -3720,6 +3742,7 @@ function renderMercado(){
   else items.sort((a,b)=>b.pot-a.pot);
   $("market-container").innerHTML=items.length?items.map(marketCardHTML).join("")
     :'<div class="card"><p class="empty">Ningún jugador coincide con la búsqueda. Prueba con otro nombre o actualiza la lista.</p></div>';
+  $("market-container").insertAdjacentHTML("beforeend",sectionAlertsHTML("mercado","disponibles"));
 
   /* --- Ofertas recibidas + cesiones de salida --- */
   const offerCards=state.offers.length?state.offers.map((o,i)=>{
@@ -4413,7 +4436,7 @@ function renderAll(){
     ["cantera",renderCantera],["mercado",renderMercado],["torneos",renderTorneos],["club",renderClub]
   ];
   sections.forEach(([name,fn])=>{
-    try{fn()}catch(err){
+    try{fn();if(name==="torneos")$("torneos-copas").insertAdjacentHTML("beforeend",sectionAlertsHTML("torneos"));}catch(err){
       console.error("Banquillo Manager: error al dibujar "+name,err);
       const pane=document.querySelector('[aria-label="'+name.charAt(0).toUpperCase()+name.slice(1)+'"]');
       if(pane&&name!=="cabecera"&&!pane.dataset.renderError){
@@ -4530,6 +4553,7 @@ function addYouth(promising){
     clamp(ovr+ri(10,21)+state.facilities.training+(staffLvl("scout")-1),ovr+5,95-offset),nation);
   p.canterano=true;
   state.academy.push(p);
+  notify("news","Nuevo canterano en la academia",p.name+" se incorpora a la cantera: "+p.age+" años, "+POS_LABEL[p.pos]+", potencial "+p.pot+".",{toast:false,browser:false,tab:"cantera",section:"academia",key:"academy-new-"+state.year+"-"+state.round+"-"+p.id});
   return p;
 }
 function scoutYouth(){
@@ -4558,6 +4582,7 @@ function refreshMarket(){
   if(state.budget<marketRefreshCost()){toast("Presupuesto insuficiente para actualizar la lista.");return}
   spend(marketRefreshCost(),"Actualización del mercado");
   state.market=genMarket();
+  notify("market","Nuevos jugadores disponibles","Se ha actualizado el mercado con "+state.market.length+" futbolistas. Revisa las nuevas incorporaciones y sus perfiles.",{toast:false,browser:false,tab:"mercado",section:"disponibles",key:"market-refresh-"+state.year+"-"+state.round+"-"+state.market.length});
   const kept=state.watchlist.filter(w=>state.market.some(m=>m.name===w.name));
   const lost=state.watchlist.length-kept.length;
   state.watchlist=kept;
