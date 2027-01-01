@@ -157,7 +157,7 @@ function effectText(e){
 /* ---------- Liga juvenil: calendario, resultados y clasificación ---------- */
 var YOUTH_CLUBS=["Atlético Norte","Deportivo Central","Unión Juvenil","Real Montaña","Sporting Bahía","Ciudad del Río","CD Horizonte"];
 function youthLeague(d){
-  if(!d.youthLeague||!Array.isArray(d.youthLeague.teams)||!Array.isArray(d.youthLeague.rounds)){
+  if(!d.youthLeague||d.youthLeague.season!==state.year||!Array.isArray(d.youthLeague.teams)||!Array.isArray(d.youthLeague.rounds)){
     var names=["Juvenil "+state.userTeam].concat(YOUTH_CLUBS),teams=names.map(function(name,i){
       return {id:"y"+i,name:name,strength:i===0?0:ri(55,68),pj:0,pg:0,pe:0,pp:0,gf:0,gc:0,pts:0,form:[]};
     });
@@ -199,7 +199,6 @@ function playYouthRound(d,round){
     home.form=home.form.slice(-5);away.form=away.form.slice(-5);
     if(home.id==="y0"||away.id==="y0"){
       var us=home.id==="y0"?hg:ag,them=home.id==="y0"?ag:hg;
-      league.played.push(round);
       var opponent=home.id==="y0"?away.name:home.name;
       league.last={round:round,opponent:opponent,score:us+" - "+them,home:home.id==="y0"};
       paper("CANTERA","Resultado juvenil: "+us+" - "+them,(home.id==="y0"?"Juvenil "+state.userTeam+"":"")+(home.id==="y0"?"":"Juvenil "+state.userTeam+" ")+(home.id==="y0"?"contra ":"visitó a ")+opponent+". Jornada "+round+".");
@@ -212,7 +211,7 @@ function renderYouthLeague(){
   var host=document.getElementById("youth-development");if(!host||!state)return;
   var d=ensure(),league=youthLeague(d);
   var table=league.teams.slice().sort(function(a,b){return b.pts-a.pts||(b.gf-b.gc)-(a.gf-a.gc)||b.gf-a.gf});
-  var my=league.teams[0],next=league.rounds[Math.min(league.played.length,13)]||[];
+  var my=league.teams[0],nextRound=league.last?Math.min(league.last.round,13):0,next=league.rounds[nextRound]||[];
   var nextGame=next.find(function(pair){return pair[0]==="y0"||pair[1]==="y0"});
   var nextTeam=nextGame?league.teams.find(function(t){return t.id===(nextGame[0]==="y0"?nextGame[1]:nextGame[0])}):null;
   var last=league.last;
