@@ -3531,9 +3531,6 @@ function renderPlantilla(){
           <span class="only-m">Condición ${Math.round(p.cond)}% · Moral ${Math.round(p.moral)}%</span>
           <span class="meta-2">Potencial ${p.pot}</span>
         </div>
-        <div class="player-attributes" aria-label="Atributos del jugador">
-          ${[["Técnica","technical"],["Pase","passing"],["Tiro","shooting"],["Defensa","defending"],["Físico","physical"],["Velocidad","pace"]].map(([label,key])=>`<div class="attribute-chip"><span>${label}</span><b>${attrs[key]}</b></div>`).join("")}
-        </div>
         <div class="p-bars">
           <div><div class="bl"><span>Condición</span><span>${Math.round(p.cond)}%</span></div>
             <div class="bar ${condClass(p.cond)}" style="height:6px"><i style="width:${p.cond}%"></i></div></div>
@@ -3642,8 +3639,8 @@ function marketCardHTML(m){
           ${m.offers?'<span style="color:var(--orange)">'+m.offers+' oferta(s) rechazada(s): el precio ha subido</span>':""}
           ${m.interest?'<span style="color:var(--orange)">Otro club lo sigue: si tardas, puede encarecerse</span>':""}</div>
       </div>
-      <div style="text-align:right;flex:none"><div class="price">${fmtM(m.ask)}</div>
-        <div class="card-sub">valor ${fmtM(m.val)}</div></div>
+      <div style="text-align:right;flex:none"><div class="price">${fmtM2(m.ask)}</div>
+        <div class="card-sub">valor estimado ${fmtM2(m.val)}</div></div>
       <button class="star-btn ${watched?"on":""}" data-name="${esc(m.name)}" onclick="toggleWatch(this.dataset.name)"
         aria-label="${watched?"Dejar de seguir a":"Seguir a"} ${esc(m.name)}" title="Lista de seguimiento">★</button>
     </div>
@@ -4447,9 +4444,11 @@ function confirmSell(id){
   const p=playerById(id);if(!p)return;
   if(p.loanFrom){toast(p.name+" está cedido por "+p.loanFrom+": no es tuyo para venderlo.");return}
   if(state.squad.length<=16){toast("No puedes vender: la plantilla quedaría por debajo de 16 jugadores.");return}
-  const demand= p.listed?rand(0.96,1.16):rand(0.78,1.08);
-  const ageRisk=p.age>=33?0.90:p.age>=30?0.96:1;
-  const offer=Math.max(0.03,Math.round(p.val*demand*ageRisk*100)/100);
+  const demand= p.listed?rand(0.98,1.15):rand(0.76,1.02);
+  const ageRisk=p.age>=35?0.72:p.age>=33?0.82:p.age>=30?0.91:p.age<=23?1.08:1;
+  const contractFactor=p.years<=1?0.78:p.years>=4?1.06:1;
+  const performanceFactor=clamp(1+(p.forma-6.8)*0.035,0.88,1.10);
+  const offer=Math.max(0.01,Math.round(p.val*demand*ageRisk*contractFactor*performanceFactor*100)/100);
   openModal(`<h2 id="modal-title">Vender a ${esc(p.name)}</h2>
     <p>Oferta negociada: <strong style="color:#4ade80">${fmtM2(offer)}</strong> por ${esc(p.name)}
     (${p.pos}, valoración ${p.ovr}, ${p.age} años, valor individual ${fmtM2(p.val)}). El importe varía según edad, demanda y si lo has puesto en venta.
@@ -4547,7 +4546,7 @@ function signPlayer(idx,price){
   if(state.squad.length>=30){toast("Plantilla llena (30). Vende a alguien antes de fichar.");return false}
   spend(price,"Fichaje de "+m.name);
   const {ask,club,offers,interest,...player}=m;
-  player.years=4;player.val=playerValue(player.ovr,player.age,player.pos);
+  player.years=4;player.val=playerValue(player.ovr,player.age,player.pos,player.valueFactor);
   player.cond=ri(90,100);player.moral=80;player.goles=0;player.asist=0;player.inj=0;player.susp=0;
   player.listed=false;player.loanListed=false;player.loanFrom=null;
   state.squad.push(player);
