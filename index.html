@@ -1110,6 +1110,47 @@ details.fold>summary::-webkit-details-marker{display:none}
 .confetti-piece{position:absolute;top:-18px;width:9px;height:15px;border-radius:2px;animation:confetti-fall 3.8s cubic-bezier(.15,.65,.35,1) forwards;transform:rotate(0deg)}
 @keyframes confetti-fall{0%{transform:translate3d(0,-5vh,0) rotate(0deg);opacity:1}85%{opacity:1}100%{transform:translate3d(var(--drift),108vh,0) rotate(820deg);opacity:0}}
 
+
+/* Marcador compacto: nombres de ambos clubes siempre visibles en móvil */
+@media(max-width:560px){
+  .match-banner{padding:13px 9px;border-radius:15px}
+  .scoreboard{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px;align-items:center}
+  .club-side{width:auto;min-width:0;gap:5px;padding:0 2px}
+  .club-side .crest-svg{width:37px;height:37px}
+  .club-name{display:block;width:100%;max-width:100%;font-size:clamp(10px,2.9vw,12px);line-height:1.18;overflow-wrap:anywhere;white-space:normal}
+  .club-str{font-size:9.5px}
+  .score-pill{min-width:0;padding:7px 8px;font-size:clamp(18px,5.4vw,22px);letter-spacing:1px;border-radius:11px;white-space:nowrap}
+  .score-sub{font-size:10px;margin-top:4px}
+}
+@media(max-width:380px){
+  .match-banner{padding:11px 6px}
+  .scoreboard{gap:3px}
+  .club-side .crest-svg{width:32px;height:32px}
+  .club-name{font-size:10px}
+  .score-pill{font-size:18px;padding:6px 6px}
+}
+.youth-league-table{width:100%;border-collapse:collapse;font-size:12px}
+.youth-league-table th,.youth-league-table td{padding:7px 5px;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap}
+.youth-league-table th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.35px}
+.youth-league-table td:nth-child(2),.youth-league-table th:nth-child(2){text-align:left;white-space:normal}
+.youth-rank{font-weight:900;color:var(--muted);width:22px}
+.youth-team-user{color:#4ade80;font-weight:900}
+.youth-form{display:inline-flex;gap:3px}
+.youth-form i{font-style:normal;width:17px;height:17px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;background:var(--surface3)}
+.youth-form .w{background:rgba(34,197,94,.2);color:#4ade80}
+.youth-form .d{background:rgba(250,204,21,.18);color:var(--gold)}
+.youth-form .l{background:rgba(248,113,113,.18);color:var(--red)}
+.youth-fixture{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+.youth-fixture:last-child{border-bottom:0}
+.youth-fixture .yf-teams{min-width:0;flex:1}
+.youth-fixture .yf-score{font-weight:900;font-variant-numeric:tabular-nums;background:var(--surface3);padding:4px 8px;border-radius:7px;white-space:nowrap}
+.youth-league-scroll{overflow-x:auto}
+@media(max-width:560px){
+  .youth-league-table{font-size:11px}
+  .youth-league-table th,.youth-league-table td{padding:6px 3px}
+  .youth-league-table .youth-hide-mobile{display:none}
+}
+
 </style>
 </head>
 <body>
