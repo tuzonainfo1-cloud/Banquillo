@@ -248,7 +248,27 @@ label.field select,label.field input{text-transform:none;letter-spacing:0;color:
 .market-window-alert.closing{background:#fee2e2!important;border-color:#dc2626!important;color:#7f1d1d!important;box-shadow:0 0 0 2px rgba(220,38,38,.16),0 5px 16px rgba(127,29,29,.12)}
 .market-window-alert.opening{background:#dbeafe!important;border-color:#2563eb!important;color:#1e3a8a!important}
 .market-window-alert.active{background:#dcfce7!important;border-color:#16a34a!important;color:#14532d!important}
-.market-window-alert.closed{background:#e2e8f0!important;border-color:#64748b!important;color:#1e293b!important}
+.market-window-alert.closed{background:#fee2e2!important;border-color:#dc2626!important;color:#7f1d1d!important;box-shadow:0 0 0 2px rgba(220,38,38,.16),0 5px 16px rgba(127,29,29,.12)}
+.market-window-alert.closed strong{color:#991b1b!important}
+.market-window-alert{font-size:14px;padding:15px 16px;box-shadow:0 5px 16px rgba(127,29,29,.10)}
+.manager-trophies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0 14px}
+.manager-trophy{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid rgba(250,204,21,.3);border-radius:12px;background:linear-gradient(135deg,rgba(250,204,21,.13),rgba(250,204,21,.035));min-width:0}
+.manager-trophy .trophy-icon{font-size:24px;flex:none}
+.manager-trophy b{display:block;font-size:12px;line-height:1.3}
+.manager-trophy small{display:block;color:var(--muted);font-size:10px;margin-top:3px;line-height:1.35}
+@media(max-width:560px){.manager-trophies{grid-template-columns:1fr}}
+#club-subnav .sec-manager{background:#fef3c7;color:#78350f;border-color:#f59e0b}
+#club-subnav .sec-manager.active{background:#facc15;color:#422006;border-color:#ca8a04}
+#club-subnav .sec-aficion{background:#fee2e2;color:#7f1d1d;border-color:#f87171}
+#club-subnav .sec-aficion.active{background:#f87171;color:#450a0a;border-color:#dc2626}
+#club-subnav .sec-oficina{background:#dbeafe;color:#1e3a8a;border-color:#60a5fa}
+#club-subnav .sec-oficina.active{background:#60a5fa;color:#172554;border-color:#2563eb}
+#club-subnav .sec-patrocinios{background:#dcfce7;color:#14532d;border-color:#4ade80}
+#club-subnav .sec-patrocinios.active{background:#4ade80;color:#052e16;border-color:#16a34a}
+#club-subnav .sec-instalaciones{background:#e7d3bd;color:#5b3518;border-color:#b78a5a}
+#club-subnav .sec-instalaciones.active{background:#c49a6c;color:#3b2411;border-color:#8b5e34}
+#club-subnav .sec-ajustes{background:#e2e8f0;color:#334155;border-color:#94a3b8}
+#club-subnav .sec-ajustes.active{background:#94a3b8;color:#0f172a;border-color:#64748b}
 .live-tactics .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .live-tactics .field{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:11px;color:var(--muted);font-weight:800}
 .live-tactics select{width:100%;min-width:0;min-height:42px}
@@ -4007,8 +4027,28 @@ function ensureManagerCareer(){
       reason:typeof o.reason==="string"&&o.reason?o.reason:"El club busca un entrenador para su proyecto deportivo."})).slice(0,8);
   if(!Array.isArray(m.history))m.history=[];
   m.history=m.history.filter(h=>h&&typeof h==="object").map(h=>({...h,club:typeof h.club==="string"&&h.club?h.club:"Carrera"})).slice(0,20);
+  if(!Array.isArray(m.trophies))m.trophies=[];
+  m.trophies=m.trophies.filter(t=>t&&typeof t==="object").slice(0,60);
   if(!m.club)m.club=state.userTeam;
   return m;
+}
+function recordManagerSeasonAwards(summary){
+  const m=ensureManagerCareer(),year=state.year;
+  if(m.awardedYear===year)return [];
+  const awards=[];
+  if(summary.pos===1)awards.push({name:"Mejor entrenador de "+divisionLabel(summary.sim.userDiv),detail:"Campeón de liga",icon:"🏆"});
+  else if(summary.sim.newDivision<summary.sim.userDiv)awards.push({name:"Entrenador del año",detail:"Ascenso de categoría",icon:"🥇"});
+  if(state.cup&&state.cup.champion)awards.push({name:"Mejor entrenador de Copa",detail:"Campeón de Copa",icon:"🏆"});
+  if(state.euro&&state.euro.champion)awards.push({name:"Mejor entrenador de Europa",detail:"Campeón continental",icon:"🌟"});
+  if(summary.objectiveMet&&summary.pos<=3&&!awards.length)awards.push({name:"Premio a la excelencia",detail:"Objetivos deportivos superados con una gran clasificación",icon:"⭐"});
+  awards.forEach(a=>m.trophies.unshift({...a,year,club:state.userTeam}));
+  m.trophies=m.trophies.slice(0,60);m.awardedYear=year;
+  if(awards.length){
+    const names=awards.map(a=>a.name).join(" · ");
+    paper("PREMIOS","Reconocimiento al entrenador",state.userTeam+" recibe "+names+". ¡El entrenador suma "+awards.length+" nuevo(s) reconocimiento(s) a su trayectoria!");
+    notify("manager","¡Premio para el entrenador!",names,{toast:false,browser:false,tab:"club",section:"manager",key:"manager-awards-"+year});
+  }
+  return awards;
 }
 function prepareManagerSeason(summary){
   const m=ensureManagerCareer();
@@ -4210,6 +4250,8 @@ function renderManager(){
           <div class="stat-tile"><b>${m.history.filter(x=>x.position===1).length}</b><span>Primeros puestos</span></div>
           <div class="stat-tile"><b>${m.history.length}</b><span>Etapas registradas</span></div>
         </div>
+        <div class="card-title" style="margin-top:14px">Palmarés del entrenador</div>
+        <div class="manager-trophies">${m.trophies.length?m.trophies.map(t=>`<div class="manager-trophy"><span class="trophy-icon">${esc(t.icon||"🏆")}</span><div><b>${esc(t.name)}</b><small>${esc(t.detail||"Reconocimiento")} · ${esc(t.club||state.userTeam)} · ${esc(t.year||"")}</small></div></div>`).join(""):'<p class="empty">Todavía no hay premios. Los títulos, ascensos y grandes temporadas te permitirán ganar reconocimientos.</p>'}</div>
         <div class="card-title" style="margin-top:14px">Estado profesional</div>
         <div class="ledger-row"><span>Situación</span><strong class="amt">${m.unemployed?"Entrenador libre":"En activo"}</strong></div>
         <div class="ledger-row"><span>Club actual</span><strong class="amt">${esc(state.userTeam)}</strong></div>
@@ -4246,7 +4288,7 @@ function renderClub(){
     </div>`;
   const secs=[["manager","Manager"],["aficion","Afición"],["oficina","Oficina"],["patrocinios","Economía"],["instalaciones","Instalaciones"],["ajustes","Ajustes"]];
   $("club-subnav").innerHTML=secs.map(([id,label])=>
-    `<button class="subnav-btn ${ui.clubSection===id?"active":""}" onclick="setClubSection('${id}')"
+    `<button class="subnav-btn sec-${id} ${ui.clubSection===id?"active":""}" onclick="setClubSection('${id}')"
       aria-pressed="${ui.clubSection===id}">${label}</button>`).join("");
   ["manager","aficion","oficina","patrocinios","instalaciones","ajustes"].forEach(id=>{
     $("club-"+id).style.display=ui.clubSection===id?"block":"none";
@@ -5999,6 +6041,7 @@ function computeSummary(){
 function showSeasonSummary(){
   if(state.round<=38){toast("La temporada se cierra tras la jornada 38 (vas por la "+state.round+").");return}
   const s=computeSummary(),sim=s.sim;
+  recordManagerSeasonAwards(s);
   save();
   const up=sim.newDivision<sim.userDiv,down=sim.newDivision>sim.userDiv;
   if(state.celebratedSeason!==state.year&&(s.pos===1||up||state.cup.champion||state.euro.champion)){
