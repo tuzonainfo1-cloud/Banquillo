@@ -153,7 +153,88 @@ function effectText(e){
 }
 
 /* ---------- Semana ---------- */
+
+/* ---------- Liga juvenil: calendario, resultados y clasificación ---------- */
+var YOUTH_CLUBS=["Atlético Norte","Deportivo Central","Unión Juvenil","Real Montaña","Sporting Bahía","Ciudad del Río","CD Horizonte"];
+function youthLeague(d){
+  if(!d.youthLeague||!Array.isArray(d.youthLeague.teams)||!Array.isArray(d.youthLeague.rounds)){
+    var names=["Juvenil "+state.userTeam].concat(YOUTH_CLUBS),teams=names.map(function(name,i){
+      return {id:"y"+i,name:name,strength:i===0?0:ri(55,68),pj:0,pg:0,pe:0,pp:0,gf:0,gc:0,pts:0,form:[]};
+    });
+    var rotation=teams.map(function(t){return t.id}),rounds=[];
+    for(var r=0;r<7;r++){
+      var games=[];
+      for(var j=0;j<4;j++)games.push([rotation[j],rotation[7-j]]);
+      rounds.push(games);
+      rotation=[rotation[0],rotation[7]].concat(rotation.slice(1,7));
+    }
+    var first=rounds.map(function(g){return g.map(function(pair){return pair.slice()})});
+    rounds=rounds.concat(first.map(function(g){return g.map(function(pair){return [pair[1],pair[0]]})}));
+    d.youthLeague={teams:teams,rounds:rounds,played:[],season:state.year};
+    save();
+  }
+  return d.youthLeague;
+}
+function youthScore(strength,opponent,home){
+  var x=1.15+(strength-opponent)/15+(home?.18:0)+(Math.random()-.5)*1.5;
+  return clamp(Math.round(x),0,5);
+}
+function playYouthRound(d,round){
+  if(round<1||round>14)return;
+  var league=youthLeague(d);
+  if(league.season!==state.year)return;
+  if(league.played.indexOf(round)>=0)return;
+  var academy=state.academy||[],my=league.teams[0];
+  var avg=academy.length?academy.reduce(function(s,p){return s+num(p.ovr)},0)/academy.length:57;
+  my.strength=clamp(avg+(num(state.facilities&&state.facilities.academy)||0)*1.8,48,82);
+  var games=league.rounds[round-1]||[];
+  games.forEach(function(pair){
+    var home=league.teams.find(function(t){return t.id===pair[0]}),away=league.teams.find(function(t){return t.id===pair[1]});
+    if(!home||!away)return;
+    var hg=youthScore(home.strength,away.strength,true),ag=youthScore(away.strength,home.strength,false);
+    home.pj++;away.pj++;home.gf+=hg;home.gc+=ag;away.gf+=ag;away.gc+=hg;
+    if(hg>ag){home.pg++;away.pp++;home.pts+=3;home.form.push("W");away.form.push("L")}
+    else if(hg<ag){away.pg++;home.pp++;away.pts+=3;home.form.push("L");away.form.push("W")}
+    else{home.pe++;away.pe++;home.pts++;away.pts++;home.form.push("D");away.form.push("D")}
+    home.form=home.form.slice(-5);away.form=away.form.slice(-5);
+    if(home.id==="y0"||away.id==="y0"){
+      var us=home.id==="y0"?hg:ag,them=home.id==="y0"?ag:hg;
+      league.played.push(round);
+      var opponent=home.id==="y0"?away.name:home.name;
+      league.last={round:round,opponent:opponent,score:us+" - "+them,home:home.id==="y0"};
+      paper("CANTERA","Resultado juvenil: "+us+" - "+them,(home.id==="y0"?"Juvenil "+state.userTeam+"":"")+(home.id==="y0"?"":"Juvenil "+state.userTeam+" ")+(home.id==="y0"?"contra ":"visitó a ")+opponent+". Jornada "+round+".");
+    }
+  });
+  league.played.push(round);
+  save();
+}
+function renderYouthLeague(){
+  var host=document.getElementById("youth-development");if(!host||!state)return;
+  var d=ensure(),league=youthLeague(d);
+  var table=league.teams.slice().sort(function(a,b){return b.pts-a.pts||(b.gf-b.gc)-(a.gf-a.gc)||b.gf-a.gf});
+  var my=league.teams[0],next=league.rounds[Math.min(league.played.length,13)]||[];
+  var nextGame=next.find(function(pair){return pair[0]==="y0"||pair[1]==="y0"});
+  var nextTeam=nextGame?league.teams.find(function(t){return t.id===(nextGame[0]==="y0"?nextGame[1]:nextGame[0])}):null;
+  var last=league.last;
+  var rows=table.map(function(t,i){
+    return '<tr><td class="youth-rank">'+(i+1)+'</td><td class="'+(t.id==="y0"?"youth-team-user":"")+'">'+esc(t.name)+'</td><td>'+t.pj+'</td><td>'+t.pg+'</td><td>'+t.pe+'</td><td>'+t.pp+'</td><td class="youth-hide-mobile">'+(t.gf-t.gc)+'</td><td><b>'+t.pts+'</b></td></tr>';
+  }).join("");
+  var form=my.form.length?'<span class="youth-form">'+my.form.map(function(x){return '<i class="'+(x==="W"?"w":x==="D"?"d":"l")+'">'+(x==="W"?"V":x==="D"?"E":"D")+'</i>'}).join("")+'</span>':'Sin partidos';
+  var result=last?'<div class="youth-fixture"><span class="yf-teams"><b>Último resultado · J'+last.round+'</b><br>Juvenil '+esc(state.userTeam)+' '+(last.home?"(casa)":"(fuera)")+' · '+esc(last.opponent)+'</span><span class="yf-score">'+last.score+'</span></div>':'<p class="card-sub">La temporada juvenil comenzará con la primera jornada.</p>';
+  var upcoming=nextTeam?'<div class="youth-fixture"><span class="yf-teams"><b>Próximo partido · J'+(league.played.length+1)+'</b><br>'+esc(my.name)+' '+(nextGame[0]==="y0"?"vs":"en casa de")+' '+esc(nextTeam.name)+'</span><span class="badge badge-pos">'+(nextGame[0]==="y0"?"LOCAL":"VISITANTE")+'</span></div>':'';
+  host.innerHTML='<div class="card-title">🏆 Liga juvenil · '+esc(seasonLabel())+'</div>'+
+    '<div class="stat-tiles" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0">'+
+    '<div class="stat-tile"><b>'+my.pts+'</b><span>Puntos</span></div><div class="stat-tile"><b>'+(table.findIndex(function(t){return t.id==="y0"})+1)+'º</b><span>Posición</span></div><div class="stat-tile"><b>'+my.pj+'/14</b><span>Jornadas</span></div></div>'+
+    '<div class="w-item"><b>Forma reciente</b><small>'+form+'</small></div>'+result+upcoming+
+    '<div class="card-title" style="margin-top:13px">Clasificación juvenil</div><div class="youth-league-scroll"><table class="youth-league-table"><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th class="youth-hide-mobile">DG</th><th>Pts</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<p class="card-sub" style="margin-top:8px">Los partidos juveniles se disputan automáticamente cada jornada. La fuerza del equipo depende del nivel medio y la progresión de tus canteranos.</p>';
+}
+
 function newWeek(d){
+  if(d.week&&d.week!==weekNow()){
+    var previousRound=d.week%100,previousYear=Math.floor(d.week/100);
+    if(previousYear===state.year)playYouthRound(d,previousRound);
+  }
   if(d.week&&d.week!==weekNow()&&d.log.length){
     var oldRound=d.week%100,oldYear=Math.floor(d.week/100);
     var oldNews=d.news.filter(function(n){return num(n.round)===oldRound&&(!n.year||num(n.year)===oldYear)});
@@ -855,7 +936,7 @@ function render(){
   scanSectionAlerts(d);
   updateMobileNavBadges(d);
   try{renderWeek(d)}catch(err){console.error("Error al dibujar calendario",err);var pane=document.querySelector("#pane-inicio .home-main")||document.querySelector("#pane-inicio");if(pane){var cal=document.getElementById("fm5-week")||document.createElement("div");cal.id="fm5-week";cal.className="card";cal.innerHTML='<div class="card-title">Calendario de la semana</div><p class="card-sub">Recuperando el calendario. Recarga la página si no aparece.</p>';pane.insertBefore(cal,pane.firstChild)}}
-  renderTraining(d);renderInternationalScout();renderStats();renderSquadGlobalStats();renderTicker(d);placeHomeSections();refreshInjuryAlert();placeTacticsInSquad();
+  renderTraining(d);renderInternationalScout();renderYouthLeague();renderStats();renderSquadGlobalStats();renderTicker(d);placeHomeSections();refreshInjuryAlert();placeTacticsInSquad();
   if(!marketWindow().open)document.querySelectorAll("#pane-mercado button").forEach(function(b){
     if(/signPlayer|buyPlayer|negotiate|loanInPlayer|acceptOffer|counterOffer/.test(b.getAttribute("onclick")||""))b.disabled=true;
   });
