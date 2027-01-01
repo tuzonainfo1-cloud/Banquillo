@@ -227,6 +227,25 @@ function playYouthCupRound(d,round){
  paper("COPA JUVENIL",stage===1?"Cuartos de final juvenil":stage===2?"Semifinal juvenil":"Final de la Copa juvenil","Juvenil "+state.userTeam+" "+us+" - "+them+" "+opp.name+". "+(won?(stage===3?"¡Campeones de la Copa juvenil!":"Clasificados a la siguiente ronda."):"El equipo juvenil queda eliminado."));
  save();
 }
+function youthTournament(d){
+ var league=youthLeague(d);
+ if(!d.youthTournament||d.youthTournament.season!==state.year)d.youthTournament={season:state.year,stage:0,done:false,champion:null,history:[],teams:league.teams.map(function(t){return {id:t.id,name:t.name,strength:t.strength||ri(55,67)}})};
+ return d.youthTournament;
+}
+function playYouthCupRound(d,round){
+ var cup=youthTournament(d),stage=({2:1,7:2,11:3})[round];
+ if(!stage||cup.done||cup.stage>=stage)return;
+ var my=cup.teams.find(function(t){return t.id==="y0"});if(!my)return;
+ var opp=cup.teams.find(function(t){return t.id!=="y0"});
+ my.strength=clamp((state.academy||[]).reduce(function(v,p){return v+num(p.ovr)},0)/Math.max(1,(state.academy||[]).length)+(num(state.facilities&&state.facilities.academy)||0)*2,48,82);
+ var us=youthScore(my.strength,opp.strength,true),them=youthScore(opp.strength,my.strength,false);
+ if(us===them){if(Math.random()<.5)us++;else them++}
+ var won=us>them;cup.stage=stage;cup.history.push({stage:stage,round:round,opponent:opp.name,score:us+" - "+them,won:won});
+ if(stage===3||!won){cup.done=true;cup.champion=won?my.name:opp.name}
+ else cup.teams=[my].concat(cup.teams.filter(function(t){return t.id!=="y0"}).slice(0,stage===1?3:1));
+ paper("TORNEO JUVENIL",stage===1?"Cuartos del torneo juvenil":stage===2?"Semifinal del torneo juvenil":"Final del torneo juvenil","Juvenil "+state.userTeam+" "+us+" - "+them+" "+opp.name+". "+(won?(stage===3?"¡Campeones de la Copa juvenil!":"Clasificados a la siguiente ronda."):"El equipo juvenil queda eliminado."));
+ save();
+}
 function renderYouthLeague(){
   var host=document.getElementById("youth-development");if(!host||!state)return;
   var d=ensure(),league=youthLeague(d);
@@ -249,7 +268,9 @@ function renderYouthLeague(){
     '<div class="w-item"><b>Forma reciente</b><small>'+form+'</small></div>'+result+upcoming+
     '<div class="card-title" style="margin-top:13px">Clasificación juvenil</div><div class="youth-league-scroll"><table class="youth-league-table"><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th class="youth-hide-mobile">DG</th><th>Pts</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     '<p class="card-sub" style="margin-top:8px">Los partidos juveniles se disputan automáticamente cada jornada. La fuerza del equipo depende del nivel medio y la progresión de tus canteranos.</p>';
-  host.innerHTML+=cupHtml;
+  var tour=youthTournament(d),tourLast=tour.history[tour.history.length-1];
+  var tourHtml='<div class="card-title" style="margin-top:16px">🌟 Torneo juvenil de promesas</div><div class="youth-fixture"><span class="yf-teams"><b>'+(tour.done?'Torneo finalizado':tour.stage===0?'Cuartos de final':tour.stage===1?'Semifinales':'Final')+'</b><br>'+(tour.done?'Ganador: '+esc(tour.champion||'Por decidir'):'Partidos automáticos en jornadas 2, 7 y 11')+'</span><span class="yf-score">'+(tour.done?'FINAL':'TORNEO')+'</span></div>'+(tourLast?'<div class="youth-fixture"><span class="yf-teams">Último cruce · '+esc(tourLast.opponent)+'</span><span class="yf-score">'+tourLast.score+'</span></div>':'')+'<p class="card-sub">Torneo paralelo de jóvenes talentos, con eliminatorias automáticas y cobertura en el diario.</p>';
+  host.innerHTML+=cupHtml+tourHtml;
 }
 
 function newWeek(d){
