@@ -225,6 +225,7 @@ function playYouthCupRound(d,round){
  if(stage===3||!won){cup.done=true;cup.champion=won?my.name:opp.name}
  else cup.teams=[my].concat(cup.teams.filter(function(t){return t.id!=="y0"}).slice(0,stage===1?3:1));
  paper("COPA JUVENIL",stage===1?"Cuartos de final juvenil":stage===2?"Semifinal juvenil":"Final de la Copa juvenil","Juvenil "+state.userTeam+" "+us+" - "+them+" "+opp.name+". "+(won?(stage===3?"¡Campeones de la Copa juvenil!":"Clasificados a la siguiente ronda."):"El equipo juvenil queda eliminado."));
+ if(typeof notify==="function")notify("result","Resultado de la Copa juvenil","La cantera "+state.userTeam+" ha disputado su eliminatoria: "+us+" - "+them+" frente a "+opp.name+".",{toast:false,browser:false,tab:"torneos",key:"youth-cup-"+state.year+"-"+round});
  save();
 }
 function youthTournament(d){
@@ -244,6 +245,7 @@ function playYouthCupRound(d,round){
  if(stage===3||!won){cup.done=true;cup.champion=won?my.name:opp.name}
  else cup.teams=[my].concat(cup.teams.filter(function(t){return t.id!=="y0"}).slice(0,stage===1?3:1));
  paper("TORNEO JUVENIL",stage===1?"Cuartos del torneo juvenil":stage===2?"Semifinal del torneo juvenil":"Final del torneo juvenil","Juvenil "+state.userTeam+" "+us+" - "+them+" "+opp.name+". "+(won?(stage===3?"¡Campeones de la Copa juvenil!":"Clasificados a la siguiente ronda."):"El equipo juvenil queda eliminado."));
+ if(typeof notify==="function")notify("result","Resultado del torneo juvenil","La cantera "+state.userTeam+" ha disputado su eliminatoria: "+us+" - "+them+" frente a "+opp.name+".",{toast:false,browser:false,tab:"torneos",key:"youth-tournament-"+state.year+"-"+round});
  save();
 }
 function renderYouthLeague(){
