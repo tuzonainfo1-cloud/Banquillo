@@ -3512,7 +3512,7 @@ function renderPlantilla(){
     const slotIdx=state.lineup.indexOf(p.id);
     const outPos=inXI&&p.pos!==slots[slotIdx];
     const attrs=playerAttributes(p);
-    return `<div class="player-row    return `<div class="player-row ${ui.selectedId===p.id?"selected":""} ${p.inj>0?"injured":""}">
+    return `<div class="player-row ${ui.selectedId===p.id?"selected":""} ${p.inj>0?"injured":""}">
       <div class="ovr ${ovrClass(p.ovr)}" data-pos="${p.pos}" title="${p.matchNote?esc(p.matchNote):"Valoración actual"}"><b>${p.ovr}<small style="font-size:12px;margin-left:2px;color:${p.matchDelta>0?"#16a34a":p.matchDelta<0?"#dc2626":"#94a3b8"}">${p.matchDelta>0?"↑":p.matchDelta<0?"↓":"→"}</small></b><span>${p.pos}</span></div>
       <div class="p-main">
         <div class="p-name">${esc(p.name)} ${inXI?'<span class="badge badge-starter">Titular</span>':'<span class="badge badge-substitute">Suplente</span>'}
@@ -3529,7 +3529,7 @@ function renderPlantilla(){
           <span class="meta-2">${p.goles} goles · ${p.asist} asist.</span>
           <span>Forma ${p.forma.toFixed(1)}</span>${p.matchRating!=null?`<span class="match-rating" title="${esc(p.matchNote||"Valoración del último partido")}">Último partido <strong>${p.matchRating.toFixed(1)}</strong> ${p.matchDelta>0?"↑":p.matchDelta<0?"↓":"→"}</span>`:""}
           <span class="only-m">Condición ${Math.round(p.cond)}% · Moral ${Math.round(p.moral)}%</span>
-          <span class="meta-2">Potencial ${p.pot}</span><span class="meta-2">Pie ${esc(p.foot||"Diestro")}</span>
+          <span class="meta-2">Potencial ${p.pot}</span>
         </div>
         <div class="player-attributes" aria-label="Atributos del jugador">
           ${[["Técnica","technical"],["Pase","passing"],["Tiro","shooting"],["Defensa","defending"],["Físico","physical"],["Velocidad","pace"]].map(([label,key])=>`<div class="attribute-chip"><span>${label}</span><b>${attrs[key]}</b></div>`).join("")}
