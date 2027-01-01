@@ -239,6 +239,17 @@ label.field select,label.field input{text-transform:none;letter-spacing:0;color:
 
 /* ---------- Listas de jugadores / mercado / cantera ---------- */
 .player-row{display:flex;gap:12px;align-items:center;padding:11px 6px;border-bottom:1px solid var(--border);border-radius:10px}
+.player-attributes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:9px 0 2px}
+.attribute-chip{display:flex;justify-content:space-between;align-items:center;gap:3px;padding:5px 7px;border-radius:8px;background:rgba(56,189,248,.075);border:1px solid rgba(56,189,248,.17);font-size:10px;color:#cbd5e1}
+.attribute-chip b{font-size:12px;color:#7dd3fc;font-variant-numeric:tabular-nums}
+.market-window-alert{display:flex;flex-direction:column;gap:3px;padding:11px 13px;margin:10px 0 0;border-radius:11px;border:1px solid var(--border);font-size:12px}
+.market-window-alert strong{font-size:12px;letter-spacing:.35px}
+.market-window-alert.closing{background:rgba(220,38,38,.19);border-color:#ef4444;color:#fecaca;box-shadow:0 0 0 1px rgba(239,68,68,.12)}
+.market-window-alert.opening{background:rgba(14,165,233,.14);border-color:#38bdf8;color:#bae6fd}
+.market-window-alert.active{background:rgba(34,197,94,.10);border-color:rgba(34,197,94,.3);color:#bbf7d0}
+.market-window-alert.closed{background:rgba(148,163,184,.08);border-color:var(--border);color:#cbd5e1}
+.contract-review-list{margin:12px 0 18px;padding-left:22px;display:grid;gap:9px}
+.contract-review-list li{padding:9px 10px;border-radius:9px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.2);font-size:13px;line-height:1.45}
 .player-row:last-child{border-bottom:none}
 .player-row.selected{background:rgba(250,204,21,.10)}
 .player-row.injured{opacity:.75}
@@ -1884,12 +1895,26 @@ function nationalityFromName(name){
 function makePlayer(name,pos,ovr,age,pot,nationality){
   ovr=Math.round(clamp(ovr,45,97)); age=Math.round(clamp(age,15,42));
   const nation=nationality||nationalityFromName(name)||nationalityForLeague(state&&state.league,state&&state.userTeam,false);
-  const valueFactor=rand(0.88,1.14);
-  return {id:nextId(),name,pos,ovr,age,nacionalidad:nation,canterano:false,valueFactor,
+  const valueFactor=rand(0.88,1.14),profile=playerAttributeProfile(pos,ovr,age);
+  return {id:nextId(),name,pos,ovr,age,nacionalidad:nation,canterano:false,valueFactor,attributes:profile,
     pot:Math.round(clamp(pot!=null?pot:ovr+(age<24?ri(2,9):ri(0,2)),ovr,97)),
     val:playerValue(ovr,age,pos,valueFactor),salario:playerSalary(ovr,pos),
     cond:ri(88,100),moral:ri(62,82),forma:Math.round(rand(6.2,7.4)*10)/10,
     goles:0,asist:0,years:ri(2,5),inj:0,susp:0};
+}
+function playerAttributeProfile(pos,ovr,age){
+  const base=clamp(ovr+ri(-5,5),38,96),bias={
+    POR:{technical:-7,passing:-5,shooting:-24,defending:10,physical:2,pace:-2},
+    DEF:{technical:-2,passing:-1,shooting:-13,defending:9,physical:5,pace:1},
+    MED:{technical:5,passing:9,shooting:-1,defending:1,physical:0,pace:1},
+    DEL:{technical:5,passing:-3,shooting:10,defending:-13,physical:3,pace:5}
+  }[pos]||{};
+  const out={};["technical","passing","shooting","defending","physical","pace"].forEach(k=>out[k]=Math.round(clamp(base+(bias[k]||0)+ri(-7,7)-(age>=34?2:0),25,99)));
+  return out;
+}
+function playerAttributes(p){
+  if(!p.attributes)p.attributes=playerAttributeProfile(p.pos,p.ovr,p.age);
+  return p.attributes;
 }
 function genName(league,used,nationality){
   const nation=nationality||nationalityForLeague(league,state&&state.userTeam,false);
@@ -3486,8 +3511,8 @@ function renderPlantilla(){
     const inXI=state.lineup.includes(p.id);
     const slotIdx=state.lineup.indexOf(p.id);
     const outPos=inXI&&p.pos!==slots[slotIdx];
-    const renewCost=Math.max([0.3,0.12,0.05][(state.division||1)-1],Math.round(p.val*0.09*100)/100);
-    return `<div class="player-row ${ui.selectedId===p.id?"selected":""} ${p.inj>0?"injured":""}">
+    const attrs=playerAttributes(p);
+    return `<div class="player-row    return `<div class="player-row ${ui.selectedId===p.id?"selected":""} ${p.inj>0?"injured":""}">
       <div class="ovr ${ovrClass(p.ovr)}" data-pos="${p.pos}" title="${p.matchNote?esc(p.matchNote):"Valoración actual"}"><b>${p.ovr}<small style="font-size:12px;margin-left:2px;color:${p.matchDelta>0?"#16a34a":p.matchDelta<0?"#dc2626":"#94a3b8"}">${p.matchDelta>0?"↑":p.matchDelta<0?"↓":"→"}</small></b><span>${p.pos}</span></div>
       <div class="p-main">
         <div class="p-name">${esc(p.name)} ${inXI?'<span class="badge badge-starter">Titular</span>':'<span class="badge badge-substitute">Suplente</span>'}
@@ -3504,6 +3529,10 @@ function renderPlantilla(){
           <span class="meta-2">${p.goles} goles · ${p.asist} asist.</span>
           <span>Forma ${p.forma.toFixed(1)}</span>${p.matchRating!=null?`<span class="match-rating" title="${esc(p.matchNote||"Valoración del último partido")}">Último partido <strong>${p.matchRating.toFixed(1)}</strong> ${p.matchDelta>0?"↑":p.matchDelta<0?"↓":"→"}</span>`:""}
           <span class="only-m">Condición ${Math.round(p.cond)}% · Moral ${Math.round(p.moral)}%</span>
+          <span class="meta-2">Potencial ${p.pot}</span><span class="meta-2">Pie ${esc(p.foot||"Diestro")}</span>
+        </div>
+        <div class="player-attributes" aria-label="Atributos del jugador">
+          ${[["Técnica","technical"],["Pase","passing"],["Tiro","shooting"],["Defensa","defending"],["Físico","physical"],["Velocidad","pace"]].map(([label,key])=>`<div class="attribute-chip"><span>${label}</span><b>${attrs[key]}</b></div>`).join("")}
         </div>
         <div class="p-bars">
           <div><div class="bl"><span>Condición</span><span>${Math.round(p.cond)}%</span></div>
@@ -3517,7 +3546,6 @@ function renderPlantilla(){
         <button class="btn btn-ghost btn-sm btn-more" onclick="togglePlayerMore(this)" aria-expanded="false"
           aria-label="Más acciones para ${esc(p.name)}">Más ⋯</button>
         <span class="p-more">
-        <button class="btn btn-ghost btn-sm" onclick="renewPlayer(${p.id})" title="Renueva 2 años" ${p.loanFrom?"disabled":""}>Renovar ${fmtM2(renewCost)}</button>
         <button class="btn ${p.listed?"btn-gold":"btn-ghost"} btn-sm" onclick="toggleListed(${p.id})" ${p.loanFrom?"disabled":""}
           title="Ponerlo en venta aumenta mucho las ofertas recibidas">${p.listed?"Quitar de venta":"Poner en venta"}</button>
         <button class="btn ${p.loanListed?"btn-blue":"btn-ghost"} btn-sm" onclick="toggleLoanListed(${p.id})" ${p.loanFrom?"disabled":""}
@@ -3591,10 +3619,10 @@ function renderCantera(){
 }
 function marketWindow(){
   const r=state.round;
-  if(r>=1&&r<=6)return {open:true,label:"Ventana de verano abierta (jornadas 1-6): llegan más ofertas y hay más movimiento."};
-  if(r>=18&&r<=22)return {open:true,label:"Ventana de invierno abierta (jornadas 18-22): llegan más ofertas y hay más movimiento."};
+  if(r>=1&&r<=6)return {open:true,lastDay:r===6,opening:r===1,season:"verano",label:r===6?"¡Último día del mercado de verano! Cierra al finalizar esta jornada.":"Ventana de verano abierta (jornadas 1-6): aprovecha para cerrar incorporaciones."};
+  if(r>=18&&r<=22)return {open:true,lastDay:r===22,opening:r===18,season:"invierno",label:r===22?"¡Último día del mercado de invierno! Cierra al finalizar esta jornada.":"Ventana de invierno abierta (jornadas 18-22): aprovecha para cerrar incorporaciones."};
   if(r>38)return {open:false,label:"Temporada terminada: el mercado se reactivará en verano."};
-  return {open:false,label:"Fuera de ventana: llegan menos ofertas, pero puedes seguir fichando y vendiendo."};
+  return {open:false,label:"Mercado cerrado: volverá a abrir en las ventanas de verano e invierno."};
 }
 function loanedInCount(){return state.squad.filter(p=>p.loanFrom).length}
 function isWatched(name){return (state.watchlist||[]).some(w=>w.name===name)}
@@ -3639,7 +3667,12 @@ function renderMercado(){
       <div class="stat-tile"><b>${cap.toFixed(2).replace(".",",")} M€</b><span>Límite salarial</span></div>
       <div class="stat-tile"><b>${loanedInCount()}/3</b><span>Cedidos</span></div>
     </div>
-    <p class="card-sub">${esc(win.label)}</p>
+    <div class="market-window-alert ${win.lastDay?"closing":win.opening?"opening":win.open?"active":"closed"}" role="status">
+      <strong>${win.lastDay?"⏰ CIERRE DE MERCADO":win.opening?"📣 MERCADO ABIERTO":win.open?"MERCADO "+win.season.toUpperCase()+" · ABIERTO":"MERCADO CERRADO"}</strong>
+      <span>${esc(win.label)}</span>
+    </div>
+    ${win.lastDay?notify("window","Último día del mercado","Hoy cierra el mercado de "+win.season+". Es la última jornada para fichar, negociar y cerrar cesiones.",{toast:false,browser:false,key:"market-close-"+state.year+"-"+state.round}):""}
+    ${win.opening?notify("window","Abre el mercado de "+win.season,"La ventana de "+win.season+" ya está abierta. Puedes realizar fichajes, ventas y cesiones.",{toast:false,browser:false,key:"market-open-"+state.year+"-"+state.round}):""}
     ${over?`<div class="warn-box" style="margin:10px 0 0">Superas el límite salarial recomendado (${cap.toFixed(2).replace(".",",")} M€/semana según tu división, reputación e ingresos). La directiva pierde confianza cada jornada hasta que lo corrijas vendiendo o cediendo jugadores.</div>`:""}`;
   const secs=[["disponibles","Disponibles"],["ofertas","Ofertas",state.offers.length],
     ["seguimiento","Seguimiento",state.watchlist.length],["libres","Agentes libres",state.freeAgents.length]];
@@ -6027,7 +6060,7 @@ function startNextSeason(){
 
   /* Envejecimiento, progresión y contratos */
   const trainingBonus=(state.facilities.training-1)*0.35;
-  const expired=[];
+  const expired=[],oneYearLeft=[];
   state.squad.forEach(p=>{
     p.age++;p.years--;
     if(p.age<=23&&p.ovr<p.pot){
@@ -6045,6 +6078,7 @@ function startNextSeason(){
     p.cond=ri(92,100);p.moral=clamp(70+(p.moral-70)*0.4,40,92);p.forma=6.8;
     p.goles=0;p.asist=0;p.inj=0;p.susp=0;
     if(p.years<=0)expired.push(p);
+    else if(p.years===1&&!p.loanFrom)oneYearLeft.push(p);
   });
   if(expired.length){
     const expiredIds=new Set(expired.map(p=>p.id));
@@ -6111,6 +6145,17 @@ function startNextSeason(){
   toast("Nueva temporada "+seasonLabel()+" en "+divisionLabel()+". Objetivo: "+objectiveText().toLowerCase()+"."+
     (expired.length?" Se marcharon libres: "+expired.map(p=>p.name).join(", ")+".":"")+
     (returnedNames.length?" Vuelven de cesión: "+returnedNames.join(", ")+".":""));
+  if(oneYearLeft.length){
+    const names=oneYearLeft.map(p=>`<li><strong>${esc(p.name)}</strong> · ${POS_LABEL[p.pos]} · ${p.age} años · ${p.ovr} OVR · salario ${(p.salario*1000).toFixed(0)} mil€/sem.</li>`).join("");
+    const message="A estos jugadores les queda 1 año de contrato: "+oneYearLeft.map(p=>p.name).join(", ")+".";
+    addNews("Contratos: "+message);
+    notify("contract","Revisión de contratos al final de temporada",message,{toast:false,browser:false,key:"one-year-contracts-"+state.year});
+    openModal(`<h2 id="modal-title">📄 Contratos por revisar</h2>
+      <p class="card-sub" style="margin:8px 0 14px">La nueva temporada ha comenzado. Estos jugadores tienen <strong style="color:#fbbf24">1 año de contrato restante</strong>. Revisa sus situaciones durante el verano para evitar que se acerquen al último año sin una decisión.</p>
+      <ul class="contract-review-list">${names}</ul>
+      <button class="btn btn-primary" onclick="closeModal();goTab('plantilla')">Revisar plantilla</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Continuar jugando</button>`);
+  }
 }
 
 /* ---------- Nueva partida / exportar / importar / borrar ---------- */
