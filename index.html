@@ -1235,6 +1235,26 @@ details.fold>summary::-webkit-details-marker{display:none}
             <button class="btn btn-ghost" id="btn-speed" onclick="cycleSpeed()">Velocidad ×1</button>
             <button class="btn btn-gold" onclick="skipLive()">Saltar al final</button>
           </div>
+          <div class="sub-panel live-tactics">
+            <div class="card-title">Ajustes tácticos en directo</div>
+            <div class="row">
+              <label class="field">Mentalidad
+                <select id="live-mentality" onchange="setMentality(this.value)">
+                  <option value="defensiva">Defensiva · proteger resultado</option>
+                  <option value="equilibrada">Equilibrada</option>
+                  <option value="ofensiva">Ofensiva · buscar gol</option>
+                </select>
+              </label>
+              <label class="field">Presión
+                <select id="live-press" onchange="setPress(this.value)">
+                  <option value="baja">Baja · ahorrar energía</option>
+                  <option value="media">Media</option>
+                  <option value="alta">Alta · recuperar arriba</option>
+                </select>
+              </label>
+            </div>
+            <p class="card-sub">Puedes cambiar ambos ajustes durante el partido. El efecto se aplica desde la siguiente jugada.</p>
+          </div>
           <div class="sub-panel">
             <div class="card-title">Cambios (<span id="subs-used">0</span>/5)</div>
             <div class="row">
@@ -5577,6 +5597,9 @@ function updateLiveUI(sim){
       `<span class="ls-name">${esc(awayT.short)}</span>`+crestHTML(awayT);
   }
   $("live-min").textContent=sim.min>=90?"Final":sim.min+"'";
+  const lm=$("live-mentality"),lp=$("live-press");
+  if(lm)lm.value=state.mentality||"equilibrada";
+  if(lp)lp.value=state.press||"media";
   const ref=$("live-referee");
   if(ref)ref.textContent="⚖️ Árbitro: "+sim.referee+" · "+(sim.refereeStyle==="estricto"?"criterio estricto":sim.refereeStyle==="permisivo"?"criterio permisivo":"criterio dialogante");
   $("subs-used").textContent=sim.subs;
