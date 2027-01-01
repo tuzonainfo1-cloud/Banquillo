@@ -833,18 +833,21 @@ function reactSocial(kind){
 
 function paperImage(n){
  var text=(String(n&&n.tag||"")+" "+String(n&&n.title||"")+" "+String(n&&n.body||"")).toLowerCase();
- var images=[
- {keys:["cantera","juvenil","promesa","academia"],url:"https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1000&q=82",alt:"Jóvenes futbolistas entrenando"},
- {keys:["campe","título","ascenso","copa","final","trofeo","europa"],url:"https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=82",alt:"Estadio durante una celebración"},
- {keys:["fichaj","mercado","contrato","jugador","entrenador"],url:"https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=82",alt:"Partido de fútbol"},
- {keys:["lesión","lesion","médic","medic","recuper"],url:"https://images.unsplash.com/photo-1518604666860-9ed391f76460?auto=format&fit=crop&w=1000&q=82",alt:"Preparación física"},
- {keys:["afición","aficion","grada","socios","club"],url:"https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=82",alt:"Aficionados en un estadio"},
- {keys:["finanz","presupuesto","patrocin","ingreso"],url:"https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1000&q=82",alt:"Actividad deportiva"},
- {keys:["partido","jornada","victoria","derrota","empate","gol","liga"],url:"https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=82",alt:"Encuentro de fútbol"},
- {keys:["entrenamiento","táctica","tactica"],url:"https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1000&q=82",alt:"Sesión de entrenamiento"}];
- var chosen=images.find(function(x){return x.keys.some(function(k){return text.indexOf(k)>=0})});
- if(!chosen){var pool=[images[2],images[4],images[7],images[1]],seed=String(n&&n.title||"")+String(n&&n.round||"")+String(n&&n.tag||""),hash=0;for(var i=0;i<seed.length;i++)hash=(hash*31+seed.charCodeAt(i))>>>0;chosen=pool[hash%pool.length]}
- return '<img class="paper-photo" src="'+chosen.url+'" alt="'+chosen.alt+'" loading="lazy">';
+ var groups=[
+ {keys:["cantera","juvenil","promesa","academia"],alt:"Cantera y fútbol base",urls:["https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1526232761682-d26e03ac148e?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1518604666860-9ed391f76460?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?auto=format&fit=crop&w=1000&q=82"]},
+ {keys:["campe","título","ascenso","copa","final","trofeo","europa"],alt:"Celebración y competición",urls:["https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1521412644187-c49fa049e84d?auto=format&fit=crop&w=1000&q=82"]},
+ {keys:["fichaj","mercado","contrato","jugador","entrenador"],alt:"Mercado y fútbol profesional",urls:["https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1521412644187-c49fa049e84d?auto=format&fit=crop&w=1000&q=82"]},
+ {keys:["lesión","lesion","médic","medic","recuper"],alt:"Preparación y recuperación física",urls:["https://images.unsplash.com/photo-1518604666860-9ed391f76460?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?auto=format&fit=crop&w=1000&q=82"]},
+ {keys:["afición","aficion","grada","socios","club"],alt:"Afición y ambiente de estadio",urls:["https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1526232761682-d26e03ac148e?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?auto=format&fit=crop&w=1000&q=82"]},
+ {keys:["finanz","presupuesto","patrocin","ingreso"],alt:"Actividad deportiva y patrocinio",urls:["https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1521412644187-c49fa049e84d?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=82"]},
+ {keys:["partido","jornada","victoria","derrota","empate","gol","liga"],alt:"Partido de fútbol",urls:["https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1521412644187-c49fa049e84d?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?auto=format&fit=crop&w=1000&q=82"]},
+ {keys:["entrenamiento","táctica","tactica"],alt:"Entrenamiento y táctica",urls:["https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1526232761682-d26e03ac148e?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1521412644187-c49fa049e84d?auto=format&fit=crop&w=1000&q=82"]}
+ ];
+ var seed=String(n&&n.title||"")+String(n&&n.body||"")+String(n&&n.round||"")+String(n&&n.tag||""),hash=0;
+ for(var i=0;i<seed.length;i++)hash=(hash*31+seed.charCodeAt(i))>>>0;
+ var chosen=groups.find(function(g){return g.keys.some(function(k){return text.indexOf(k)>=0})});
+ if(!chosen)chosen=groups[hash%groups.length];
+ return '<img class="paper-photo" src="'+chosen.urls[hash%chosen.urls.length]+'" alt="'+chosen.alt+'" loading="lazy">';
 }
 function openPaper(){
   var d=ensure();
