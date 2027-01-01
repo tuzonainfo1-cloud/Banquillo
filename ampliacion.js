@@ -115,9 +115,9 @@ function ensure(){
 }
 function paper(tag,title,body){
   var d=state.fm5;
-  d.news.unshift({tag:tag,title:title,body:body||"",round:Math.min(state.round,38),year:state.year});
-  d.news=d.news.slice(0,30);
   d.paperSeq=(d.paperSeq||0)+1;
+  d.news.unshift({tag:tag,title:title,body:body||"",round:Math.min(state.round,38),year:state.year,seq:d.paperSeq});
+  d.news=d.news.slice(0,30);
 }
 function deletePaper(index){
   var d=ensure();if(!d||!d.news[index])return;
@@ -836,20 +836,22 @@ function reactSocial(kind){
 function paperImage(n){
  var text=(String(n&&n.tag||"")+" "+String(n&&n.title||"")+" "+String(n&&n.body||"")).toLowerCase();
  var groups=[
- {keys:["cantera","juvenil","promesa","academia"],alt:"Cantera y fútbol base",urls:["https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1526232761682-d26e03ac148e?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1518604666860-9ed391f76460?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?auto=format&fit=crop&w=1000&q=82"]},
- {keys:["campe","título","ascenso","copa","final","trofeo","europa"],alt:"Celebración y competición",urls:["https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1521412644187-c49fa049e84d?auto=format&fit=crop&w=1000&q=82"]},
- {keys:["fichaj","mercado","contrato","jugador","entrenador"],alt:"Mercado y fútbol profesional",urls:["https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1521412644187-c49fa049e84d?auto=format&fit=crop&w=1000&q=82"]},
- {keys:["lesión","lesion","médic","medic","recuper"],alt:"Preparación y recuperación física",urls:["https://images.unsplash.com/photo-1518604666860-9ed391f76460?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?auto=format&fit=crop&w=1000&q=82"]},
- {keys:["afición","aficion","grada","socios","club"],alt:"Afición y ambiente de estadio",urls:["https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1526232761682-d26e03ac148e?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?auto=format&fit=crop&w=1000&q=82"]},
- {keys:["finanz","presupuesto","patrocin","ingreso"],alt:"Actividad deportiva y patrocinio",urls:["https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1521412644187-c49fa049e84d?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=82"]},
- {keys:["partido","jornada","victoria","derrota","empate","gol","liga"],alt:"Partido de fútbol",urls:["https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1521412644187-c49fa049e84d?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?auto=format&fit=crop&w=1000&q=82"]},
- {keys:["entrenamiento","táctica","tactica"],alt:"Entrenamiento y táctica",urls:["https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1526232761682-d26e03ac148e?auto=format&fit=crop&w=1000&q=82","https://images.unsplash.com/photo-1521412644187-c49fa049e84d?auto=format&fit=crop&w=1000&q=82"]}
+ {keys:["cantera","juvenil","promesa","academia"],alt:"Cantera y fútbol base",urls:["photo-1517466787929-bc90951d0974","photo-1526232761682-d26e03ac148e","photo-1431324155629-1a6deb1dec8d","photo-1518604666860-9ed391f76460","photo-1461896836934-ffe607ba8211","photo-1521412644187-c49fa049e84d"]},
+ {keys:["campe","título","ascenso","copa","final","trofeo","europa","premio"],alt:"Celebración y competición",urls:["photo-1522778119026-d647f0596c20","photo-1508098682722-e99c43a406b2","photo-1517927033932-b3d18e61fb3a","photo-1521412644187-c49fa049e84d","photo-1431324155629-1a6deb1dec8d","photo-1574629810360-7efbbe195018"]},
+ {keys:["fichaj","mercado","contrato","jugador","entrenador"],alt:"Mercado y fútbol profesional",urls:["photo-1574629810360-7efbbe195018","photo-1508098682722-e99c43a406b2","photo-1517927033932-b3d18e61fb3a","photo-1521412644187-c49fa049e84d","photo-1431324155629-1a6deb1dec8d","photo-1517466787929-bc90951d0974"]},
+ {keys:["lesión","lesion","médic","medic","recuper"],alt:"Preparación y recuperación física",urls:["photo-1518604666860-9ed391f76460","photo-1517466787929-bc90951d0974","photo-1461896836934-ffe607ba8211","photo-1431324155629-1a6deb1dec8d","photo-1526232761682-d26e03ac148e","photo-1521412644187-c49fa049e84d"]},
+ {keys:["afición","aficion","grada","socios","club"],alt:"Afición y ambiente de estadio",urls:["photo-1522778119026-d647f0596c20","photo-1526232761682-d26e03ac148e","photo-1508098682722-e99c43a406b2","photo-1517927033932-b3d18e61fb3a","photo-1521412644187-c49fa049e84d","photo-1574629810360-7efbbe195018"]},
+ {keys:["finanz","presupuesto","patrocin","ingreso"],alt:"Actividad deportiva y patrocinio",urls:["photo-1461896836934-ffe607ba8211","photo-1521412644187-c49fa049e84d","photo-1508098682722-e99c43a406b2","photo-1574629810360-7efbbe195018","photo-1517927033932-b3d18e61fb3a","photo-1431324155629-1a6deb1dec8d"]},
+ {keys:["partido","jornada","victoria","derrota","empate","gol","liga"],alt:"Partido de fútbol",urls:["photo-1574629810360-7efbbe195018","photo-1521412644187-c49fa049e84d","photo-1517927033932-b3d18e61fb3a","photo-1431324155629-1a6deb1dec8d","photo-1508098682722-e99c43a406b2","photo-1522778119026-d647f0596c20"]},
+ {keys:["entrenamiento","táctica","tactica"],alt:"Entrenamiento y táctica",urls:["photo-1517466787929-bc90951d0974","photo-1461896836934-ffe607ba8211","photo-1526232761682-d26e03ac148e","photo-1521412644187-c49fa049e84d","photo-1431324155629-1a6deb1dec8d","photo-1518604666860-9ed391f76460"]}
  ];
- var seed=String(n&&n.title||"")+String(n&&n.body||"")+String(n&&n.round||"")+String(n&&n.tag||""),hash=0;
+ var seed=String(n&&n.title||"")+String(n&&n.body||"")+String(n&&n.year||"")+String(n&&n.round||"")+String(n&&n.tag||""),hash=0;
  for(var i=0;i<seed.length;i++)hash=(hash*31+seed.charCodeAt(i))>>>0;
- var chosen=groups.find(function(g){return g.keys.some(function(k){return text.indexOf(k)>=0})});
- if(!chosen)chosen=groups[hash%groups.length];
- return '<img class="paper-photo" src="'+chosen.urls[hash%chosen.urls.length]+'" alt="'+chosen.alt+'" loading="lazy">';
+ var chosen=groups.find(function(g){return g.keys.some(function(k){return text.indexOf(k)>=0})})||groups[hash%groups.length];
+ var seq=Math.max(0,Number(n&&n.seq)||hash),photo=chosen.urls[seq%chosen.urls.length];
+ var url="https://images.unsplash.com/"+photo+"?auto=format&fit=crop&w=1100&q=85";
+ var fallback="https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1100&q=80";
+ return '<img class="paper-photo" src="'+url+'" alt="'+chosen.alt+'" loading="lazy" onerror="this.onerror=null;this.src=\''+fallback+'\'">';
 }
 function openPaper(){
   var d=ensure();
