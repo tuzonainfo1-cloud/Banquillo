@@ -204,8 +204,28 @@ function playYouthRound(d,round){
       paper("CANTERA","Resultado juvenil: "+us+" - "+them,(home.id==="y0"?"Juvenil "+state.userTeam+"":"")+(home.id==="y0"?"":"Juvenil "+state.userTeam+" ")+(home.id==="y0"?"contra ":"visitó a ")+opponent+". Jornada "+round+".");
     }
   });
+  playYouthCupRound(d,round);
   league.played.push(round);
   save();
+}
+function youthCup(d){
+ var league=youthLeague(d);
+ if(!d.youthCup||d.youthCup.season!==state.year)d.youthCup={season:state.year,stage:0,done:false,champion:null,history:[],teams:league.teams.map(function(t){return {id:t.id,name:t.name,strength:t.strength||ri(55,67)}})};
+ return d.youthCup;
+}
+function playYouthCupRound(d,round){
+ var cup=youthCup(d),stage=({4:1,8:2,12:3})[round];
+ if(!stage||cup.done||cup.stage>=stage)return;
+ var my=cup.teams.find(function(t){return t.id==="y0"});if(!my)return;
+ var opp=cup.teams.find(function(t){return t.id!=="y0"});
+ my.strength=clamp((state.academy||[]).reduce(function(v,p){return v+num(p.ovr)},0)/Math.max(1,(state.academy||[]).length)+(num(state.facilities&&state.facilities.academy)||0)*2,48,82);
+ var us=youthScore(my.strength,opp.strength,true),them=youthScore(opp.strength,my.strength,false);
+ if(us===them){if(Math.random()<.5)us++;else them++}
+ var won=us>them;cup.stage=stage;cup.history.push({stage:stage,round:round,opponent:opp.name,score:us+" - "+them,won:won});
+ if(stage===3||!won){cup.done=true;cup.champion=won?my.name:opp.name}
+ else cup.teams=[my].concat(cup.teams.filter(function(t){return t.id!=="y0"}).slice(0,stage===1?3:1));
+ paper("COPA JUVENIL",stage===1?"Cuartos de final juvenil":stage===2?"Semifinal juvenil":"Final de la Copa juvenil","Juvenil "+state.userTeam+" "+us+" - "+them+" "+opp.name+". "+(won?(stage===3?"¡Campeones de la Copa juvenil!":"Clasificados a la siguiente ronda."):"El equipo juvenil queda eliminado."));
+ save();
 }
 function renderYouthLeague(){
   var host=document.getElementById("youth-development");if(!host||!state)return;
@@ -221,12 +241,15 @@ function renderYouthLeague(){
   var form=my.form.length?'<span class="youth-form">'+my.form.map(function(x){return '<i class="'+(x==="W"?"w":x==="D"?"d":"l")+'">'+(x==="W"?"V":x==="D"?"E":"D")+'</i>'}).join("")+'</span>':'Sin partidos';
   var result=last?'<div class="youth-fixture"><span class="yf-teams"><b>Último resultado · J'+last.round+'</b><br>Juvenil '+esc(state.userTeam)+' '+(last.home?"(casa)":"(fuera)")+' · '+esc(last.opponent)+'</span><span class="yf-score">'+last.score+'</span></div>':'<p class="card-sub">La temporada juvenil comenzará con la primera jornada.</p>';
   var upcoming=nextTeam?'<div class="youth-fixture"><span class="yf-teams"><b>Próximo partido · J'+(league.played.length+1)+'</b><br>'+esc(my.name)+' '+(nextGame[0]==="y0"?"vs":"en casa de")+' '+esc(nextTeam.name)+'</span><span class="badge badge-pos">'+(nextGame[0]==="y0"?"LOCAL":"VISITANTE")+'</span></div>':'';
+  var cup=youthCup(d),cupLast=cup.history[cup.history.length-1];
+  var cupHtml='<div class="card-title" style="margin-top:16px">🏆 Copa juvenil</div><div class="youth-fixture"><span class="yf-teams"><b>'+(cup.done?'Competición finalizada':cup.stage===0?'Cuartos de final':cup.stage===1?'Semifinales':'Final')+'</b><br>'+(cup.done?'Campeón: '+esc(cup.champion||'Por decidir'):'Partidos automáticos en jornadas 4, 8 y 12')+'</span><span class="yf-score">'+(cup.done?'FINAL':'COPA')+'</span></div>'+(cupLast?'<div class="youth-fixture"><span class="yf-teams">Último cruce · '+esc(cupLast.opponent)+'</span><span class="yf-score">'+cupLast.score+'</span></div>':'')+'<p class="card-sub">Eliminatorias a partido único. Los resultados se generan automáticamente y aparecen en el diario.</p>';
   host.innerHTML='<div class="card-title">🏆 Liga juvenil · '+esc(seasonLabel())+'</div>'+
     '<div class="stat-tiles" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0">'+
     '<div class="stat-tile"><b>'+my.pts+'</b><span>Puntos</span></div><div class="stat-tile"><b>'+(table.findIndex(function(t){return t.id==="y0"})+1)+'º</b><span>Posición</span></div><div class="stat-tile"><b>'+my.pj+'/14</b><span>Jornadas</span></div></div>'+
     '<div class="w-item"><b>Forma reciente</b><small>'+form+'</small></div>'+result+upcoming+
     '<div class="card-title" style="margin-top:13px">Clasificación juvenil</div><div class="youth-league-scroll"><table class="youth-league-table"><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th class="youth-hide-mobile">DG</th><th>Pts</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     '<p class="card-sub" style="margin-top:8px">Los partidos juveniles se disputan automáticamente cada jornada. La fuerza del equipo depende del nivel medio y la progresión de tus canteranos.</p>';
+  host.innerHTML+=cupHtml;
 }
 
 function newWeek(d){
@@ -497,6 +520,9 @@ css.textContent=[
  ".w-datebar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:4px 0 8px}",
  ".w-today{font-size:13px;font-weight:800;color:var(--blue);text-transform:capitalize;margin-top:3px}",
  ".w-decision{border:1px solid var(--border);border-radius:11px;padding:12px;margin:10px 0;background:var(--surface2)}",
+ ".w-decision{background:linear-gradient(135deg,rgba(56,189,248,.17),rgba(14,165,233,.09));border-color:rgba(56,189,248,.38)}",
+ ".w-choice{background:rgba(186,230,253,.12);border-color:rgba(56,189,248,.32)}",
+ ".w-choice:not(:disabled):hover{background:rgba(56,189,248,.2);border-color:#38bdf8}",
  ".w-decision-head{display:flex;justify-content:space-between;align-items:center;gap:8px}",
  ".w-decision p{font-size:12px;color:var(--muted);margin:7px 0 10px}",
  ".w-choice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px}",
@@ -785,15 +811,19 @@ function reactSocial(kind){
 }
 
 function paperImage(n){
-  var text=(String(n&&n.tag||"")+" "+String(n&&n.title||"")+" "+String(n&&n.body||"")).toLowerCase();
-  var images=[
-    {keys:["campe","título","ascenso","copa","final","trofeo","europa"],url:"https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=82",alt:"Estadio de fútbol preparado para una celebración"},
-    {keys:["fichaj","mercado","contrato","jugador","entrenador"],url:"https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1000&q=82",alt:"Balón de fútbol sobre el césped"},
-    {keys:["partido","jornada","victoria","derrota","empate","gol","liga"],url:"https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=82",alt:"Partido de fútbol en un estadio"},
-    {keys:["afición","aficion","grada","socios","club"],url:"https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=82",alt:"Gradas de un estadio de fútbol"}
-  ];
-  var chosen=images.find(function(item){return item.keys.some(function(k){return text.indexOf(k)>=0})})||images[2];
-  return '<img class="paper-photo" src="'+chosen.url+'" alt="'+chosen.alt+'" loading="lazy">';
+ var text=(String(n&&n.tag||"")+" "+String(n&&n.title||"")+" "+String(n&&n.body||"")).toLowerCase();
+ var images=[
+ {keys:["cantera","juvenil","promesa","academia"],url:"https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1000&q=82",alt:"Jóvenes futbolistas entrenando"},
+ {keys:["campe","título","ascenso","copa","final","trofeo","europa"],url:"https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=82",alt:"Estadio durante una celebración"},
+ {keys:["fichaj","mercado","contrato","jugador","entrenador"],url:"https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=82",alt:"Partido de fútbol"},
+ {keys:["lesión","lesion","médic","medic","recuper"],url:"https://images.unsplash.com/photo-1518604666860-9ed391f76460?auto=format&fit=crop&w=1000&q=82",alt:"Preparación física"},
+ {keys:["afición","aficion","grada","socios","club"],url:"https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1000&q=82",alt:"Aficionados en un estadio"},
+ {keys:["finanz","presupuesto","patrocin","ingreso"],url:"https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1000&q=82",alt:"Actividad deportiva"},
+ {keys:["partido","jornada","victoria","derrota","empate","gol","liga"],url:"https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=82",alt:"Encuentro de fútbol"},
+ {keys:["entrenamiento","táctica","tactica"],url:"https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1000&q=82",alt:"Sesión de entrenamiento"}];
+ var chosen=images.find(function(x){return x.keys.some(function(k){return text.indexOf(k)>=0})});
+ if(!chosen){var pool=[images[2],images[4],images[7],images[1]],seed=String(n&&n.title||"")+String(n&&n.round||"")+String(n&&n.tag||""),hash=0;for(var i=0;i<seed.length;i++)hash=(hash*31+seed.charCodeAt(i))>>>0;chosen=pool[hash%pool.length]}
+ return '<img class="paper-photo" src="'+chosen.url+'" alt="'+chosen.alt+'" loading="lazy">';
 }
 function openPaper(){
   var d=ensure();
