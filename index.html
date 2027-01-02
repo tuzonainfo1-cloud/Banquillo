@@ -4001,29 +4001,17 @@ function renderTorneos(){
 }
 function knockoutCardHTML(kind,title,stages,comp,desc,prizeFactor){prizeFactor=prizeFactor||1;
   const stage=stages[comp.stage];
-  const dots=stages.map((s,i)=>{
-    let cls="";
-    if(comp.champion||i<comp.stage)cls="done";
-    else if(i===comp.stage)cls=comp.alive?"now":"out";
-    return `<span class="${cls}">${esc(s.name)}</span>`;
-  }).join("");
+  const dots=stages.map((s,i)=>{let cls="";if(comp.champion||i<comp.stage)cls="done";else if(i===comp.stage)cls=comp.alive?"now":"out";return `<span class="${cls}">${esc(s.name)}</span>`}).join("");
   let body="";
   if(comp.champion)body=`<p class="card-sub" style="color:#4ade80;font-weight:800">¡Campeón de ${esc(title)} esta temporada!</p>`;
   else if(!comp.alive)body=`<p class="card-sub" style="color:var(--red);font-weight:700">Eliminado en ${esc(stage?stage.name:"")}. La próxima temporada, a por ella.</p>`;
   else{
-    const unlocked=state.round>38||state.round>=stage.unlock;
-    const draw=comp.draw;
-    body=`<p class="card-sub">Ronda actual: <strong>${esc(stage.name)}</strong> · Premio si ganas: <strong style="color:#4ade80">${fmtM2(Math.round(stage.prize*prizeFactor*100)/100)}</strong>
-      ${unlocked?"":"· Se desbloquea en la jornada "+stage.unlock}</p>`+
-      (draw?'<div class="w-item"><b>Sorteo:</b> '+(draw.home?'🏠':'✈️')+' '+esc(draw.opponent.name)+' · Fuerza '+draw.opponent.str+'</div>'+
-        '<button class="btn '+(kind==="cup"?"btn-blue":"btn-primary")+'" style="margin:11px 0 0" '+(unlocked?"":"disabled")+' onclick="playKnockout(\''+kind+'\')">Jugar '+esc(stage.name)+'</button>'
-       :'<button class="btn btn-ghost" style="margin:11px 0 0" '+(unlocked?"":"disabled")+' onclick="drawKnockout(\''+kind+'\')">🎲 Realizar sorteo</button>');
+    const unlocked=state.round>38||state.round>=stage.unlock,draw=comp.draw;
+    body=`<p class="card-sub">Ronda actual: <strong>${esc(stage.name)}</strong> · Premio si ganas: <strong style="color:#4ade80">${fmtM2(Math.round(stage.prize*prizeFactor*100)/100)}</strong> ${unlocked?"":"· Se desbloquea en la jornada "+stage.unlock}</p>`+
+      (draw?`<div class="w-item"><b>Sorteo:</b> ${draw.home?"🏠":"✈️"} ${esc(draw.opponent.name)} · Fuerza ${draw.opponent.str}</div><button class="btn ${kind==="cup"?"btn-blue":"btn-primary"}" style="margin:11px 0 0" ${unlocked?"":"disabled"} onclick="startKnockoutLive(\'${kind}\')">▶ Jugar en directo · ${esc(stage.name)}</button><button class="btn btn-ghost" style="margin:8px 0 0" ${unlocked?"":"disabled"} onclick="playKnockout(\'${kind}\')">Simular partido</button>`:
+      `<button class="btn btn-ghost" style="margin:11px 0 0" ${unlocked?"":"disabled"} onclick="drawKnockout(\'${kind}\')">🎲 Realizar sorteo</button>`);
   }
-  return `<div class="card-title">${esc(title)}</div>
-    <p class="card-sub">${esc(desc)}</p>
-    <div class="stage-dots">${dots}</div>
-    ${comp.last?`<p class="card-sub" style="margin-bottom:8px">Último resultado: ${esc(comp.last)}</p>`:""}
-    ${body}`;
+  return `<div class="competition-panel ${kind==="cup"?"cup-theme":"europe-theme"}"><div class="competition-hero"><span class="competition-emblem">${kind==="cup"?"🏆":"🌍"}</span><div><span class="competition-kicker">${kind==="cup"?"TORNEO NACIONAL":"NOCHE EUROPEA"}</span><div class="competition-heading">${esc(title)}</div><p>${esc(desc)}</p></div></div><div class="competition-content"><div class="stage-dots">${dots}</div>${comp.last?`<p class="competition-last">Último resultado: ${esc(comp.last)}</p>`:""}${body}</div></div>`;
 }
 function facilityCost(key){
   const lvl=state.facilities[key];
