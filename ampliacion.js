@@ -834,14 +834,14 @@ function reactSocial(kind){
 }
 
 function paperImage(n){
- var photos=["photo-1522778119026-d647f0596c20","photo-1508098682722-e99c43a406b2","photo-1517927033932-b3d18e61fb3a","photo-1521412644187-c49fa049e84d","photo-1431324155629-1a6deb1dec8d","photo-1574629810360-7efbbe195018","photo-1517466787929-bc90951d0974","photo-1526232761682-d26e03ac148e","photo-1518604666860-9ed391f76460","photo-1461896836934-ffe607ba8211","photo-1522778119026-d647f0596c20","photo-1508098682722-e99c43a406b2","photo-1517927033932-b3d18e61fb3a","photo-1521412644187-c49fa049e84d","photo-1431324155629-1a6deb1dec8d","photo-1574629810360-7efbbe195018","photo-1517466787929-bc90951d0974","photo-1526232761682-d26e03ac148e","photo-1518604666860-9ed391f76460","photo-1461896836934-ffe607ba8211"];
+ var photos=["photo-1522778119026-d647f0596c20","photo-1508098682722-e99c43a406b2","photo-1517927033932-b3d18e61fb3a","photo-1521412644187-c49fa049e84d","photo-1431324155629-1a6deb1dec8d","photo-1574629810360-7efbbe195018","photo-1517466787929-bc90951d0974","photo-1526232761682-d26e03ac148e","photo-1518604666860-9ed391f76460","photo-1461896836934-ffe607ba8211","photo-1551958219-acbc608c6377","photo-1519861531473-9200262188bf","photo-1529900748604-07564a03e7a6","photo-1579952363873-27f3bade9f55","photo-1552674605-db6ffd4facb5","photo-1517649763962-0c623066013b","photo-1504450758481-7338eba7524a","photo-1504150558240-0ef6c2c2d4d7","photo-1531415074968-036ba1b575da","photo-1526232761682-d26e03ac148e"];
  var seed=String(n&&n.seq!=null?n.seq:"")+"|"+String(n&&n.title||"")+"|"+String(n&&n.round||"")+"|"+String(n&&n.year||""),hash=0;
  for(var i=0;i<seed.length;i++)hash=(hash*33+seed.charCodeAt(i))>>>0;
- var index=n&&n.seq!=null?Math.abs(Number(n.seq)||0)%photos.length:hash%photos.length,fallbackIndex=(index+7)%photos.length;
+ var index=n&&n.seq!=null?Math.abs(Number(n.seq)||0)%photos.length:hash%photos.length,fallbackIndex=(index+9)%photos.length;
  var alt=String(n&&n.tag||"Noticia deportiva").replace(/[<>]/g,"");
  var url="https://images.unsplash.com/"+photos[index]+"?auto=format&fit=crop&w=1100&q=82";
  var fallback="https://images.unsplash.com/"+photos[fallbackIndex]+"?auto=format&fit=crop&w=1100&q=78";
- return '<img class="paper-photo" src="'+url+'" alt="'+alt+'" loading="lazy" decoding="async" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}else{this.dataset.fallback=\''+fallback+\'\';this.src=this.dataset.fallback}">';
+ return "<img class=\"paper-photo\" src=\""+url+"\" alt=\""+alt+"\" loading=\"lazy\" decoding=\"async\" onerror=\"this.onerror=null;this.src=\'"+fallback+"\'\">";
 }
 function openPaper(){
   var d=ensure();
