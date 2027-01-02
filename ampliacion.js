@@ -834,24 +834,14 @@ function reactSocial(kind){
 }
 
 function paperImage(n){
- var text=(String(n&&n.tag||"")+" "+String(n&&n.title||"")+" "+String(n&&n.body||"")).toLowerCase();
- var groups=[
- {keys:["cantera","juvenil","promesa","academia"],alt:"Cantera y fútbol base",urls:["photo-1517466787929-bc90951d0974","photo-1526232761682-d26e03ac148e","photo-1431324155629-1a6deb1dec8d","photo-1518604666860-9ed391f76460","photo-1461896836934-ffe607ba8211","photo-1521412644187-c49fa049e84d"]},
- {keys:["campe","título","ascenso","copa","final","trofeo","europa","premio"],alt:"Celebración y competición",urls:["photo-1522778119026-d647f0596c20","photo-1508098682722-e99c43a406b2","photo-1517927033932-b3d18e61fb3a","photo-1521412644187-c49fa049e84d","photo-1431324155629-1a6deb1dec8d","photo-1574629810360-7efbbe195018"]},
- {keys:["fichaj","mercado","contrato","jugador","entrenador"],alt:"Mercado y fútbol profesional",urls:["photo-1574629810360-7efbbe195018","photo-1508098682722-e99c43a406b2","photo-1517927033932-b3d18e61fb3a","photo-1521412644187-c49fa049e84d","photo-1431324155629-1a6deb1dec8d","photo-1517466787929-bc90951d0974"]},
- {keys:["lesión","lesion","médic","medic","recuper"],alt:"Preparación y recuperación física",urls:["photo-1518604666860-9ed391f76460","photo-1517466787929-bc90951d0974","photo-1461896836934-ffe607ba8211","photo-1431324155629-1a6deb1dec8d","photo-1526232761682-d26e03ac148e","photo-1521412644187-c49fa049e84d"]},
- {keys:["afición","aficion","grada","socios","club"],alt:"Afición y ambiente de estadio",urls:["photo-1522778119026-d647f0596c20","photo-1526232761682-d26e03ac148e","photo-1508098682722-e99c43a406b2","photo-1517927033932-b3d18e61fb3a","photo-1521412644187-c49fa049e84d","photo-1574629810360-7efbbe195018"]},
- {keys:["finanz","presupuesto","patrocin","ingreso"],alt:"Actividad deportiva y patrocinio",urls:["photo-1461896836934-ffe607ba8211","photo-1521412644187-c49fa049e84d","photo-1508098682722-e99c43a406b2","photo-1574629810360-7efbbe195018","photo-1517927033932-b3d18e61fb3a","photo-1431324155629-1a6deb1dec8d"]},
- {keys:["partido","jornada","victoria","derrota","empate","gol","liga"],alt:"Partido de fútbol",urls:["photo-1574629810360-7efbbe195018","photo-1521412644187-c49fa049e84d","photo-1517927033932-b3d18e61fb3a","photo-1431324155629-1a6deb1dec8d","photo-1508098682722-e99c43a406b2","photo-1522778119026-d647f0596c20"]},
- {keys:["entrenamiento","táctica","tactica"],alt:"Entrenamiento y táctica",urls:["photo-1517466787929-bc90951d0974","photo-1461896836934-ffe607ba8211","photo-1526232761682-d26e03ac148e","photo-1521412644187-c49fa049e84d","photo-1431324155629-1a6deb1dec8d","photo-1518604666860-9ed391f76460"]}
- ];
- var seed=String(n&&n.title||"")+String(n&&n.body||"")+String(n&&n.year||"")+String(n&&n.round||"")+String(n&&n.tag||""),hash=0;
- for(var i=0;i<seed.length;i++)hash=(hash*31+seed.charCodeAt(i))>>>0;
- var chosen=groups.find(function(g){return g.keys.some(function(k){return text.indexOf(k)>=0})})||groups[hash%groups.length];
- var seq=Math.max(0,Number(n&&n.seq)||hash),photo=chosen.urls[seq%chosen.urls.length];
- var url="https://images.unsplash.com/"+photo+"?auto=format&fit=crop&w=1100&q=85";
- var fallback="https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1100&q=80";
- return '<img class="paper-photo" src="'+url+'" alt="'+chosen.alt+'" loading="lazy" onerror="this.onerror=null;this.src=\''+fallback+'\'">';
+ var photos=["photo-1522778119026-d647f0596c20","photo-1508098682722-e99c43a406b2","photo-1517927033932-b3d18e61fb3a","photo-1521412644187-c49fa049e84d","photo-1431324155629-1a6deb1dec8d","photo-1574629810360-7efbbe195018","photo-1517466787929-bc90951d0974","photo-1526232761682-d26e03ac148e","photo-1518604666860-9ed391f76460","photo-1461896836934-ffe607ba8211","photo-1522778119026-d647f0596c20","photo-1508098682722-e99c43a406b2","photo-1517927033932-b3d18e61fb3a","photo-1521412644187-c49fa049e84d","photo-1431324155629-1a6deb1dec8d","photo-1574629810360-7efbbe195018","photo-1517466787929-bc90951d0974","photo-1526232761682-d26e03ac148e","photo-1518604666860-9ed391f76460","photo-1461896836934-ffe607ba8211"];
+ var seed=String(n&&n.seq!=null?n.seq:"")+"|"+String(n&&n.title||"")+"|"+String(n&&n.round||"")+"|"+String(n&&n.year||""),hash=0;
+ for(var i=0;i<seed.length;i++)hash=(hash*33+seed.charCodeAt(i))>>>0;
+ var index=n&&n.seq!=null?Math.abs(Number(n.seq)||0)%photos.length:hash%photos.length,fallbackIndex=(index+7)%photos.length;
+ var alt=String(n&&n.tag||"Noticia deportiva").replace(/[<>]/g,"");
+ var url="https://images.unsplash.com/"+photos[index]+"?auto=format&fit=crop&w=1100&q=82";
+ var fallback="https://images.unsplash.com/"+photos[fallbackIndex]+"?auto=format&fit=crop&w=1100&q=78";
+ return '<img class="paper-photo" src="'+url+'" alt="'+alt+'" loading="lazy" decoding="async" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}else{this.dataset.fallback=\''+fallback+\'\';this.src=this.dataset.fallback}">';
 }
 function openPaper(){
   var d=ensure();
