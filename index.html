@@ -5881,6 +5881,7 @@ function startKnockoutLive(kind){
   const meta=validateKnockout(kind);if(!meta)return;
   const {comp,title,stage}=meta,opp=comp.draw.opponent,userHome=!!comp.draw.home,sim=createSim(opp,userHome);
   live={sim,speed:1,paused:false,done:false,timer:null,competition:{kind,title,stageName:stage.name}};
+  goTab("inicio");
   if(window.FM_Amp&&FM_Amp.matchStart)FM_Amp.matchStart();
   document.body.classList.add("live-on");$("live-box").style.display="block";$("play-controls").style.display="none";
   buildLivePitch(sim);$("live-feed").innerHTML="";
