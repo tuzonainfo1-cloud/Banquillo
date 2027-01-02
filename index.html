@@ -5793,7 +5793,8 @@ function finishLive(){
   live.done=true;
   clearTimeout(live.timer);
   addFeed(`<strong>Final del partido: ${esc(scoreLine(sim))}.</strong> Posesión ${Math.round(sim.possU/90*100)} %, xG ${sim.xgU.toFixed(2).replace(".",",")} – ${sim.xgO.toFixed(2).replace(".",",")}.`,90,"goal");
-  finishLeagueMatch(sim);
+  if(live.competition)resolveKnockoutResult(live.competition.kind,sim);
+  else finishLeagueMatch(sim);
   $("live-min").textContent="Final";
   $("btn-pause").disabled=true;
   $("btn-speed").disabled=true;
